@@ -8,9 +8,8 @@ import msgspec
 
 @final
 class Seat(msgspec.Struct, frozen=True):
-    """Seat of a player at the start of a hand: number, name, chips, position."""
+    """Player at the start of a hand: name, chips and position."""
 
-    number: int
     name: str
     stack: int
     position: str
@@ -18,23 +17,11 @@ class Seat(msgspec.Struct, frozen=True):
 
 @final
 class Action(msgspec.Struct, frozen=True):
-    """Action of a player: chips added by it and the street total of a raise."""
+    """Action of a player with the chips it adds."""
 
-    street: str
     name: str
     verb: str
     amount: int = 0
-    to: int = 0
-    all_in: bool = False
-    cards: str = ''
-
-
-@final
-class Chips(msgspec.Struct, frozen=True):
-    """Chips a player won or got back in a hand."""
-
-    name: str
-    amount: int
 
 
 @final
@@ -48,17 +35,7 @@ class Hand(msgspec.Struct, frozen=True):
     big_blind: int
     ante: int
     played_at: dt.datetime
-    table: str
-    max_seats: int
-    button: int
+    final_stage: bool
     seats: tuple[Seat, ...]
     hero_cards: tuple[str, ...]
     actions: tuple[Action, ...]
-    collected: tuple[Chips, ...]
-    uncalled: tuple[Chips, ...]
-    board: tuple[str, ...]
-
-    @property
-    def final_stage(self) -> bool:
-        """Tells whether the hand is played at the final table of nine seats."""
-        return False

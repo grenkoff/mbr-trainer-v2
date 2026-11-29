@@ -133,4 +133,4 @@ You finished the tournament in 2nd place.
 You received a total of $75.6.
 """
 
-HISTORY_FILE: Final = '﻿{0}\n\n{1}\n\n{2}'.format(FINAL_TABLE, HEADS_UP, RUSH)
+HISTORY_FILE: Final = f'﻿{FINAL_TABLE}\n\n{HEADS_UP}\n\n{RUSH}'
