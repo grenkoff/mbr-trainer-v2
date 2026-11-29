@@ -13,14 +13,27 @@
       <p>Файлы истории раздач и сводки турниров GG: .txt или .zip.</p>
       <label class="ds-field">
         <span>Файлы</span>
-        <input type="file" name="files" multiple accept=".txt,.zip" class="ds-input">
+        <input
+          type="file"
+          name="files"
+          multiple
+          accept=".txt, .zip"
+          class="ds-input"
+        >
       </label>
       <label class="ds-field">
         <span>Папка</span>
-        <input type="file" name="folder" multiple webkitdirectory class="ds-input">
+        <input
+          type="file"
+          name="folder"
+          multiple
+          webkitdirectory
+          class="ds-input"
+        >
       </label>
       <p class="ds-muted">
-        Уже загруженные раздачи и сводки пропускаются, так что можно загружать папку целиком снова.
+        Уже загруженные раздачи и сводки пропускаются, так что можно загружать
+        папку целиком снова.
       </p>
       <div>
         <button type="submit" class="ds-button">Загрузить</button>
@@ -42,7 +55,10 @@
       <li>Раздач: {{ overview.hands }}</li>
       <li>Сетапов финального стола: {{ overview.setups }}</li>
       {% if overview.played %}
-        <li>Раздачи с {{ overview.played.0|date:"d.m.Y" }} по {{ overview.played.1|date:"d.m.Y" }}</li>
+        <li>
+          Раздачи с {{ overview.played.0|date:"d.m.Y" }} по
+          {{ overview.played.1|date:"d.m.Y" }}
+        </li>
       {% endif %}
     </ul>
   </section>
