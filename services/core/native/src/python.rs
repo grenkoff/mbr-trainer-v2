@@ -2,6 +2,12 @@
 
 use pyo3::prelude::*;
 
+use crate::domain::cards::{Classes, Grid};
+use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
+use crate::domain::icm::Prizes;
+use crate::domain::table::{Bounties, Table};
+use crate::domain::tables::{Embedded, Showdowns};
+
 /// Decision as Python sees it: key, play and gain of every class, value of folding.
 type Answer = (Vec<usize>, Vec<f64>, Vec<f64>, f64);
 
@@ -10,19 +16,58 @@ type Answer = (Vec<usize>, Vec<f64>, Vec<f64>, f64);
 struct Solver {
     /// Chips of every player before posting, in preflop order.
     stacks: Vec<f64>,
+    /// Antes and blinds every player posts.
+    posted: Vec<f64>,
+    /// Prizes of the places in buy-ins.
+    payouts: Vec<f64>,
+    /// Mean bounty, and whether the future bounties count.
+    bounty: (f64, bool),
 }
 
 #[pymethods]
 impl Solver {
     /// Keeps the table.
     #[new]
-    fn new(stacks: Vec<f64>, _posted: Vec<f64>, _payouts: Vec<f64>, _bounty: (f64, bool)) -> Self {
-        Self { stacks }
+    const fn new(
+        stacks: Vec<f64>,
+        posted: Vec<f64>,
+        payouts: Vec<f64>,
+        bounty: (f64, bool),
+    ) -> Self {
+        Self {
+            stacks,
+            posted,
+            payouts,
+            bounty,
+        }
     }
 
     /// Returns the shoves, then the calls: key, play and gain per class, fold value.
-    fn __call__(&self, _forced: bool) -> Vec<Answer> {
-        vec![(vec![self.stacks.len()], Vec::new(), Vec::new(), 0.0)]
+    fn __call__(&self, py: Python<'_>, forced: bool) -> Vec<Answer> {
+        let table = Table::new(
+            self.stacks.clone(),
+            self.posted.clone(),
+            Prizes::new(self.payouts.clone()),
+            Bounties::new(self.bounty.0, self.bounty.1),
+        );
+        let deck = Deck::new(
+            Grid.pairs(),
+            Embedded.wins(),
+            Embedded.ties(),
+            Grid.combos(),
+        );
+        let spot = Spot::new(table, deck, forced);
+        py.detach(|| spot.solve())
+            .into_iter()
+            .map(|decision| {
+                (
+                    decision.key().to_vec(),
+                    decision.play().to_vec(),
+                    decision.gain().to_vec(),
+                    decision.fold(),
+                )
+            })
+            .collect()
     }
 }
 
