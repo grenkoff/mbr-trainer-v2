@@ -1,6 +1,6 @@
 """What an upload brings and what keeping it changed."""
 
-from typing import final
+from typing import final, override
 
 import attrs
 
@@ -43,3 +43,13 @@ class ImportReport:
     summaries: int = 0
     setups: int = 0
     tournaments: int = 0
+
+    @override
+    def __str__(self) -> str:
+        """Returns what the upload added, in the words of the site."""
+        if self.duplicate:
+            return f'{self.name}: уже загружен'
+        return (
+            f'{self.name}: раздач {self.hands}, сводок {self.summaries}, '
+            f'сетапов {self.setups}'
+        )

@@ -6,7 +6,6 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views import View
 
-from server.apps.histories.logic.batch import ImportReport
 from server.apps.histories.logic.usecases import import_upload, show_uploads
 from server.common.di import HasContainer
 
@@ -26,7 +25,7 @@ class UploadPage(HasContainer, View):
         """Imports the files of the form and reports each of them."""
         imported = self.resolve(import_upload.ImportUpload)
         reports = tuple(
-            _line(imported(upload.name or '', upload.read()))
+            str(imported(upload.name or '', upload.read()))
             for field in _FIELDS
             for upload in request.FILES.getlist(field)
         )
@@ -51,13 +50,3 @@ class UploadPage(HasContainer, View):
                 'reports': reports,
             },
         )
-
-
-def _line(report: ImportReport) -> str:
-    """Returns what the page says about one uploaded file."""
-    if report.duplicate:
-        return f'{report.name}: уже загружен'
-    return (
-        f'{report.name}: раздач {report.hands}, сводок {report.summaries}, '
-        f'сетапов {report.setups}'
-    )
