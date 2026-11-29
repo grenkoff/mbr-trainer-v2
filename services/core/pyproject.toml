@@ -449,6 +449,7 @@ ignore_names = [
   "cls",
   "constraints",
   "actions",
+  "add_arguments",
   "autocomplete_fields",
   "context_object_name",
   "date_hierarchy",
