@@ -3,3 +3,4 @@
 pub mod cards;
 pub mod square;
 pub mod tables;
+pub mod icm;
