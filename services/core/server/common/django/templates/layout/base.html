@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" data-theme="{{ theme }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      {% block title %}{{ site_name }}{% endblock title %}
+    </title>
+    <link
+      rel="icon"
+      href="{% static 'site/favicon.svg' %}"
+      type="image/svg+xml"
+    >
+    <link rel="stylesheet" href="{% static 'site/site.css' %}">
+    {% block scripts %}{% endblock scripts %}
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="ds-header">
+      <nav class="ds-container flex flex-wrap items-center justify-between gap-4 py-4">
+        <a
+          href="{% block home %}/{% endblock home %}"
+          class="font-heading text-xl font-semibold"
+        >{{ site_name }}</a>
+        {% block navigation %}{% endblock navigation %}
+        {% block tools %}{% endblock tools %}
+      </nav>
+    </header>
+    <main class="ds-container flex-1 py-8">
+      {% block content %}{% endblock content %}
+    </main>
+    <footer class="ds-footer">
+      <div class="ds-container flex flex-wrap justify-between gap-4 py-6">
+        <p>{{ site_name }}</p>
+        {% block footer %}{% endblock footer %}
+      </div>
+    </footer>
+  </body>
+</html>
