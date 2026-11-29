@@ -23,7 +23,7 @@ def test_page_takes_files_and_a_folder(client: Client) -> None:
     response = client.get(_PAGE)
 
     assert response.status_code == HTTPStatus.OK
-    page = response.content.decode()
+    page = ' '.join(response.content.decode().split())
     assert 'enctype="multipart/form-data"' in page
     assert 'name="files" multiple' in page
     assert 'name="folder" multiple webkitdirectory' in page
