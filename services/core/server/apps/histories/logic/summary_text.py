@@ -18,7 +18,7 @@ _BUYIN: Final = re.compile(
     re.MULTILINE,
 )
 _PLACE: Final = re.compile(
-    r'^(?P<place>\d+)(?:st|nd|rd|th) : Hero, \$(?P<received>[\d.]+)',
+    r'^(?P<place>\d+)[a-z]{2} : Hero, \$(?P<received>[\d.]+)',
     re.MULTILINE,
 )
 
