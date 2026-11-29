@@ -23,7 +23,7 @@ _HAND_START: Final = 'Poker Hand #'
 @final
 @attrs.define(slots=True, frozen=True)
 class Upload:
-    """Uploaded file: a text, or a zip of texts and other zips."""
+    """File a player uploads, a text or a zip of texts and other zips."""
 
     _name: str
     _raw: bytes
