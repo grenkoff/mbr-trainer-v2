@@ -42,8 +42,8 @@ impl FinalTable {
         }
     }
 
-    /// Returns the shoves, then the calls: key, play and gain per class, fold value.
-    fn __call__(&self, py: Python<'_>, forced: bool) -> Vec<Answer> {
+    /// Returns the shoves, then the calls; the first player all-in from posting always plays.
+    fn __call__(&self, py: Python<'_>) -> Vec<Answer> {
         let table = Table::new(
             self.stacks.clone(),
             self.posted.clone(),
@@ -56,6 +56,7 @@ impl FinalTable {
             Embedded.ties(),
             Grid.combos(),
         );
+        let forced = self.posted.first() >= self.stacks.first();
         let spot = Spot::new(table, deck, forced);
         py.detach(|| spot.solve())
             .into_iter()
