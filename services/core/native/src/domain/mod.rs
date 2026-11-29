@@ -1,3 +1,3 @@
-//! Resemblance of names, with no I/O.
+//! Push/fold at a final table, with no I/O.
 
-pub mod phrase;
+pub mod cards;
