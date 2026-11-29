@@ -64,7 +64,8 @@ def test_upload_tells_other_modules_its_facts(imported: ImportUpload) -> None:
 
     events = list(Event.objects.order_by('id'))
 
-    assert [event.topic for event in events] == [HISTORIES_IMPORTED] * 2
+    assert {event.topic for event in events} == {HISTORIES_IMPORTED}
+    assert len(events) == 2
     payload = events[0].payload
     assert payload['tournaments'] == [_TOURNAMENT]
     assert [setup['hand'] for setup in payload['setups']] == [
