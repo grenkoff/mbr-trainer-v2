@@ -44,7 +44,7 @@ fi
 echo "OK: the hand history went through the upload page into histories"
 
 for _ in $(seq 1 20); do
-  pending="$(docker compose exec -T core python manage.py shell -c \
+  pending="$(docker compose exec -T core python manage.py shell --no-imports -c \
     'from server.common.outbox.models import Event; print(Event.objects.count())')"
   if [[ "$pending" == 0 ]]; then
     echo "OK: the facts of the upload went through the outbox and core-relay"
