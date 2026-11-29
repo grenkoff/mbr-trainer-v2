@@ -71,7 +71,6 @@ class Migration(migrations.Migration):
                 ('number', models.CharField(max_length=32, unique=True)),
                 ('played_at', models.DateTimeField()),
                 ('final_stage', models.BooleanField()),
-                ('setup', models.BooleanField()),
                 ('raw', models.TextField()),
                 (
                     'tournament',
@@ -90,5 +89,25 @@ class Migration(migrations.Migration):
                     ),
                 ],
             },
+        ),
+        migrations.CreateModel(
+            name='Setup',
+            fields=[
+                _key(),
+                ('players', models.PositiveSmallIntegerField()),
+                ('level', models.PositiveSmallIntegerField()),
+                ('small_blind', models.PositiveIntegerField()),
+                ('big_blind', models.PositiveIntegerField()),
+                ('ante', models.PositiveIntegerField()),
+                ('stacks', models.JSONField()),
+                ('forced', models.BooleanField()),
+                (
+                    'hand',
+                    models.OneToOneField(
+                        on_delete=models.CASCADE,
+                        to='histories.hand',
+                    ),
+                ),
+            ],
         ),
     ]

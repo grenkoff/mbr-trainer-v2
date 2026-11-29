@@ -13,7 +13,7 @@ from tests.test_apps.test_histories.samples import HISTORY_FILE, SUMMARY
 _PAGE: Final = reverse('histories:upload')
 
 
-def _file(name: str, text: str) -> SimpleUploadedFile:
+def _sent(name: str, text: str) -> SimpleUploadedFile:
     """Returns a file as a browser sends it."""
     return SimpleUploadedFile(name, text.encode(), content_type='text/plain')
 
@@ -34,8 +34,8 @@ def test_upload_reports_every_file(client: Client) -> None:
     response = client.post(
         _PAGE,
         {
-            'files': [_file('hands.txt', HISTORY_FILE), _file('t.txt', SUMMARY)],
-            'folder': [_file('again.txt', HISTORY_FILE)],
+            'files': [_sent('hands.txt', HISTORY_FILE), _sent('t.txt', SUMMARY)],
+            'folder': [_sent('again.txt', HISTORY_FILE)],
         },
     )
 
@@ -48,7 +48,7 @@ def test_upload_reports_every_file(client: Client) -> None:
 
 @pytest.mark.django_db
 def test_page_shows_totals_and_latest_uploads(client: Client) -> None:
-    client.post(_PAGE, {'files': [_file('hands.txt', HISTORY_FILE)]})
+    client.post(_PAGE, {'files': [_sent('hands.txt', HISTORY_FILE)]})
 
     page = client.get(_PAGE).content.decode()
 

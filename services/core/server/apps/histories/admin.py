@@ -6,7 +6,7 @@ from django.contrib import admin
 from django.db import models
 from django.http import HttpRequest
 
-from server.apps.histories.models import Hand, Summary, Tournament, Upload
+from server.apps.histories.models import Hand, Setup, Summary, Tournament, Upload
 
 
 class _ReadOnly[Kept: models.Model](admin.ModelAdmin[Kept]):
@@ -28,7 +28,6 @@ class _ReadOnly[Kept: models.Model](admin.ModelAdmin[Kept]):
 
 
 @final
-@admin.register(Upload)
 class UploadAdmin(_ReadOnly[Upload]):
     """Uploads, newest first."""
 
@@ -37,7 +36,6 @@ class UploadAdmin(_ReadOnly[Upload]):
 
 
 @final
-@admin.register(Tournament)
 class TournamentAdmin(_ReadOnly[Tournament]):
     """Tournaments by number."""
 
@@ -45,7 +43,6 @@ class TournamentAdmin(_ReadOnly[Tournament]):
 
 
 @final
-@admin.register(Summary)
 class SummaryAdmin(_ReadOnly[Summary]):
     """Summaries with Hero's place and prize."""
 
@@ -53,9 +50,23 @@ class SummaryAdmin(_ReadOnly[Summary]):
 
 
 @final
-@admin.register(Hand)
 class HandAdmin(_ReadOnly[Hand]):
     """Hands by number and time."""
 
-    list_display = ('number', 'tournament', 'played_at', 'final_stage', 'setup')
+    list_display = ('number', 'tournament', 'played_at', 'final_stage')
     search_fields = ('number',)
+
+
+@final
+class SetupAdmin(_ReadOnly[Setup]):
+    """Set-ups of push/fold by number of players."""
+
+    list_display = ('hand', 'players', 'level', 'forced')
+    list_filter = ('players', 'forced')
+
+
+admin.site.register(Upload, UploadAdmin)
+admin.site.register(Tournament, TournamentAdmin)
+admin.site.register(Summary, SummaryAdmin)
+admin.site.register(Hand, HandAdmin)
+admin.site.register(Setup, SetupAdmin)

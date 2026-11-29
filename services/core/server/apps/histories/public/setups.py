@@ -7,7 +7,7 @@ import msgspec
 
 @final
 class Setup(msgspec.Struct, frozen=True):
-    """Blinds and stacks before posting, in preflop order, with Hero's seat."""
+    """Blinds and stacks before posting of a final-table hand, in preflop order."""
 
     hand: str
     tournament: str
@@ -17,5 +17,3 @@ class Setup(msgspec.Struct, frozen=True):
     ante: int
     stacks: tuple[int, ...]
     forced: bool
-    hero: int
-    hero_cards: tuple[str, ...]

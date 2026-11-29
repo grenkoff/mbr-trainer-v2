@@ -60,18 +60,12 @@ def test_hand_text_reads_the_actions() -> None:
     assert actions[-1] == Action(name=_HERO, verb='show')
 
 
-def test_hand_text_reads_hero_cards_and_stage() -> None:
-    hand = HandText(FINAL_TABLE).hand()
-
-    assert hand.hero_cards == ('Ah', 'Kd')
-    assert hand.final_stage
+def test_final_table_hands_are_of_the_final_stage() -> None:
+    assert HandText(FINAL_TABLE).hand().final_stage
 
 
 def test_rush_hands_are_not_of_the_final_stage() -> None:
-    hand = HandText(RUSH).hand()
-
-    assert not hand.final_stage
-    assert hand.hero_cards == ('Qc', 'Jc')
+    assert not HandText(RUSH).hand().final_stage
 
 
 @pytest.mark.parametrize(

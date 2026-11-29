@@ -20,7 +20,6 @@ _PREFLOP_ORDER: Final = (
     'BB',
 )
 _POSTED: Final = frozenset(('ante', 'sb', 'bb'))
-_HERO: Final = 'Hero'
 
 
 @final
@@ -40,9 +39,6 @@ class FinalTable:
     def setup(self) -> Setup:
         """Returns the set-up of the hand, or raises UnfitHandError."""
         seats = self._seats()
-        names = [seat.name for seat in seats]
-        if _HERO not in names:
-            raise UnfitHandError(self._hand.number)
         return Setup(
             hand=self._hand.number,
             tournament=self._hand.tournament,
@@ -52,8 +48,6 @@ class FinalTable:
             ante=self._hand.ante,
             stacks=tuple(seat.stack for seat in seats),
             forced=self._forced(seats),
-            hero=names.index(_HERO),
-            hero_cards=self._hand.hero_cards,
         )
 
     def _seats(self) -> list[Seat]:

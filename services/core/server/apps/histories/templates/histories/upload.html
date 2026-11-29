@@ -2,4 +2,75 @@
 {% block title %}Загрузка{% endblock title %}
 {% block content %}
   <h1 class="ds-heading mb-6">Загрузка истории</h1>
+  <section class="ds-card mb-8">
+    <form
+      method="post"
+      action="{% url 'histories:upload' %}"
+      enctype="multipart/form-data"
+      class="flex flex-col gap-4"
+    >
+      {% csrf_token %}
+      <p>Файлы истории раздач и сводки турниров GG: .txt или .zip.</p>
+      <label class="ds-field">
+        <span>Файлы</span>
+        <input type="file" name="files" multiple accept=".txt,.zip" class="ds-input">
+      </label>
+      <label class="ds-field">
+        <span>Папка</span>
+        <input type="file" name="folder" multiple webkitdirectory class="ds-input">
+      </label>
+      <p class="ds-muted">
+        Уже загруженные раздачи и сводки пропускаются, так что можно загружать папку целиком снова.
+      </p>
+      <div>
+        <button type="submit" class="ds-button">Загрузить</button>
+      </div>
+    </form>
+    {% if reports %}
+      <ul class="mt-6 flex flex-col gap-1">
+        {% for report in reports %}
+          <li>{{ report }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+  <section class="ds-card mb-8">
+    <h2 class="ds-subheading mb-4">В базе</h2>
+    <ul class="flex flex-col gap-1">
+      <li>Турниров: {{ overview.tournaments }}</li>
+      <li>Сводок: {{ overview.summaries }}</li>
+      <li>Раздач: {{ overview.hands }}</li>
+      <li>Сетапов финального стола: {{ overview.setups }}</li>
+      {% if overview.played %}
+        <li>Раздачи с {{ overview.played.0|date:"d.m.Y" }} по {{ overview.played.1|date:"d.m.Y" }}</li>
+      {% endif %}
+    </ul>
+  </section>
+  <section class="ds-card">
+    <h2 class="ds-subheading mb-4">Последние загрузки</h2>
+    {% if uploads %}
+      <table class="w-full text-left">
+        <thead>
+          <tr>
+            <th>Файл</th>
+            <th>Загружен</th>
+            <th>Раздач</th>
+            <th>Сводок</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, uploaded_at, hands, summaries in uploads %}
+            <tr>
+              <td>{{ name }}</td>
+              <td>{{ uploaded_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ hands }}</td>
+              <td>{{ summaries }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="ds-muted">Ничего ещё не загружено.</p>
+    {% endif %}
+  </section>
 {% endblock content %}

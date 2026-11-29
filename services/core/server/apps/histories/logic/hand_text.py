@@ -22,7 +22,6 @@ _TABLE: Final = re.compile(
 _SEAT: Final = re.compile(
     r'^Seat (?P<seat>\d+): (?P<name>\S+) \((?P<stack>[\d,]+) in chips\)',
 )
-_DEALT: Final = re.compile(r'^Dealt to Hero \[(?P<cards>[^\]]+)\]')
 _ACTION: Final = re.compile(
     r'^(?P<name>[^:\s]+): (?P<verb>posts the ante|posts small blind|'
     r'posts big blind|folds|checks|calls|bets|raises|shows)'
@@ -103,7 +102,6 @@ class HandLines:
             played_at=_moment(header['time']),
             final_stage=int(table['seats']) == _FINAL_TABLE_SEATS,
             seats=self._seats(int(table['button']), actions),
-            hero_cards=self._hero_cards(),
             actions=actions,
         )
 
@@ -125,11 +123,6 @@ class HandLines:
             )
             for seat in seats
         )
-
-    def _hero_cards(self) -> tuple[str, ...]:
-        """Returns the cards dealt to Hero, or none."""
-        dealt = self._matches(_DEALT)
-        return tuple(dealt[0]['cards'].split()) if dealt else ()
 
     def _matches(self, pattern: re.Pattern[str]) -> list[re.Match[str]]:
         """Returns the matches of the pattern in the lines, in their order."""

@@ -135,6 +135,12 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = config(
     default=12_582_912,
 )
 
+DATA_UPLOAD_MAX_NUMBER_FILES = config(
+    'DJANGO_DATA_UPLOAD_MAX_NUMBER_FILES',
+    cast=int,
+    default=10_000,
+)
+
 SITE_THEMES = ('classic', 'warm', 'bold')
 
 SITE_THEME = config(
