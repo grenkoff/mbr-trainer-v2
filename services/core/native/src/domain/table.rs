@@ -50,6 +50,8 @@ impl Table {
 
 /// Values of the players in buy-ins after the ways a hand ends.
 pub trait Outcomes {
+    /// Returns the number of players.
+    fn seats(&self) -> usize;
     /// Returns the values when everybody folds to a player, who takes what was posted.
     fn steal(&self, taker: usize) -> Vec<f64>;
     /// Returns the values after an all-in of players ranked best first, ties in one group.
@@ -57,6 +59,10 @@ pub trait Outcomes {
 }
 
 impl Outcomes for Table {
+    fn seats(&self) -> usize {
+        self.stacks.len()
+    }
+
     fn steal(&self, taker: usize) -> Vec<f64> {
         let mut after = self.behind();
         after[taker] += self.posted.iter().sum::<f64>();
