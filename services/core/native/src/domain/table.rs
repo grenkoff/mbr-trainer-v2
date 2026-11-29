@@ -57,13 +57,166 @@ pub trait Outcomes {
 }
 
 impl Outcomes for Table {
-    fn steal(&self, _taker: usize) -> Vec<f64> {
-        self.prizes.shares(&vec![0.0; self.posted.len()], &[])
+    fn steal(&self, taker: usize) -> Vec<f64> {
+        let mut after = self.behind();
+        after[taker] += self.posted.iter().sum::<f64>();
+        self.values(&after, &[], &[])
     }
 
-    fn allin(&self, _ranking: &[Vec<usize>]) -> Vec<f64> {
-        let unused = if self.bounties.future { 0.0 } else { self.bounties.mean };
-        vec![unused; self.stacks.len()]
+    fn allin(&self, ranking: &[Vec<usize>]) -> Vec<f64> {
+        Allin::new(self, ranking).values()
+    }
+}
+
+impl Table {
+    /// Returns the chips every player keeps behind what was posted.
+    fn behind(&self) -> Vec<f64> {
+        self.stacks
+            .iter()
+            .zip(&self.posted)
+            .map(|(stack, posted)| stack - posted)
+            .collect()
+    }
+
+    /// Returns the values of the chips after a hand, with the bounties won in it.
+    fn values(&self, after: &[f64], knockouts: &[(usize, f64)], busted: &[usize]) -> Vec<f64> {
+        let mut values = self.prizes.shares(after, busted);
+        for &(winner, share) in knockouts {
+            values[winner] = share.mul_add(self.bounties.mean, values[winner]);
+        }
+        if self.bounties.future {
+            let alive = after.iter().filter(|&&chips| chips > 0.0).count();
+            let left = f64::from(u32::try_from(alive).unwrap_or(1)) - 1.0;
+            let total: f64 = after.iter().sum();
+            for (value, chips) in values.iter_mut().zip(after) {
+                *value += left * self.bounties.mean * chips / total;
+            }
+        }
+        values
+    }
+}
+
+/// All-in of some players of a table, ranked by their hands.
+struct Allin<'table> {
+    /// Table of the hand.
+    table: &'table Table,
+    /// Groups of the players all-in, the best hands first; a group holds tied hands.
+    ranking: &'table [Vec<usize>],
+}
+
+impl<'table> Allin<'table> {
+    /// Creates the all-in of ranked players.
+    const fn new(table: &'table Table, ranking: &'table [Vec<usize>]) -> Self {
+        Self { table, ranking }
+    }
+
+    /// Returns the values after the pots are paid, knockouts included.
+    fn values(&self) -> Vec<f64> {
+        let risks = self.risks();
+        let mut after = self.table.behind();
+        for &(player, risk) in &risks {
+            after[player] = self.table.stacks[player] - risk;
+        }
+        let layers = self.layers(&risks, &mut after);
+        let mut busted: Vec<usize> = risks
+            .iter()
+            .map(|&(player, _)| player)
+            .filter(|&player| after[player] <= 0.0)
+            .collect();
+        let knockouts: Vec<(usize, f64)> = risks
+            .iter()
+            .filter(|(player, _)| busted.contains(player))
+            .flat_map(|&(_, risk)| layers.knockout(risk))
+            .collect();
+        busted.sort_by(|one, other| self.table.stacks[*other].total_cmp(&self.table.stacks[*one]));
+        self.table.values(&after, &knockouts, &busted)
+    }
+
+    /// Returns every player all-in with the chips he risks, at most the second largest stack.
+    fn risks(&self) -> Vec<(usize, f64)> {
+        let players: Vec<usize> = self.ranking.iter().flatten().copied().collect();
+        let mut stacks: Vec<f64> = players
+            .iter()
+            .map(|&player| self.table.stacks[player])
+            .collect();
+        stacks.sort_by(f64::total_cmp);
+        let cap = stacks.iter().rev().nth(1).copied().unwrap_or(0.0);
+        players
+            .iter()
+            .map(|&player| (player, self.table.stacks[player].min(cap)))
+            .collect()
+    }
+
+    /// Pays every layer of the pot to its best hands and returns the layers with their winners.
+    fn layers(&self, risks: &[(usize, f64)], after: &mut [f64]) -> Layers {
+        let mut levels: Vec<f64> = risks.iter().map(|&(_, risk)| risk).collect();
+        levels.sort_by(f64::total_cmp);
+        levels.dedup();
+        let all_in: Vec<usize> = risks.iter().map(|&(player, _)| player).collect();
+        let mut pot: f64 = (0..self.table.posted.len())
+            .filter(|player| !all_in.contains(player))
+            .map(|player| self.table.posted[player])
+            .sum();
+        let mut previous = 0.0;
+        let mut layers = Vec::new();
+        for level in levels {
+            let eligible: Vec<usize> = risks
+                .iter()
+                .filter(|&&(_, risk)| risk >= level)
+                .map(|&(player, _)| player)
+                .collect();
+            let winners = self.best(&eligible);
+            pot = (level - previous)
+                .mul_add(f64::from(u32::try_from(eligible.len()).unwrap_or(0)), pot);
+            let count = f64::from(u32::try_from(winners.len()).unwrap_or(1));
+            for &winner in &winners {
+                after[winner] += pot / count;
+            }
+            pot = 0.0;
+            previous = level;
+            layers.push((level, winners));
+        }
+        Layers::new(layers)
+    }
+
+    /// Returns the players with the best hands among the eligible ones.
+    fn best(&self, eligible: &[usize]) -> Vec<usize> {
+        self.ranking
+            .iter()
+            .map(|group| {
+                group
+                    .iter()
+                    .copied()
+                    .filter(|player| eligible.contains(player))
+                    .collect::<Vec<usize>>()
+            })
+            .find(|group| !group.is_empty())
+            .unwrap_or_default()
+    }
+}
+
+/// Layers of the pots of an all-in with the players who won each.
+struct Layers {
+    /// Chips each player put into the layer, with its winners.
+    list: Vec<(f64, Vec<usize>)>,
+}
+
+impl Layers {
+    /// Creates the layers of the pots.
+    const fn new(list: Vec<(f64, Vec<usize>)>) -> Self {
+        Self { list }
+    }
+
+    /// Returns who wins the bounty of a player busted risking so many chips, and the share.
+    fn knockout(&self, risk: f64) -> Vec<(usize, f64)> {
+        let winners = self
+            .list
+            .iter()
+            .find(|(level, _)| (level - risk).abs() < f64::EPSILON)
+            .map(|(_, winners)| winners.clone())
+            .unwrap_or_default();
+        let share = 1.0 / f64::from(u32::try_from(winners.len()).unwrap_or(1));
+        winners.into_iter().map(|winner| (winner, share)).collect()
     }
 }
 
@@ -188,6 +341,44 @@ mod tests {
                     3.885_533_124_248_152,
                     2.983_995_819_720_845,
                     0.0
+                ]
+            ),
+            "{values:?}"
+        );
+    }
+
+    fn four() -> Table {
+        table(
+            &[12500.0, 18000.0, 9350.0, 6150.0],
+            &[150.0, 150.0, 750.0, 1350.0],
+            0.945,
+            true,
+        )
+    }
+
+    #[test]
+    fn players_busted_together_finish_in_the_order_of_their_stacks() {
+        let values = four().allin(&[vec![1], vec![0], vec![3]]);
+        assert!(
+            close(
+                &values,
+                &[2.0, 6.471_369_565_217_392, 3.363_630_434_782_608_7, 0.0]
+            ),
+            "{values:?}"
+        );
+    }
+
+    #[test]
+    fn side_pot_goes_to_the_best_hand_that_paid_into_it() {
+        let values = four().allin(&[vec![3], vec![0, 1]]);
+        assert!(
+            close(
+                &values,
+                &[
+                    1.981_091_086_080_089_4,
+                    3.154_462_211_310_004_7,
+                    2.537_637_224_018_266_7,
+                    4.161_809_478_591_638
                 ]
             ),
             "{values:?}"
