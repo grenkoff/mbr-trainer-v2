@@ -13,7 +13,7 @@ from tests.test_apps.test_histories.samples import (
 )
 
 
-def test_final_table_gives_stacks_in_preflop_order() -> None:
+def test_final_table_orders_stacks_preflop() -> None:
     setup = FinalTable(HandText(FINAL_TABLE).hand()).setup()
 
     assert setup == Setup(
@@ -36,7 +36,7 @@ def test_heads_up_puts_the_small_blind_first() -> None:
     assert (setup.stacks, setup.hero) == ((31000, 5000), 0)
 
 
-def test_player_all_in_from_posting_makes_it_forced() -> None:
+def test_all_in_from_posting_is_forced() -> None:
     setup = FinalTable(HandText(FORCED).hand()).setup()
 
     assert (setup.stacks, setup.forced, setup.hero) == (
