@@ -5,7 +5,7 @@ from typing import final
 type Decision = tuple[list[int], list[float], list[float], float]
 
 @final
-class Solver:
+class FinalTable:
     """Adapter: a final table whose push/fold equilibrium Python asks for."""
 
     def __init__(

@@ -13,7 +13,7 @@ type Answer = (Vec<usize>, Vec<f64>, Vec<f64>, f64);
 
 /// Adapter: a final table whose push/fold equilibrium Python asks for.
 #[pyclass(frozen)]
-struct Solver {
+struct FinalTable {
     /// Chips of every player before posting, in preflop order.
     stacks: Vec<f64>,
     /// Antes and blinds every player posts.
@@ -25,7 +25,7 @@ struct Solver {
 }
 
 #[pymethods]
-impl Solver {
+impl FinalTable {
     /// Keeps the table.
     #[new]
     const fn new(
@@ -71,9 +71,9 @@ impl Solver {
     }
 }
 
-/// Python module `solver` that exports `Solver`.
+/// Python module `solver` that exports `FinalTable`.
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::Solver;
+    use super::FinalTable;
 }
