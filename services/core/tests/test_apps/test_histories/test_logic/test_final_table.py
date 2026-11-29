@@ -25,25 +25,19 @@ def test_final_table_orders_stacks_preflop() -> None:
         ante=150,
         stacks=(12500, 18000, 9350, 6150),
         forced=False,
-        hero=1,
-        hero_cards=('Ah', 'Kd'),
     )
 
 
 def test_heads_up_puts_the_small_blind_first() -> None:
     setup = FinalTable(HandText(HEADS_UP).hand()).setup()
 
-    assert (setup.stacks, setup.hero) == ((31000, 5000), 0)
+    assert setup.stacks == (31000, 5000)
 
 
 def test_all_in_from_posting_is_forced() -> None:
     setup = FinalTable(HandText(FORCED).hand()).setup()
 
-    assert (setup.stacks, setup.forced, setup.hero) == (
-        (20000, 6000, 800, 9000),
-        True,
-        0,
-    )
+    assert (setup.stacks, setup.forced) == ((20000, 6000, 800, 9000), True)
 
 
 @pytest.mark.parametrize(
@@ -51,7 +45,6 @@ def test_all_in_from_posting_is_forced() -> None:
     [
         RUSH,
         FORCED.replace('(6,000 in chips)', '(150 in chips)'),
-        FINAL_TABLE.replace('Hero', 'Zero'),
         FINAL_TABLE.replace('posts big blind', 'posts a dead blind'),
     ],
 )

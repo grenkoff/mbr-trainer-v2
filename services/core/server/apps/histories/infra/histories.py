@@ -8,8 +8,9 @@ import attrs
 from django.db import transaction
 
 from server.apps.histories import models
-from server.apps.histories.logic.batch import Batch, ImportReport, KeptHand
+from server.apps.histories.logic.batch import Batch, ImportReport
 from server.apps.histories.public.events import HISTORIES_IMPORTED, HistoriesImported
+from server.apps.histories.public.setups import Setup
 from server.apps.histories.public.tournaments import Summary
 from server.common.outbox.outbox import Outbox
 
@@ -30,8 +31,8 @@ class StoredHistories:
         with transaction.atomic():
             tournaments = self._tournaments(batch)
             hands = self._hands(batch, tournaments.ids)
+            setups = self._setups(batch.setups, hands)
             summaries = self._summaries(batch.summaries, tournaments.ids)
-            setups = tuple(setup for setup in batch.setups if setup.hand in hands)
             models.Upload.objects.create(
                 name=batch.name,
                 sha256=batch.digest,
@@ -42,7 +43,9 @@ class StoredHistories:
                 HISTORIES_IMPORTED,
                 HistoriesImported(
                     id=uuid7(),
-                    tournaments=tuple(sorted({*hands.values(), *summaries})),
+                    tournaments=tuple(
+                        sorted({*tournaments.touched(hands), *summaries}),
+                    ),
                     setups=setups,
                 ),
             )
@@ -60,47 +63,59 @@ class StoredHistories:
         numbers = {kept.hand.tournament for kept in batch.hands} | {
             summary.tournament for summary in batch.summaries
         }
-        known = set(
-            models.Tournament.objects.filter(number__in=numbers).values_list(
-                'number',
-                flat=True,
-            ),
-        )
+        known = models.Tournament.objects.filter(number__in=numbers)
+        missing = numbers - {tournament.number for tournament in known}
         models.Tournament.objects.bulk_create(
-            models.Tournament(number=number) for number in numbers - known
+            models.Tournament(number=number) for number in missing
         )
-        ids = dict(
-            models.Tournament.objects.filter(number__in=numbers).values_list(
-                'number',
-                'id',
-            ),
-        )
-        return KnownTournaments(ids=ids, new=len(numbers - known))
+        ids = {
+            tournament.number: tournament.id
+            for tournament in models.Tournament.objects.filter(number__in=numbers)
+        }
+        return KnownTournaments(ids=ids, new=len(missing))
 
-    def _hands(self, batch: Batch, tournaments: Mapping[str, UUID]) -> dict[str, str]:
-        """Keeps the hands new to the module; returns their tournaments by hand."""
-        fresh: dict[str, KeptHand] = {each.hand.number: each for each in batch.hands}
-        setups = {setup.hand for setup in batch.setups}
-        known = set(
-            models.Hand.objects.filter(number__in=fresh).values_list(
-                'number',
-                flat=True,
-            ),
-        )
-        for number in known:
-            fresh.pop(number)
-        models.Hand.objects.bulk_create(
+    def _hands(
+        self,
+        batch: Batch,
+        tournaments: Mapping[str, UUID],
+    ) -> dict[str, models.Hand]:
+        """Keeps the hands new to the module and returns them by number."""
+        fresh = {kept.hand.number: kept for kept in batch.hands}
+        for known in models.Hand.objects.filter(number__in=fresh).only('number'):
+            fresh.pop(known.number)
+        created = models.Hand.objects.bulk_create(
             models.Hand(
-                number=each.hand.number,
-                tournament_id=tournaments[each.hand.tournament],
-                played_at=each.hand.played_at,
-                final_stage=each.hand.final_stage,
-                setup=each.hand.number in setups,
-                raw=each.raw,
+                number=kept.hand.number,
+                tournament_id=tournaments[kept.hand.tournament],
+                played_at=kept.hand.played_at,
+                final_stage=kept.hand.final_stage,
+                raw=kept.raw,
             )
-            for each in fresh.values()
+            for kept in fresh.values()
         )
-        return {each.hand.number: each.hand.tournament for each in fresh.values()}
+        return {stored.number: stored for stored in created}
+
+    def _setups(
+        self,
+        setups: tuple[Setup, ...],
+        hands: Mapping[str, models.Hand],
+    ) -> tuple[Setup, ...]:
+        """Keeps the set-ups of the new hands and returns them."""
+        kept = tuple(setup for setup in setups if setup.hand in hands)
+        models.Setup.objects.bulk_create(
+            models.Setup(
+                hand=hands[setup.hand],
+                players=len(setup.stacks),
+                level=setup.level,
+                small_blind=setup.small_blind,
+                big_blind=setup.big_blind,
+                ante=setup.ante,
+                stacks=list(setup.stacks),
+                forced=setup.forced,
+            )
+            for setup in kept
+        )
+        return kept
 
     def _summaries(
         self,
@@ -133,3 +148,8 @@ class KnownTournaments:
 
     ids: Mapping[str, UUID]
     new: int
+
+    def touched(self, hands: Mapping[str, models.Hand]) -> set[str]:
+        """Returns the numbers of the tournaments of the hands."""
+        numbers = {tournament: number for number, tournament in self.ids.items()}
+        return {numbers[hand.tournament_id] for hand in hands.values()}

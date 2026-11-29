@@ -82,7 +82,6 @@ class Hand(models.Model):
     )
     played_at = models.DateTimeField()
     final_stage = models.BooleanField()
-    setup = models.BooleanField()
     raw = models.TextField()
 
     class Meta:
@@ -99,3 +98,23 @@ class Hand(models.Model):
     def __str__(self) -> str:
         """Returns the number of the hand."""
         return self.number
+
+
+@final
+class Setup(models.Model):
+    """Final-table hand that fits push/fold: blinds and stacks before posting."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    hand = models.OneToOneField(Hand, on_delete=models.CASCADE)
+    players = models.PositiveSmallIntegerField()
+    level = models.PositiveSmallIntegerField()
+    small_blind = models.PositiveIntegerField()
+    big_blind = models.PositiveIntegerField()
+    ante = models.PositiveIntegerField()
+    stacks = models.JSONField()
+    forced = models.BooleanField()
+
+    @override
+    def __str__(self) -> str:
+        """Returns the number of players of the set-up."""
+        return str(self.players)

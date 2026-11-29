@@ -37,5 +37,4 @@ class Hand(msgspec.Struct, frozen=True):
     played_at: dt.datetime
     final_stage: bool
     seats: tuple[Seat, ...]
-    hero_cards: tuple[str, ...]
     actions: tuple[Action, ...]
