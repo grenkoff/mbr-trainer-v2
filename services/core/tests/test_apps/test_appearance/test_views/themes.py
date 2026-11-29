@@ -28,5 +28,5 @@ def refused(client: Client, theme: str) -> tuple[HTTPStatus, str]:
 
 def theme_of(client: Client) -> str:
     """Returns the theme the home page is rendered in."""
-    page = client.get(reverse('catalog:home')).content.decode()
+    page = client.get(reverse('histories:upload')).content.decode()
     return page.partition('data-theme="')[2].partition('"')[0]

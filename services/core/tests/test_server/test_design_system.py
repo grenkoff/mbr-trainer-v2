@@ -15,7 +15,7 @@ def test_pages_carry_the_theme_of_the_site(
 ) -> None:
     settings.SITE_THEME = theme
 
-    response = client.get(reverse('catalog:home'))
+    response = client.get(reverse('histories:upload'))
 
     assert f'data-theme="{theme}"' in response.content.decode()
 
