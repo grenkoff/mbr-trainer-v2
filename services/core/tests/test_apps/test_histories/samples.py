@@ -2,6 +2,8 @@
 
 from typing import Final
 
+from server.apps.histories.logic.summary_text import BOM
+
 FINAL_TABLE: Final = """\
 Poker Hand #BR1000000001: Tournament #200000001, Mystery Battle Royale $25 \
 Hold'em No Limit - Level10(600/1,200(150)) - 2026/10/18 20:15:04
@@ -133,4 +135,4 @@ You finished the tournament in 2nd place.
 You received a total of $75.6.
 """
 
-HISTORY_FILE: Final = f'﻿{FINAL_TABLE}\n\n{HEADS_UP}\n\n{RUSH}'
+HISTORY_FILE: Final = f'{BOM}{FINAL_TABLE}\n\n{HEADS_UP}\n\n{RUSH}'

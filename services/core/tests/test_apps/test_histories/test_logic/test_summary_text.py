@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 from server.apps.histories.logic.summary_text import (
+    BOM,
     SummaryText,
     UnreadableSummaryError,
 )
@@ -12,10 +13,10 @@ from server.apps.histories.public.tournaments import Summary
 from tests.test_apps.test_histories.samples import FINAL_TABLE, SUMMARY
 
 
-def test_summary_text_reads_buy_in_place_and_prize() -> None:
-    assert SummaryText('﻿{0}'.format(SUMMARY)).summary() == Summary(
+def test_summary_text_reads_place_and_prize() -> None:
+    assert SummaryText(f'{BOM}{SUMMARY}').summary() == Summary(
         tournament='200000001',
-        buyin=Decimal('25'),
+        buyin=Decimal(25),
         prize_part=Decimal('12.5'),
         rake=Decimal(2),
         bounty_part=Decimal('10.5'),
