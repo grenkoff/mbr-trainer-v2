@@ -1,5 +1,7 @@
 //! Values for every two classes of starting hands.
 
+use crate::domain::cards::CLASSES;
+
 /// Square table of a value for every class against every class.
 pub struct Square {
     /// Values row by row: the row is the first class.
@@ -21,7 +23,7 @@ pub trait Matrix {
 }
 
 impl Matrix for Square {
-    fn at(&self, _row: usize, _column: usize) -> f64 {
-        self.cells.first().copied().unwrap_or_default()
+    fn at(&self, row: usize, column: usize) -> f64 {
+        self.cells[row * CLASSES + column]
     }
 }
