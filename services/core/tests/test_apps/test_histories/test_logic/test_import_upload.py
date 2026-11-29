@@ -34,12 +34,12 @@ def _zipped(files: dict[str, bytes]) -> bytes:
     """Returns a zip archive of the files."""
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w') as packed:
-        for name, content in files.items():
-            packed.writestr(name, content)
+        for name, raw in files.items():
+            packed.writestr(name, raw)
     return archive.getvalue()
 
 
-def test_upload_of_a_nested_zip_keeps_hands_summaries_and_set_ups() -> None:
+def test_nested_zip_gives_hands_summaries_setups() -> None:
     kept = _Kept()
     inner = _zipped({'hands.txt': HISTORY_FILE.encode()})
     upload = _zipped({'inner.zip': inner, 'summary.txt': SUMMARY.encode()})
@@ -68,10 +68,10 @@ def test_files_other_than_text_are_left_out() -> None:
 
 
 def test_file_uploaded_before_is_a_duplicate() -> None:
-    content = SUMMARY.encode()
-    kept = _Kept(frozenset((hashlib.sha256(content).hexdigest(),)))
+    raw = SUMMARY.encode()
+    kept = _Kept(frozenset((hashlib.sha256(raw).hexdigest(),)))
 
-    report = ImportUpload(kept)('summary.txt', content)
+    report = ImportUpload(kept)('summary.txt', raw)
 
     assert report == ImportReport(name='summary.txt', duplicate=True)
     assert not kept.batches
