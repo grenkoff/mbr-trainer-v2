@@ -1,12 +1,14 @@
-# monolith-first
+# mbr-trainer-v2
 
-A starting point for web projects built by AI agents and humans: a
-**Django** modular monolith with server-rendered pages, **Python** and
-**Rust** working together, a module moving into a **Rust** service only
-when it has to, written in
-[Elegant Objects](https://www.elegantobjects.org/) style and checked by
-strict CI. Tell the agent "make me a website for a barbershop": it plans,
-asks the key questions and builds a working version.
+A push/fold trainer and hand history analysis for the final tables of
+GGPoker / PokerOK Mystery Battle Royale: upload your hand histories and
+tournament summaries, see your results, mistakes and the average
+opponent against HRC-like ranges (ICM, mystery bounties, FGS), and train
+on spots from your own final tables. It rebuilds
+[mbr-trainer](https://github.com/grenkoff/mbr-trainer) on the template
+[monolith-first](https://github.com/grenkoff/monolith-first)
+(`.template-version` holds the release it was made from); the sections
+below come from the template.
 
 | | |
 |---|---|
