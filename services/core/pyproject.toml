@@ -363,7 +363,7 @@ strict_settings = false
 # Deptry: https://deptry.com/usage/
 [tool.deptry]
 # Local application package; imports like `from server...` are first-party.
-known_first_party = ["server", "ranking"]
+known_first_party = ["server", "solver"]
 
 [tool.deptry.per_rule_ignores]
 # Used via Django settings / deploy

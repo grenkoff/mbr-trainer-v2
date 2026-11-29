@@ -3,9 +3,9 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "ranking"
+name = "solver"
 version = "0.1.0"
-description = "Ranks names by their resemblance to a query, for the catalog of core"
+description = "Solves push/fold at the final tables of Mystery Battle Royale, for core"
 requires-python = ">=3.14"
 license = "MIT"
 

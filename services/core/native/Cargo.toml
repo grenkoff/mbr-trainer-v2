@@ -1,14 +1,14 @@
 [package]
-name = "ranking"
+name = "solver"
 version = "0.1.0"
-description = "Ranks names by their resemblance to a query, as a Python extension module of core"
+description = "Solves push/fold at the final tables of Mystery Battle Royale, as a Python extension module of core"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
 publish = false
 
 [lib]
-name = "ranking"
+name = "solver"
 crate-type = ["cdylib", "rlib"]
 
 [features]
