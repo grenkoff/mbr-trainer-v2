@@ -1,6 +1,5 @@
 //! Heads-up all-in tables of the 169 classes, measured once and embedded.
 
-use crate::domain::cards::CLASSES;
 use crate::domain::square::Square;
 
 /// Tables measured by the old project with 50000 boards per pair of classes.
@@ -16,11 +15,34 @@ pub trait Showdowns {
 
 impl Showdowns for Embedded {
     fn wins(&self) -> Square {
-        Square::new(vec![0.0; CLASSES * CLASSES])
+        Text::new(include_str!("../../data/equity_169.txt")).square()
     }
 
     fn ties(&self) -> Square {
-        Square::new(vec![0.0; CLASSES * CLASSES])
+        Text::new(include_str!("../../data/ties_169.txt")).square()
+    }
+}
+
+/// Text of a table: rows of numbers separated by spaces.
+struct Text {
+    /// Body of the text.
+    body: &'static str,
+}
+
+impl Text {
+    /// Creates the text of a table.
+    const fn new(body: &'static str) -> Self {
+        Self { body }
+    }
+
+    /// Returns the table the text holds.
+    fn square(&self) -> Square {
+        Square::new(
+            self.body
+                .split_whitespace()
+                .filter_map(|number| number.parse().ok())
+                .collect(),
+        )
     }
 }
 
