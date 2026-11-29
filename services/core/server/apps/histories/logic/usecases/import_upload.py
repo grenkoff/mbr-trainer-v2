@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, final
 
 import attrs
 
-from server.apps.histories.logic.batch import Batch, ImportReport
+from server.apps.histories.logic.batch import ImportReport
+from server.apps.histories.logic.upload import Upload
 
 if TYPE_CHECKING:
     from server.apps.histories.logic.histories import Histories
@@ -19,7 +20,9 @@ class ImportUpload:
 
     _histories: Histories
 
-    def __call__(self, name: str, content: bytes) -> ImportReport:
+    def __call__(self, name: str, raw: bytes) -> ImportReport:
         """Keeps what is new in the file and reports it."""
-        self._histories.keep(Batch(name, '', 0, (), (), ()))
-        return ImportReport(name=name)
+        upload = Upload(name, raw)
+        if self._histories.uploaded(upload.digest()):
+            return ImportReport(name=name, duplicate=True)
+        return self._histories.keep(upload.batch())
