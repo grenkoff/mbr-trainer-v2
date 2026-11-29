@@ -35,8 +35,6 @@ gunicorn = "^27.0"
 python-decouple = "^3.8"
 structlog = "^26.1"
 punq = "^0.9"
-grpcio = "^1.85"
-protobuf = "^7.36"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -82,8 +80,6 @@ deptry = "^0.25"
 codespell = "^2.4"
 typos = "^1.52"
 vulture = "^2.16"
-types-grpcio = ">=1.0"
-types-protobuf = ">=6.32"
 
 [tool.poetry.group.docs]
 optional = true
@@ -454,6 +450,7 @@ ignore_names = [
   "context_object_name",
   "date_hierarchy",
   "default_auto_field",
+  "envelope",
   "exclude",
   "extra",
   "fields",
@@ -469,6 +466,7 @@ ignore_names = [
   "has_delete_permission",
   "indexes",
   "inlines",
+  "Meta",
   "list_display",
   "list_display_links",
   "list_editable",
@@ -481,6 +479,7 @@ ignore_names = [
   "readonly_fields",
   "register",
   "search_fields",
+  "status",
   "success_url",
   "template_name",
   "theme_context",

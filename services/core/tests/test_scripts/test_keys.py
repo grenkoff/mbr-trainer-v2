@@ -8,18 +8,18 @@ from django.db import models
 
 from scripts.keys import KeyReport
 
-_CATALOG: Final = 'server.apps.catalog'
+_HISTORIES: Final = 'server.apps.histories'
 
 
 def _declare(registry: Apps, name: str, **fields: object) -> None:
-    """Declares a model of the catalog in a registry."""
-    meta = type('Meta', (), {'app_label': 'catalog', 'apps': registry})
-    namespace = {'__module__': f'{_CATALOG}.models', 'Meta': meta}
+    """Declares a model of histories in a registry."""
+    meta = type('Meta', (), {'app_label': 'histories', 'apps': registry})
+    namespace = {'__module__': f'{_HISTORIES}.models', 'Meta': meta}
     type(name, (models.Model,), {**namespace, **fields})
 
 
 def test_reports_primary_key_other_than_uuid7() -> None:
-    registry = Apps([_CATALOG])
+    registry = Apps([_HISTORIES])
     _declare(registry, 'Counter')
     _declare(
         registry,
@@ -35,6 +35,6 @@ def test_reports_primary_key_other_than_uuid7() -> None:
     problems = list(KeyReport(registry).problems())
 
     assert problems == [
-        'catalog.Counter has no UUIDv7 primary key',
-        'catalog.Random has no UUIDv7 primary key',
+        'histories.Counter has no UUIDv7 primary key',
+        'histories.Random has no UUIDv7 primary key',
     ]

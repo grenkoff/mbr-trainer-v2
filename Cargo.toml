@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["contracts", "services/images", "tools/clones", "tools/commit-lint", "tools/eo-lint"]
+members = ["contracts", "tools/clones", "tools/commit-lint", "tools/eo-lint"]
 exclude = ["services/core/native"]
 
 [workspace.package]

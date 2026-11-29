@@ -5,8 +5,7 @@ NATIVE := $(CORE)/native
 CORE_IMAGE := core:$(notdir $(CURDIR))
 CORE_INPUTS := $(shell cd $(CORE) && git ls-files -z -- docker/django native poetry.lock pyproject.toml | \
   xargs -0 cat | sha256sum | cut -c1-16)
-COMPOSE := env UID=$(shell id -u) GID=$(shell id -g) CORE_IMAGE=$(CORE_IMAGE) CORE_INPUTS=$(CORE_INPUTS) \
-  IMAGES_IMAGE=images:$(notdir $(CURDIR)) docker compose
+COMPOSE := env UID=$(shell id -u) GID=$(shell id -g) CORE_IMAGE=$(CORE_IMAGE) CORE_INPUTS=$(CORE_INPUTS) docker compose
 CORE_COMPOSE := $(COMPOSE) --project-name $(notdir $(CURDIR))-core
 CORE_BUILD := { $(CORE_COMPOSE) build web || { \
   test "$$(docker image inspect --format '{{ index .Config.Labels "inputs" }}' $(CORE_IMAGE))" = '$(CORE_INPUTS)' && \

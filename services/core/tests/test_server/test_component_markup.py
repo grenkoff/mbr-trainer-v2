@@ -8,8 +8,6 @@ from django.conf import LazySettings
 from django.test import Client
 from django.urls import reverse
 
-from server.apps.catalog.models import Product
-
 type _Tag = tuple[str, tuple[tuple[str, str | None], ...]]
 
 
@@ -58,32 +56,12 @@ def test_header_offers_staff_the_themes(
 ) -> None:
     settings.SITE_THEME = 'classic'
 
-    assert tag in _tags(admin_client, reverse('catalog:home'))
+    assert tag in _tags(admin_client, reverse('histories:upload'))
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize('element', ['site-choice', 'site-theme'])
 def test_visitors_get_no_theme_switcher(client: Client, element: str) -> None:
-    response = client.get(reverse('catalog:home'))
+    response = client.get(reverse('histories:upload'))
 
     assert element not in response.content.decode()
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize(
-    'tag',
-    [
-        ('site-total', (('price-cents', '350'),)),
-        ('output', (('name', 'total'),)),
-        (
-            'script',
-            (('type', 'module'), ('src', '/static/components/site-total.js')),
-        ),
-    ],
-)
-def test_product_page_shows_a_live_total(client: Client, tag: _Tag) -> None:
-    tea = Product.objects.create(name='Green tea', price_cents=350)
-
-    url = reverse('catalog:product', kwargs={'identifier': tea.id})
-
-    assert tag in _tags(client, url)

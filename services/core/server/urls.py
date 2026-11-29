@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.admindocs import urls as admindocs_urls
 from django.urls import include
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from dmr.openapi import build_schema
 from dmr.openapi.views import (
     OpenAPIJsonView,
@@ -20,19 +20,13 @@ from dmr.routing import Router, build_404_handler, build_500_handler, path
 from health_check.views import HealthCheckView
 
 from server.apps.appearance.views import urls as appearance_page_urls
-from server.apps.catalog.api import urls as catalog_api_urls
-from server.apps.catalog.views import urls as catalog_page_urls
 from server.apps.histories.views import urls as histories_page_urls
-from server.apps.orders.api import urls as orders_api_urls
-from server.apps.orders.views import urls as orders_page_urls
 from server.common import health
 
 admin.autodiscover()
 
 router_v1 = Router('v1/')
 router_v1.include(health.router, namespace='health')
-router_v1.include(catalog_api_urls.router, namespace='catalog')
-router_v1.include(orders_api_urls.router, namespace='orders')
 
 router = Router('api/')
 router.include(router_v1, namespace='v1')
@@ -78,9 +72,8 @@ urlpatterns = [
     ),
     # Pages:
     path('', include((appearance_page_urls.urlpatterns, 'appearance'))),
-    path('', include((catalog_page_urls.urlpatterns, 'catalog'))),
     path('', include((histories_page_urls.urlpatterns, 'histories'))),
-    path('', include((orders_page_urls.urlpatterns, 'orders'))),
+    path('', RedirectView.as_view(pattern_name='histories:upload'), name='home'),
     path(
         'design/',
         TemplateView.as_view(

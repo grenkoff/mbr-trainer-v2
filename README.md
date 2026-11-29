@@ -30,7 +30,7 @@ make doctor   # lists the tools that are missing
 make setup    # installs the Rust toolchain and the core venv
 make env      # creates services/core/config/.env
 make up       # starts the site on http://localhost:8000
-make e2e      # checks that an order reaches the catalog through the outbox
+make e2e      # uploads a hand history and sees its facts leave the outbox
 ```
 
 Staff sign in to the Django admin at http://localhost:8000/admin/ and,
@@ -60,11 +60,10 @@ other is rebuilt with it, keeping its pages, addresses and data
 ## What is inside
 
 ```
-proto/               gRPC contracts of extracted services (images/v1)
+proto/               gRPC contracts of extracted services (none yet)
 contracts/           Rust crate generated from proto/
 services/core/       the Django monolith (pages, public HTTP API, admin, database)
-services/core/native the Rust extension module of the monolith (PyO3, maturin)
-services/images/     the example Rust service: thumbnails over gRPC
+services/core/native the Rust extension module of the monolith (PyO3, maturin), the solver to come
 tools/eo-lint/       Elegant Objects linter for Rust
 tools/commit-lint/   commit message checker
 tools/clones/        finder of repeated code
@@ -74,17 +73,16 @@ docs/                architecture, coding rules, cookbook, patterns registry
 compose.yml          the whole system
 ```
 
-The example flow: two modules inside `core`.
+Modules of `core`:
 
-```
-POST /api/v1/orders/ ─▶ orders ─facade─▶ catalog                     (one process)
-                        orders ─outbox─▶ core-relay ─▶ catalog sales  (after commit)
-```
+| Module | What it keeps |
+|---|---|
+| `histories` | uploads of GG hand histories and summaries, tournaments, hands and the final-table set-ups that fit push/fold (`/upload/`, `manage.py import_histories`) |
+| `appearance` | the theme of the site that staff choose in the header |
+| `accounts` | the users of the admin |
 
-Keep `catalog` and `orders` as a reference until your own modules exist,
-then delete them. The Rust workspace, `eo-lint`, the `contracts` crate and
-buf stay ready and checked in CI for the day a module has to leave the
-monolith.
+The Rust workspace, `eo-lint`, the `contracts` crate and buf stay ready
+and checked in CI for the day a module has to leave the monolith.
 
 ## Checks
 
@@ -99,7 +97,7 @@ monolith.
 | rust-mutants | mutation testing with cargo-mutants: no mutant may survive |
 | core | the full wemake-django-template pipeline: ruff, wemake-python-styleguide, import-linter, mypy, pytest with coverage of 80% overall and 100% in `logic/`, schemathesis + tracecov, Django deploy checks, migration linters, deptry, codespell, typos, yamllint; mutation testing with mutmut; plus [ty](https://github.com/astral-sh/ty) as a second, non-blocking type checker |
 | tooling | lint, types and tests of the agent hooks; `clones` (duplicated Python and Rust code) |
-| e2e | `docker compose up` and an order through the outbox to the catalog |
+| e2e | `docker compose up`, a hand history uploaded through the page and its facts delivered by `core-relay` |
 
 ## Test-driven development
 

@@ -34,19 +34,6 @@ def page(browser: Browser) -> Iterator[Page]:
     context.close()
 
 
-@pytest.fixture(scope='module')
-def product(playwright: Playwright) -> str:
-    """Puts a product on sale for 3.50 through the API and returns its id."""
-    api = playwright.request.new_context(base_url=_CORE)
-    answer = api.post(
-        '/api/v1/catalog/products/',
-        data={'name': 'Browser tea', 'price_cents': 350},
-    )
-    identifier = str(answer.json()['id'])
-    api.dispose()
-    return identifier
-
-
 @pytest.fixture
 def staff(page: Page) -> Iterator[Page]:
     """Signs staff in and puts back the theme of the site they found."""
@@ -80,19 +67,3 @@ def test_visitors_see_the_theme_staff_chose(staff: Page, browser: Browser) -> No
 
     expect(page.locator('html')).to_have_attribute('data-theme', 'warm')
     visitor.close()
-
-
-def test_total_follows_the_quantity(page: Page, product: str) -> None:
-    page.goto(f'/products/{product}/')
-
-    page.get_by_label('Quantity').fill('3')
-
-    expect(page.locator('output[name="total"]')).to_have_text('10.50')
-
-
-def test_total_is_blank_for_a_wrong_quantity(page: Page, product: str) -> None:
-    page.goto(f'/products/{product}/')
-
-    page.get_by_label('Quantity').fill('0')
-
-    expect(page.locator('output[name="total"]')).to_have_text('—')
