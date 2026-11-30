@@ -13,10 +13,15 @@ _TABLE: Final = Table(9, 150, 300, 60, (4500, 6000, 7500))
 _EVERY: Final = range(169)
 
 
-def _spot(seat: Seat, shover: tuple[int, ...], gains: tuple[float, ...]) -> Spot:
+def _spot(
+    seat: Seat,
+    shover: tuple[int, ...],
+    gains: tuple[float, ...],
+) -> Spot:
     """Returns a spot whose solver plays every hand half the time, AKs dealt."""
     plays = tuple(0.5 for _ in _EVERY)
-    return Spot(_TABLE, seat, shover, 1, 'Ah Kh', Decision((0,), plays, gains, 3.0))
+    decision = Decision((0,), plays, gains, 3.0)
+    return Spot(_TABLE, seat, shover, 1, 'Ah Kh', decision)
 
 
 @pytest.mark.parametrize(
@@ -33,7 +38,7 @@ def test_range_is_titled_by_the_decision(
 ) -> None:
     gains = tuple(3.0 for _ in _EVERY)
 
-    assert Grid(_spot(seat, shover, gains)).facts()['title'] == title
+    assert Grid(_spot(seat, shover, gains)).facts().name == title
 
 
 def test_grid_shades_hands_by_play_and_by_value() -> None:
@@ -41,9 +46,9 @@ def test_grid_shades_hands_by_play_and_by_value() -> None:
 
     facts = Grid(_spot(Seat(0, 'open'), (), gains)).facts()
 
-    plays, values = facts['plays'], facts['values']
-    assert plays[0][0] == ('AA', 'bg-play/50', 'AA: пуш 50%', False)
-    assert plays[0][1][3] is True
-    assert values[0][0][1:3] == ('bg-play', 'AA: +0.300 BI')
-    assert values[0][1][1] == 'bg-fold/40'
-    assert values[0][2][1] == 'bg-play/20'
+    plays, shades = facts.plays[0], facts.gains[0]
+    assert plays[0] == ('AA', 'bg-play/50', 'AA: пуш 50%', False)
+    assert plays[1][3] is True
+    assert shades[0][1:3] == ('bg-play', 'AA: +0.300 BI')
+    assert shades[1][1] == 'bg-fold/40'
+    assert shades[2][1] == 'bg-play/20'

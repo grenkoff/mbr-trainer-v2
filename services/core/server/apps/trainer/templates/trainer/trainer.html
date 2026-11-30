@@ -94,5 +94,13 @@
       <a href="?{{ request.GET.urlencode }}" class="ds-button"
       >Следующая раздача</a>
     </section>
+    <section class="ds-card mt-8">
+      <h2 class="ds-subheading mb-4">{{ range.name }}</h2>
+      {% include "trainer/grid.html" with rows=range.plays %}
+      <details>
+        <summary>EV: розыгрыш минус фолд</summary>
+        {% include "trainer/grid.html" with rows=range.gains %}
+      </details>
+    </section>
   {% endif %}
 {% endblock content %}
