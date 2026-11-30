@@ -23,6 +23,8 @@ _SHARES: Final = (
     ('vs_shove_call', 'vs_shove_opp'),
 )
 NONE: Final = '—'
+_CHIPS: Final = '+,.0f'
+_MONEY: Final = '+.2f'
 
 
 @final
@@ -49,6 +51,19 @@ class Report:
             ('В деньгах, 1-3', str(totals.paid)),
             ('ROI', self._roi()),
             ('Баунти, BI', format(totals.bounties, '.2f')),
+            *self._swings(),
+        ]
+
+    def _swings(self) -> list[tuple[str, str]]:
+        """Returns the Rush chips and the final-table money, adjusted for all-ins."""
+        swings = self._stats.swings
+        return [
+            ('Фишки Rush', format(swings.rush, _CHIPS)),
+            ('Фишки Rush, олл-ин EV', format(swings.rush_ev, _CHIPS)),
+            ('Деньги ФТ, BI', format(swings.final, _MONEY)),
+            ('Деньги ФТ, олл-ин EV', format(swings.final_ev, _MONEY)),
+            ('EV в раздачах Hero', format(swings.final_mine, _MONEY)),
+            ('EV в чужих раздачах', format(swings.final_others, _MONEY)),
         ]
 
     def _roi(self) -> str:
