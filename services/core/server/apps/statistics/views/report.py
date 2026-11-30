@@ -1,14 +1,17 @@
 """Statistics as the page shows them."""
 
 from collections import Counter
+from collections.abc import Sequence
 from itertools import starmap
 from typing import Final, final
 
 import attrs
 
+from server.apps.statistics.logic.stages import Stage
 from server.apps.statistics.logic.tournaments import Stats
 
 type Line = tuple[str, ...]
+type Table = tuple[str, list[Line], list[Line]]
 
 _SHARES: Final = (
     ('vpip', 'hands'),
@@ -19,7 +22,7 @@ _SHARES: Final = (
     ('threebet', 'threebet_opp'),
     ('vs_shove_call', 'vs_shove_opp'),
 )
-_NONE: Final = '—'
+NONE: Final = '—'
 
 
 @final
@@ -34,17 +37,7 @@ class Report:
         return {
             'tiles': self._tiles(),
             'places': self._stats.totals.places,
-            'stages': [
-                (
-                    stage.name,
-                    [
-                        _line('Все', stage.total),
-                        *starmap(_line, stage.positions),
-                    ],
-                    list(starmap(_line, stage.stacks)),
-                )
-                for stage in self._stats.stages
-            ],
+            'stages': staged(self._stats.stages),
         }
 
     def _tiles(self) -> list[tuple[str, str]]:
@@ -62,21 +55,33 @@ class Report:
         """Returns the mean return with its standard error, or a dash."""
         roi = self._stats.totals.roi
         if not roi:
-            return _NONE
+            return NONE
         mean, error = roi
         shown = format(mean, '+.1%')
         spread = format(error, '.1%')
         return f'{shown} ± {spread}'
 
 
+def staged(stages: Sequence[Stage]) -> list[Table]:
+    """Returns the preflop tables of every stage: by position and by stack."""
+    return [
+        (
+            stage.name,
+            [_line('Все', stage.total), *starmap(_line, stage.positions)],
+            list(starmap(_line, stage.stacks)),
+        )
+        for stage in stages
+    ]
+
+
 def _line(name: str, counts: Counter[str]) -> Line:
     """Returns a row of a preflop table: its name, hands and every share."""
-    shares = (_share(counts, part, whole) for part, whole in _SHARES)
+    shares = (share(counts, part, whole) for part, whole in _SHARES)
     return (name, str(counts['hands']), *shares)
 
 
-def _share(counts: Counter[str], part: str, whole: str) -> str:
+def share(counts: Counter[str], part: str, whole: str) -> str:
     """Returns the share of a count in percent, or a dash without a chance."""
     if not counts[whole]:
-        return _NONE
+        return NONE
     return format(counts[part] / counts[whole], '.0%')
