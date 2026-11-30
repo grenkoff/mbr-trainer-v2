@@ -76,3 +76,16 @@ def test_queue_is_empty_only_while_nothing_waits() -> None:
     queued(_HAND, (9000, 6000))
 
     assert not queue.empty()
+
+
+@pytest.mark.django_db
+def test_half_solved_set_ups_are_queued_again() -> None:
+    running = queued(_HAND, (9000, 6000))
+    done = queued('BR3', (9000, 6000))
+    SolveJob.objects.filter(pk=running.pk).update(status='running')
+    SolveJob.objects.filter(pk=done.pk).update(status='done')
+
+    StoredQueue(StoredOutbox()).requeue()
+
+    statuses = dict(SolveJob.objects.values_list('setup__hand', 'status'))
+    assert statuses == {_HAND: 'queued', 'BR3': 'done'}

@@ -6,6 +6,7 @@ import attrs
 
 WAIT: Final = 'wait'
 SOLVE: Final = 'solve'
+REQUEUE: Final = 'requeue'
 
 
 @final
@@ -65,3 +66,15 @@ class StopAfter:
         self.log.steps.append(WAIT)
         self.waits -= 1
         return self.waits <= 0
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Left:
+    """Set-ups a stopped worker left, put back into the queue on request."""
+
+    log: Log
+
+    def requeue(self) -> None:
+        """Writes down the requeue."""
+        self.log.steps.append(REQUEUE)
