@@ -6,10 +6,11 @@ import pytest
 
 from server.apps.library.infra.queue import StoredQueue
 from server.apps.library.logic.queue import Solved
-from server.apps.library.models import Setup, Solution, SolveJob
+from server.apps.library.models import Solution, SolveJob
 from server.apps.library.public.events import SETUP_SOLVED
 from server.common.outbox.models import Event
 from server.common.outbox.outbox import StoredOutbox
+from tests.test_apps.test_library.setups import queued
 
 _HAND: Final = 'BR2'
 _SOLVED: Final = Solved(
@@ -21,26 +22,10 @@ _SOLVED: Final = Solved(
 )
 
 
-def _queued(hand: str, stacks: list[int]) -> SolveJob:
-    """Queues a set-up of the hand."""
-    setup = Setup.objects.create(
-        hand=hand,
-        tournament='200000001',
-        players=len(stacks),
-        level=10,
-        small_blind=600,
-        big_blind=1200,
-        ante=150,
-        stacks=stacks,
-        forced=False,
-    )
-    return SolveJob.objects.create(setup=setup, variant='hrc-nooc')
-
-
 @pytest.mark.django_db
 def test_smallest_tables_are_claimed_first() -> None:
-    _queued('BR4', [12500, 18000, 9350, 6150])
-    _queued(_HAND, [9000, 6000])
+    queued('BR4', (12500, 18000, 9350, 6150))
+    queued(_HAND, (9000, 6000))
 
     claims = StoredQueue(StoredOutbox()).claim()
 
@@ -56,7 +41,7 @@ def test_nothing_is_claimed_when_nothing_waits() -> None:
 
 @pytest.mark.django_db
 def test_solution_is_kept_and_told() -> None:
-    _queued(_HAND, [9000, 6000])
+    queued(_HAND, (9000, 6000))
     queue = StoredQueue(StoredOutbox())
 
     queue.finish(queue.claim()[0], _SOLVED)
@@ -74,7 +59,7 @@ def test_solution_is_kept_and_told() -> None:
 
 @pytest.mark.django_db
 def test_refused_set_up_keeps_the_reason() -> None:
-    _queued(_HAND, [9000, 6000])
+    queued(_HAND, (9000, 6000))
     queue = StoredQueue(StoredOutbox())
 
     queue.fail(queue.claim()[0], 'two players are all-in from posting')
@@ -88,6 +73,6 @@ def test_queue_is_empty_only_while_nothing_waits() -> None:
     queue = StoredQueue(StoredOutbox())
     assert queue.empty()
 
-    _queued(_HAND, [9000, 6000])
+    queued(_HAND, (9000, 6000))
 
     assert not queue.empty()
