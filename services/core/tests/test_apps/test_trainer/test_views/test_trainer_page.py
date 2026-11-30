@@ -77,3 +77,12 @@ def test_home_page_is_the_trainer(client: Client) -> None:
     response = client.get('/')
 
     assert 'Тренажёр пуш/фолд' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_answer_shows_the_range_with_hero_marked(client: Client) -> None:
+    page = _answered(client, 'play')
+
+    assert 'Диапазон пуша SB' in page
+    assert page.count('aria-current="true"') == 2
+    assert '<summary>EV: розыгрыш минус фолд</summary>' in page
