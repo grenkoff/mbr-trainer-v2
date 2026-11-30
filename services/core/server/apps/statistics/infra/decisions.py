@@ -41,6 +41,7 @@ class ScoredDecisions:
             for hand in hands
             if hand.number in plans
             for scored in Scoring(_table(hand), _plan(plans[hand.number])).scored()
+            if scored.judged()
         )
 
 
