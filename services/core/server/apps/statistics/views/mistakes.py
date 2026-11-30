@@ -8,13 +8,24 @@ from django.shortcuts import render
 from django.views import View
 
 from server.apps.statistics.logic.mistakes import ANY, Query
-from server.apps.statistics.logic.usecases.show_mistakes import ShowMistake, ShowMistakes
+from server.apps.statistics.logic.usecases.show_mistakes import (
+    ShowMistake,
+    ShowMistakes,
+)
 from server.apps.statistics.views.errors import Errors, Shown
 from server.common.di import HasContainer
 
 _POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
-_INPUT: Final = {'class': 'ds-input'}
 _PAGE: Final = 'page'
+_COUNTS: Final = tuple(map(str, range(2, 10)))
+_PLAYERS: Final = (('', 'Любое'), *zip(_COUNTS, _COUNTS, strict=True))
+_KINDS: Final = ((ANY, 'Любое'), ('open', 'Пуш'), ('call', 'Колл пуша'))
+_SEATS: Final = ((ANY, 'Любая'), *zip(_POSITIONS, _POSITIONS, strict=True))
+
+
+def _select() -> forms.Select:
+    """Returns a dropdown in the style of the design system."""
+    return forms.Select(attrs={'class': 'ds-input'})
 
 
 @final
@@ -25,21 +36,21 @@ class MistakesForm(forms.Form):
         label='Игроков',
         required=False,
         coerce=int,
-        empty_value=0,
-        choices=[('', 'Любое'), *((str(count), str(count)) for count in range(2, 10))],
-        widget=forms.Select(attrs=_INPUT),
+        empty_value=None,
+        choices=_PLAYERS,
+        widget=_select(),
     )
     kind = forms.ChoiceField(
         label='Решение',
         required=False,
-        choices=[(ANY, 'Любое'), ('open', 'Пуш'), ('call', 'Колл пуша')],
-        widget=forms.Select(attrs=_INPUT),
+        choices=_KINDS,
+        widget=_select(),
     )
     position = forms.ChoiceField(
         label='Позиция',
         required=False,
-        choices=[(ANY, 'Любая'), *zip(_POSITIONS, _POSITIONS, strict=True)],
-        widget=forms.Select(attrs=_INPUT),
+        choices=_SEATS,
+        widget=_select(),
     )
     every = forms.BooleanField(label='Все решения', required=False)
     newest = forms.BooleanField(label='Сначала новые', required=False)
@@ -49,7 +60,7 @@ class MistakesForm(forms.Form):
         """Returns the query of a valid form."""
         cleaned = self.cleaned_data
         return Query(
-            players=cleaned['players'],
+            players=cleaned['players'] or 0,
             kind=cleaned['kind'] or ANY,
             position=cleaned['position'] or ANY,
             every=cleaned['every'],

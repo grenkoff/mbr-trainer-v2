@@ -34,20 +34,20 @@
           </tr>
         </thead>
         <tbody>
-          {% for hand, played, players, position, kind, depth, cards, answer, best, loss in rows %}
+          {% for row in rows %}
             <tr>
               <td>
-                <a href="{% url 'statistics:mistake' hand %}" class="ds-link">{{ hand }}</a>
+                <a href="{% url 'statistics:mistake' row.hand %}" class="ds-link">{{ row.hand }}</a>
               </td>
-              <td>{{ played }}</td>
-              <td>{{ players }}</td>
-              <td>{{ position }}</td>
-              <td>{{ kind }}</td>
-              <td>{{ depth }}</td>
-              <td>{{ cards }}</td>
-              <td>{{ answer }}</td>
-              <td>{{ best }}</td>
-              <td>{{ loss }}</td>
+              <td>{{ row.played }}</td>
+              <td>{{ row.players }}</td>
+              <td>{{ row.position }}</td>
+              <td>{{ row.kind }}</td>
+              <td>{{ row.depth }}</td>
+              <td>{{ row.cards }}</td>
+              <td>{{ row.answer }}</td>
+              <td>{{ row.best }}</td>
+              <td>{{ row.loss }}</td>
             </tr>
           {% endfor %}
         </tbody>
