@@ -76,6 +76,14 @@ services:
       core-migrate:
         condition: service_completed_successfully
 
+  core-swings:
+    <<: *core
+    command: python manage.py swing_tournaments
+    restart: unless-stopped
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+
   core-css:
     <<: *core
     entrypoint: ["tailwindcss"]

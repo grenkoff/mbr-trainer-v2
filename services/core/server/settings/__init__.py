@@ -21,6 +21,7 @@ _base_settings = (
     'components/api.py',
     'components/outbox.py',
     'components/library.py',
+    'components/statistics.py',
     # Select the right env:
     f'environments/{_ENV}.py',
     # Optionally override some settings:
