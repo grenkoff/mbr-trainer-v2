@@ -134,10 +134,19 @@ impl Schedule {
 
 /// Values of every decision: the value of playing each class, and of folding.
 pub struct Values {
+    /// Value of every player before the cards are dealt.
+    start: Vec<f64>,
     /// Values of the shoves.
     pushes: Vec<(Vec<f64>, f64)>,
     /// Values of the calls, in the order of the pairs.
     calls: Vec<(Vec<f64>, f64)>,
+}
+
+impl Values {
+    /// Returns the value of every player before the cards are dealt.
+    pub(crate) fn opening(&self) -> &[f64] {
+        &self.start
+    }
 }
 
 /// Values of the players after the hand of two players all-in ends.
@@ -242,6 +251,7 @@ impl Board {
             .collect();
         let nodes = self.nodes(ranges, &stats);
         Values {
+            start: nodes[0].clone(),
             pushes: (0..self.steals.len() - 1)
                 .map(|opener| (self.shove(opener, &stats), nodes[opener + 1][opener]))
                 .collect(),
@@ -477,6 +487,7 @@ mod tests {
     fn forced_first_player_keeps_playing_while_the_others_move() {
         let ranges = Ranges::new(vec![vec![1.0], vec![0.5]], Vec::new());
         let values = Values {
+            start: Vec::new(),
             pushes: vec![(vec![0.0], 1.0), (vec![2.0], 1.0)],
             calls: Vec::new(),
         };
