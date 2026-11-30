@@ -17,6 +17,13 @@ def test_calls_all_in_are_marked() -> None:
     assert all_in == ['Hero', 'c9d0e1f2']
 
 
+def test_raise_keeps_the_total_it_raises_to() -> None:
+    actions = HandText(FINAL_TABLE).hand().actions
+
+    totals = [(action.verb, action.to) for action in actions if action.to]
+    assert totals == [('raise', 17850)]
+
+
 def test_actions_after_the_flop_keep_their_street() -> None:
     actions = HandText(POSTFLOP).hand().actions
 
