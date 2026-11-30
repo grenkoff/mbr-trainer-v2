@@ -89,7 +89,7 @@ def test_stacks_on_the_edges_are_dealt(
     shares: list[float],
     dealt: tuple[int, ...],
 ) -> None:
-    chance = _Scripted([place], shares)
+    chance = _Scripted([place], list(shares))
 
     assert chance.dealt(len(dealt), depth).stacks == dealt
 
