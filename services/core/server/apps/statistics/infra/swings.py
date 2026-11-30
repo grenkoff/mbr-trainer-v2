@@ -3,7 +3,11 @@
 from typing import final
 
 import attrs
+import msgspec
+from django.db import transaction
 
+from server.apps.histories.public.events import HistoriesImported
+from server.apps.statistics import models
 from server.apps.statistics.logic.adjusted import Swings
 from server.common.outbox.relay import Envelope
 
@@ -15,10 +19,15 @@ class StoredSwings:
 
     def stale(self) -> tuple[str, ...]:
         """Returns the first tournament whose swings wait to be computed, if any."""
-        return ()
+        waiting = models.Swing.objects.filter(stale=True).order_by('id')
+        return tuple(waiting.values_list('tournament', flat=True)[:1])
 
     def keep(self, tournament: str, swings: Swings) -> None:
         """Keeps the swings of a tournament, no longer waiting."""
+        models.Swing.objects.update_or_create(
+            tournament=tournament,
+            defaults={'stale': False, **attrs.asdict(swings)},
+        )
 
 
 @final
@@ -28,3 +37,10 @@ class StaleSwings:
 
     def receive(self, envelope: Envelope) -> None:
         """Marks the swings of the tournaments of the fact as waiting."""
+        fact = msgspec.convert(envelope.payload, HistoriesImported)
+        with transaction.atomic():
+            for tournament in fact.tournaments:
+                models.Swing.objects.update_or_create(
+                    tournament=tournament,
+                    defaults={'stale': True},
+                )
