@@ -4,7 +4,7 @@ from typing import final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Deals, Money, Waiting
+from server.apps.statistics.logic.adjusted import Adjusted, Deals, Money, Waiting
 from server.apps.statistics.logic.allin import Runouts
 
 
@@ -20,4 +20,9 @@ class SwingNext:
 
     def deliver(self) -> bool:
         """Computes and keeps the swings of a tournament waiting; tells if one was."""
+        for tournament in self._waiting.stale():
+            hands = self._deals.dealt(tournament)
+            swings = Adjusted(hands, self._runouts, self._money).swings()
+            self._waiting.keep(tournament, swings)
+            return True
         return False
