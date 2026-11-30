@@ -6,6 +6,7 @@ from typing import Protocol, final
 
 import attrs
 
+from server.apps.statistics.logic.adjusted import Swings
 from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
@@ -25,6 +26,8 @@ class Tournament:
     seen: tuple[Seen, ...]
     others: tuple[Seen, ...] = ()
     rivals: tuple[Scored, ...] = ()
+    number: str = ''
+    swings: Swings = attrs.field(factory=Swings)
 
 
 class Tournaments(Protocol):
@@ -57,6 +60,7 @@ class Stats:
     totals: Totals
     stages: tuple[Stage, ...]
     buyins: tuple[Decimal, ...]
+    swings: Swings = attrs.field(factory=Swings)
 
 
 @final

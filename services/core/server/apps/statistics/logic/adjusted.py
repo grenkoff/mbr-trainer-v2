@@ -35,16 +35,6 @@ class Deals(Protocol):
         """Returns the hands of a tournament in the order played."""
 
 
-class Waiting(Protocol):
-    """Tournaments whose swings wait to be computed, and the swings kept."""
-
-    def stale(self) -> tuple[str, ...]:
-        """Returns a tournament whose swings wait to be computed, if any."""
-
-    def keep(self, tournament: str, swings: Swings) -> None:
-        """Keeps the swings of a tournament, computed for its hands so far."""
-
-
 @final
 @attrs.define(slots=True, frozen=True)
 class Swings:
