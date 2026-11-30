@@ -21,6 +21,7 @@ from health_check.views import HealthCheckView
 
 from server.apps.appearance.views import urls as appearance_page_urls
 from server.apps.histories.views import urls as histories_page_urls
+from server.apps.library.views import urls as library_page_urls
 from server.common import health
 
 admin.autodiscover()
@@ -73,6 +74,7 @@ urlpatterns = [
     # Pages:
     path('', include((appearance_page_urls.urlpatterns, 'appearance'))),
     path('', include((histories_page_urls.urlpatterns, 'histories'))),
+    path('', include((library_page_urls.urlpatterns, 'library'))),
     path('', RedirectView.as_view(pattern_name='histories:upload'), name='home'),
     path(
         'design/',
