@@ -32,7 +32,7 @@ def test_design_page_has_no_module_links(client: Client) -> None:
 @pytest.mark.parametrize(
     'fragment',
     [
-        '<html lang="en"',
+        '<html lang="ru"',
         'name="viewport"',
         '/static/site/site.css',
         '<header',
