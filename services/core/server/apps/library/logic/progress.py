@@ -27,9 +27,18 @@ class Jobs(Protocol):
 
 @final
 @attrs.define(slots=True, frozen=True)
-class Library:
-    """Jobs by table size with the minutes left, if known, and the CPU heat."""
+class Row:
+    """Jobs of one table size with the minutes they still need, if known."""
 
-    rows: tuple[tuple[TableJobs, tuple[int, ...]], ...]
+    table: TableJobs
+    minutes: tuple[int, ...]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Library:
+    """Jobs by table size with the minutes left and the CPU temperature."""
+
+    rows: tuple[Row, ...]
     degrees: tuple[float, ...]
     limits: tuple[float, float]

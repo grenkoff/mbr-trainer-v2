@@ -1,0 +1,54 @@
+{% extends "site/layout.html" %}
+{% block title %}Библиотека{% endblock title %}
+{% block content %}
+  <h1 class="ds-heading mb-6">Библиотека решений</h1>
+  <section class="ds-card mb-8">
+    <h2 class="ds-subheading mb-4">Процессор</h2>
+    {% if library.degrees %}
+      <p>Температура: {{ library.degrees.0|floatformat:0 }} °C</p>
+    {% else %}
+      <p>Датчика температуры нет: очередь не встаёт на паузу.</p>
+    {% endif %}
+    <p class="ds-muted">
+      Очередь встаёт на паузу при {{ library.limits.0|floatformat:0 }} °C
+      и продолжает при {{ library.limits.1|floatformat:0 }} °C.
+    </p>
+  </section>
+  <section class="ds-card">
+    <h2 class="ds-subheading mb-4">Очередь HRC</h2>
+    {% if library.rows %}
+      <table class="w-full text-left">
+        <thead>
+          <tr>
+            <th>Игроков</th>
+            <th>В очереди</th>
+            <th>Решается</th>
+            <th>Решено</th>
+            <th>Ошибок</th>
+            <th>Осталось</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in library.rows %}
+            <tr>
+              <td>{{ row.table.players }}</td>
+              <td>{{ row.table.queued }}</td>
+              <td>{{ row.table.running }}</td>
+              <td>{{ row.table.done }}</td>
+              <td>{{ row.table.failed }}</td>
+              <td>
+                {% if row.minutes %}
+                  ≈ {{ row.minutes.0 }} мин
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="ds-muted">Сетапов в очереди нет: загрузите истории раздач.</p>
+    {% endif %}
+  </section>
+{% endblock content %}
