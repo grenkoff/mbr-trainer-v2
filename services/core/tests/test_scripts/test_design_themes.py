@@ -34,33 +34,32 @@ def test_complete_readable_theme_passes() -> None:
     assert not list(ThemeReport(_GOOD_THEME).problems())
 
 
-def test_theme_without_a_token_is_reported() -> None:
-    theme = _GOOD_THEME.replace('  --ds-danger: #b91c1c;\n', '')
+@pytest.mark.parametrize('token', ['danger', 'play'])
+def test_theme_without_a_token_is_reported(token: str) -> None:
+    lines = _GOOD_THEME.splitlines(keepends=True)
+    theme = ''.join(line for line in lines if f'--ds-{token}:' not in line)
     assert list(ThemeReport(theme).problems()) == [
-        'theme plain has no token --ds-danger',
+        f'theme plain has no token --ds-{token}',
     ]
 
 
-def test_theme_without_play_colours_is_reported() -> None:
-    theme = _GOOD_THEME.replace('  --ds-play: #bbf7d0;\n', '')
-    assert list(ThemeReport(theme).problems()) == [
-        'theme plain has no token --ds-play',
-    ]
-
-
-@pytest.mark.parametrize('token', ['play', 'fold'])
-def test_unreadable_text_on_play_colours_is_reported(token: str) -> None:
-    theme = _GOOD_THEME.replace(f'--ds-{token}: #', f'--ds-{token}: #1f2937; --x: #')
+@pytest.mark.parametrize(
+    ('token', 'colour', 'problem'),
+    [
+        ('ink-muted', '#cbd5e1', 'ink-muted on surface'),
+        ('play', '#1f2937', 'ink on play'),
+        ('fold', '#1f2937', 'ink on fold'),
+    ],
+)
+def test_theme_with_low_contrast_is_reported(
+    token: str,
+    colour: str,
+    problem: str,
+) -> None:
+    theme = _GOOD_THEME.replace(f'--ds-{token}: #', f'--ds-{token}: {colour}; --x: #')
     problems = list(ThemeReport(theme).problems())
     assert len(problems) == 1
-    assert problems[0].startswith(f'theme plain: ink on {token}')
-
-
-def test_theme_with_low_contrast_is_reported() -> None:
-    theme = _GOOD_THEME.replace('--ds-ink-muted: #475569', '--ds-ink-muted: #cbd5e1')
-    problems = list(ThemeReport(theme).problems())
-    assert len(problems) == 1
-    assert problems[0].startswith('theme plain: ink-muted on surface')
+    assert problems[0].startswith(f'theme plain: {problem}')
 
 
 def test_contrast_is_checked_past_a_missing_token() -> None:
