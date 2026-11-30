@@ -4,8 +4,9 @@ from typing import final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Adjusted, Deals, Money, Waiting
+from server.apps.statistics.logic.adjusted import Adjusted, Deals, Money
 from server.apps.statistics.logic.allin import Runouts
+from server.apps.statistics.logic.swung import Waiting
 
 
 @final

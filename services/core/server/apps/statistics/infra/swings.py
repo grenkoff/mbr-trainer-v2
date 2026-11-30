@@ -9,6 +9,8 @@ from django.db import transaction
 from server.apps.histories.public.events import HistoriesImported
 from server.apps.statistics import models
 from server.apps.statistics.logic.adjusted import Swings
+from server.apps.statistics.logic.swung import Swung
+from server.apps.statistics.logic.tournaments import Tournament, Tournaments
 from server.common.outbox.relay import Envelope
 
 
@@ -22,12 +24,29 @@ class StoredSwings:
         waiting = models.Swing.objects.filter(stale=True).order_by('id')
         return tuple(waiting.values_list('tournament', flat=True)[:1])
 
+    def kept(self) -> dict[str, Swings]:
+        """Returns the swings kept of every tournament, by its number."""
+        return {}
+
     def keep(self, tournament: str, swings: Swings) -> None:
         """Keeps the swings of a tournament, no longer waiting."""
         models.Swing.objects.update_or_create(
             tournament=tournament,
             defaults={'stale': False, **attrs.asdict(swings)},
         )
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class SwungTournaments:
+    """Decorator: the tournaments with the swings kept of each."""
+
+    _tournaments: Tournaments
+    _swung: Swung
+
+    def played(self) -> tuple[Tournament, ...]:
+        """Returns every tournament played with its swings, if kept."""
+        return self._tournaments.played()
 
 
 @final
