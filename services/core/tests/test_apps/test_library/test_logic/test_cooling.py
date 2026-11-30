@@ -68,7 +68,8 @@ class _Stop:
 
 def test_hot_cpu_pauses_until_it_is_cool_again() -> None:
     log = _Log()
-    cooling = Cooling(_Work(log, 1), _Readings([85, 78, 74]), _LIMITS, 1)
+    readings = _Readings([85, 78, 74])
+    cooling = Cooling(_Work(log, 1), readings, _LIMITS, 1)
 
     cooling.run(_Stop(log, 3))
 
