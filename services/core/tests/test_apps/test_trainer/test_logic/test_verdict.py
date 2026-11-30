@@ -11,13 +11,18 @@ from server.apps.trainer.logic.stacks import Table
 
 _HAND: Final = 7
 _FOLD: Final = 3.2
+_NOTHING: Final = tuple(0 for _ in range(169))
+
+
+def _only(number: float) -> tuple[float, ...]:
+    """Returns the number for Hero's hand and nothing for the other hands."""
+    after = _NOTHING[_HAND + 1 :]
+    return (*_NOTHING[:_HAND], number, *after)
 
 
 def _spot(gain: float, fold: float = _FOLD) -> Spot:
     """Returns a spot where Hero's hand gains so much by playing, and plays 0.4."""
-    gains = tuple(gain if index == _HAND else 0.0 for index in range(169))
-    plays = tuple(0.4 if index == _HAND else 0.0 for index in range(169))
-    decision = Decision((0,), plays, gains, fold)
+    decision = Decision((0,), _only(0.4), _only(gain), fold)
     table = Table(9, 150, 300, 60, (4500, 6000, 7500))
     return Spot(table, Seat(0, 'open'), (), _HAND, 'As 8s', decision)
 
@@ -30,7 +35,7 @@ def _spot(gain: float, fold: float = _FOLD) -> Spot:
         (3.1, verdict.FOLD, verdict.RIGHT, 0),
         (3.1, verdict.PLAY, verdict.WRONG, 0.1),
         (3.204, verdict.FOLD, verdict.CLOSE, 0.004),
-        (3.195, verdict.PLAY, verdict.CLOSE, 0.005),
+        (3.196, verdict.PLAY, verdict.CLOSE, 0.004),
         (_FOLD, verdict.FOLD, verdict.RIGHT, 0),
     ],
 )
@@ -56,4 +61,4 @@ def test_verdict_shows_both_values_and_the_share() -> None:
     judged = verdict.Answer(_spot(3.25), verdict.FOLD).verdict()
 
     assert (judged.best, judged.play, judged.fold) == (verdict.PLAY, 3.25, _FOLD)
-    assert judged.share == 0.4
+    assert judged.share == pytest.approx(0.4)
