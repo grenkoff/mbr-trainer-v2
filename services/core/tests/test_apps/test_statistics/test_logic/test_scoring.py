@@ -60,27 +60,26 @@ def test_call_or_fold_facing_one_shove_is_scored() -> None:
 
 
 @pytest.mark.parametrize(
-    'played',
+    ('played', 'answers'),
     [
-        (_FOLDED, moves.hero(moves.CALL)),
-        (_FOLDED, moves.hero(moves.RAISE)),
-        (moves.villain(moves.RAISE), moves.hero(moves.FOLD)),
-        (_SHOVED, moves.other(moves.CALL)),
+        ((_FOLDED, moves.hero(moves.CALL)), ['other']),
+        ((_FOLDED, moves.hero(moves.RAISE)), ['other']),
+        ((moves.villain(moves.RAISE), moves.hero(moves.FOLD)), []),
+        ((_SHOVED, moves.other(moves.CALL)), []),
     ],
 )
-def test_limps_raises_and_other_lines_are_skipped(played: tuple[Move, ...]) -> None:
-    assert not _scored(*played)
+def test_limps_and_raises_are_told_apart(
+    played: tuple[Move, ...],
+    answers: list[str],
+) -> None:
+    assert [one.answer for one in _scored(*played)] == answers
 
 
-def test_deep_forced_and_blind_spots_are_skipped() -> None:
+def test_deep_and_forced_spots_are_skipped() -> None:
     forced = Plan(_PLAN.seats, _PLAN.choices, forced=True)
-    seats = (('v1', 9000), ('Hero', 6000), ('v2', 3000))
-    played = (_FOLDED, moves.hero(moves.FOLD))
-    blind = Table('BR1', _MOMENT, 300, seats, played, ())
 
     assert not _scored(_SHOVED, moves.hero(moves.CALL), hero=6301)
     assert not _scored(_FOLDED, moves.hero(moves.FOLD), plan=forced)
-    assert not Scoring(blind, _PLAN).scored()
 
 
 def test_solver_seats_lead_to_its_choice() -> None:

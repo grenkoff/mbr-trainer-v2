@@ -22,6 +22,7 @@ class Scoring:
 
     _table: Table
     _plan: Plan
+    _player: str = HERO
 
     def scored(self) -> tuple[Scored, ...]:
         """Returns the decision, or nothing unless a push/fold of 20 bb or less."""
