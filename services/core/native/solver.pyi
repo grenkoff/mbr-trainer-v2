@@ -32,7 +32,7 @@ class HrcTable:
         payouts: Sequence[float],
         bounty: tuple[float, bool],
     ) -> None:
-        """Keeps the stacks in preflop order, the blinds with the ante, prizes, bounty."""
+        """Keeps the stacks in preflop order, the blinds, the prizes and the bounty."""
 
     def __call__(self) -> tuple[list[int], list[Decision]]:
-        """Returns the preflop seat of every player in the solver's order, the decisions."""
+        """Returns the preflop seats in the order of the solver, and the decisions."""
