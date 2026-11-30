@@ -26,4 +26,11 @@ class Cooling:
 
     def run(self, stop: Stop) -> None:
         """Solves until a stop comes while nothing is to solve or the CPU cools down."""
-        stop.wait(self._interval)
+        hottest, resume = self._limits
+        paused = False
+        while True:
+            for degrees in self._thermometer.degrees():
+                paused = degrees > resume if paused else degrees >= hottest
+            idle = paused or not self._work.deliver()
+            if idle and stop.wait(self._interval):
+                return
