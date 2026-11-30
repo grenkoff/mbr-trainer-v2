@@ -13,7 +13,7 @@
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <site-choice>
       <label class="flex items-center gap-2">
-        <span>Theme</span>
+        <span>Тема</span>
         <select name="theme" class="ds-input py-1">
           {% for name in themes %}
             <option
@@ -27,7 +27,7 @@
       </label>
     </site-choice>
     <noscript>
-      <button class="ds-button-quiet py-1">Apply</button>
+      <button class="ds-button-quiet py-1">Применить</button>
     </noscript>
   </form>
 {% endif %}
