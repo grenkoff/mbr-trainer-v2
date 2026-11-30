@@ -13,18 +13,18 @@ _MILLISECONDS: Final = 1000
 
 @final
 class _Line(msgspec.Struct, frozen=True):
-    """One answer as the old trainer kept it."""
+    """One answer as the old trainer kept it, its keys in the order of the export."""
 
-    ts: int
+    cost: float
+    correct: bool
+    difficulty: str
+    gap: float
+    hand: str
+    kind: str
+    model: str
     players: int
     position: str
-    kind: str
-    difficulty: str
-    model: str
-    hand: str
-    correct: bool
-    cost: float
-    gap: float
+    ts: int
 
 
 @final
