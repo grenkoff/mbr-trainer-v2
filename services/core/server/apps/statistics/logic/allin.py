@@ -1,7 +1,7 @@
 """Outcomes of a hand: run out over the boards to come when its all-in was shown."""
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
 from typing import Final, Protocol, final
 
@@ -49,6 +49,10 @@ class Deal:
             for name, chips in self.stacks.items()
         }
 
+    def dealt(self) -> int:
+        """Returns how many cards of the board were dealt when the betting ended."""
+        return _DEALT[self.last]
+
     def busted(self, stacks: Mapping[str, float]) -> list[str]:
         """Returns the players with chips before the hand and none after it."""
         return [
@@ -82,7 +86,7 @@ class Allin:
         """Returns the outcomes over the boards to come, or the one it had."""
         if not self.adjusted():
             return (self._history(),)
-        return self._run(self._deal.board[: self._dealt()])
+        return self._run(self._deal.board[: self._deal.dealt()])
 
     def actual(self) -> Outcome:
         """Returns the outcome the hand had."""
@@ -90,15 +94,15 @@ class Allin:
             return self._run(self._deal.board)[0]
         return self._history()
 
+    def expected(self, measure: Callable[[Outcome], float]) -> float:
+        """Returns the expectation of a measure over the outcomes of the hand."""
+        return sum(one.chance * measure(one) for one in self.outcomes())
+
     def adjusted(self) -> bool:
         """Tells whether the hand runs out over the boards to come."""
         deal = self._deal
         shown = all(name in deal.shown for name in deal.live)
-        return len(deal.live) > 1 and shown and self._dealt() < _FULL
-
-    def _dealt(self) -> int:
-        """Returns how many cards of the board were dealt when the betting ended."""
-        return _DEALT[self._deal.last]
+        return len(deal.live) > 1 and shown and deal.dealt() < _FULL
 
     def _run(self, board: Sequence[str]) -> tuple[Outcome, ...]:
         """Returns the outcomes of the shown hands over the boards that complete one."""

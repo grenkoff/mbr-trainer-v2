@@ -53,12 +53,12 @@ _LIKELY: Final = (((0, 1), 0.75), ((1, 0), 0.25))
 _EVEN: Final = (((0, 1), 0.5), ((1, 0), 0.5))
 _BOARDS: Final = _Boards(
     MappingProxyType({
-        ('Q', 0): _LIKELY,
-        ('Q', 5): (_SECOND_WINS,),
-        ('A', 0): _LIKELY,
-        ('A', 5): (_SECOND_WINS,),
-        ('K', 0): _EVEN,
-        ('K', 5): (_SECOND_WINS,),
+        ('Qh', 0): _LIKELY,
+        ('Qh', 5): (_SECOND_WINS,),
+        ('Ah', 0): _LIKELY,
+        ('Ah', 5): (_SECOND_WINS,),
+        ('Kh', 0): _EVEN,
+        ('Kh', 5): (_SECOND_WINS,),
     }),
 )
 
