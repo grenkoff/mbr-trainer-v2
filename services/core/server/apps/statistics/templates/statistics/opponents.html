@@ -2,4 +2,87 @@
 {% block title %}Оппоненты{% endblock title %}
 {% block content %}
   <h1 class="ds-heading mb-6">Средний оппонент</h1>
+  <section class="ds-card mb-8">
+    <form
+      method="get"
+      action="{% url 'statistics:opponents' %}"
+      class="flex flex-wrap items-end gap-4"
+    >
+      {% for field in form %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      {% for field in seeing %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      <div>
+        <button type="submit" class="ds-button">Показать</button>
+      </div>
+    </form>
+  </section>
+  <section class="ds-card mb-8">
+    <p class="ds-muted mb-4">
+      Все соперники из ваших раздач вместе; ниже каждой доли — та же у Hero.
+    </p>
+    <dl class="grid grid-cols-2 gap-4 md:grid-cols-6">
+      {% for label, theirs, mine in tiles %}
+        <div>
+          <dt class="ds-muted">{{ label }}</dt>
+          <dd class="font-heading text-xl font-semibold">{{ theirs }}</dd>
+          <dd class="ds-muted">Hero {{ mine }}</dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% for name, positions, stacks in stages %}
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Префлоп оппонентов: {{ name }}</h2>
+      {% include "statistics/preflop.html" with rows=positions first="Позиция" %}
+      {% include "statistics/preflop.html" with rows=stacks first="Стек" %}
+    </section>
+  {% empty %}
+    <p class="ds-muted mb-8">Раздач нет: загрузите истории раздач.</p>
+  {% endfor %}
+  <section class="ds-card mb-8">
+    <h2 class="ds-subheading mb-4">Пуш/фолд против HRC на финальном столе</h2>
+    {% if positions %}
+      <p class="ds-muted mb-4">
+        Решения соперников при стеке в игре до 20 bb в раздачах с решённым
+        сетапом. «Играют» — как часто они пушат или коллируют, «HRC играет» —
+        какую долю всех рук HRC играет там же. Лимпы и рейзы не в олл-ин в эти
+        доли не входят: их доля — в отдельной колонке. Руки видны только у
+        вскрытых решений.
+      </p>
+      {% include "statistics/rivals.html" with rows=positions first="Позиция" %}
+      {% include "statistics/rivals.html" with rows=depths first="Стек" %}
+    {% else %}
+      <p class="ds-muted">Нет решений с готовым решением HRC.</p>
+    {% endif %}
+  </section>
+  <section class="ds-card">
+    <h2 class="ds-subheading mb-4">Показанные руки</h2>
+    <p class="ds-muted mb-4">
+      Колл пуша вскрывается всегда, так что это весь диапазон колла; опен-пуш
+      виден, только когда его заколлировали. Цвет — как часто рука встречается
+      в пересчёте на комбинацию, ярче — чаще. Всего рук: {{ shown }}.
+    </p>
+    {% if shown %}
+      <table class="w-full table-fixed border-collapse text-center text-xs">
+        {% for line in grid %}
+          <tr>
+            {% for cell, shade, count in line %}
+              <td class="{{ shade }} border border-line p-1" title="{{ cell }}: {{ count }}">{{ cell }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="ds-muted">Нет вскрытых рук под этот фильтр.</p>
+    {% endif %}
+  </section>
 {% endblock content %}

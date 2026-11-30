@@ -13,7 +13,7 @@ from server.apps.statistics.logic.mistakes import Sheet
 type Square = tuple[str, str, bool]
 
 _SIDE: Final = 13
-_SHADES: Final = ('bg-play/0', 'bg-play/25', 'bg-play/50', 'bg-play/75', 'bg-play')
+SHADES: Final = ('bg-play/0', 'bg-play/25', 'bg-play/50', 'bg-play/75', 'bg-play')
 _QUARTERS: Final = 4
 _KINDS: Final = MappingProxyType({'open': 'пуш', 'call': 'колл пуша'})
 _FOLDED: Final = 'фолд'
@@ -87,5 +87,5 @@ class Shown:
 
     def _square(self, index: int, play: float) -> Square:
         """Returns a class of the grid: label, shade and whether Hero holds it."""
-        shade = _SHADES[round(play * _QUARTERS)]
+        shade = SHADES[round(play * _QUARTERS)]
         return (Cell(index).label(), shade, index == self._scored.cell())

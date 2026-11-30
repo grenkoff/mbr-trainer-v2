@@ -1,0 +1,25 @@
+<table class="mb-6 w-full text-left text-sm">
+  <thead>
+    <tr>
+      <th>Решение</th>
+      <th>{{ first }}</th>
+      <th>Решений</th>
+      <th>Играют</th>
+      <th>HRC играет</th>
+      <th>Разница</th>
+      <th>Лимп или рейз не олл-ин</th>
+      <th>Вскрыто</th>
+      <th>Из них HRC фолдит</th>
+      <th>Потеря на вскрытое, mBI</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        {% for cell in row %}
+          <td>{{ cell }}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
