@@ -54,8 +54,10 @@ def test_answer_shows_the_verdict_with_the_evs(client: Client) -> None:
     page = _answered(client, 'fold')
 
     assert any(title in page for title in ('Верно', 'Почти без разницы', 'Ошибка'))
-    assert 'EV: фолд' in page
-    assert 'Следующая раздача' in page
+    shown = ('EV: фолд', 'Следующая раздача', 'Диапазон пуша SB')
+    assert all(text in page for text in shown)
+    assert page.count('aria-current="true"') == 2
+    assert '<summary>EV: розыгрыш минус фолд</summary>' in page
 
 
 @pytest.mark.django_db
@@ -77,12 +79,3 @@ def test_home_page_is_the_trainer(client: Client) -> None:
     response = client.get('/')
 
     assert 'Тренажёр пуш/фолд' in response.content.decode()
-
-
-@pytest.mark.django_db
-def test_answer_shows_the_range_with_hero_marked(client: Client) -> None:
-    page = _answered(client, 'play')
-
-    assert 'Диапазон пуша SB' in page
-    assert page.count('aria-current="true"') == 2
-    assert '<summary>EV: розыгрыш минус фолд</summary>' in page
