@@ -6,16 +6,14 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.classes import Cell, Holding
+from server.apps.statistics.logic.classes import CLASSES, Cell, Holding
 from server.apps.statistics.logic.preflop import Move
 
 PLAY: Final = 'play'
 FOLD: Final = 'fold'
 OTHER: Final = 'other'
 _COMBOS: Final = 1326
-_SIDE: Final = 13
-_CLASSES: Final = range(_SIDE * _SIDE)
-_WEIGHTS: Final = tuple(Cell(index).combos() for index in _CLASSES)
+_WEIGHTS: Final = tuple(Cell(index).combos() for index in CLASSES)
 
 
 @final
