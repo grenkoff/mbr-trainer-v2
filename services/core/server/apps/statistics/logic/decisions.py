@@ -58,6 +58,7 @@ class Scored:
 
     hand: str
     played_at: dt.datetime
+    players: int
     position: str
     kind: str
     depth: float
