@@ -26,7 +26,7 @@ _SEAT: Final = re.compile(
 _ACTION: Final = re.compile(
     r'^(?P<name>[^:\s]+): (?P<verb>posts the ante|posts small blind|'
     r'posts big blind|folds|checks|calls|bets|raises|shows)'
-    r'(?: (?P<amount>[\d,]+))?(?: to (?P<to>[\d,]+))?(?P<all_in> and is all-in)?',
+    r'(?: (?P<amount>[\d,]+))?(?: to [\d,]+)?(?P<all_in> and is all-in)?',
 )
 _STREET: Final = re.compile(
     r'^\*\*\* (?P<street>HOLE CARDS|FLOP|TURN|RIVER|SHOWDOWN) \*\*\*',
@@ -163,7 +163,6 @@ def _action(match: re.Match[str], street: str) -> Action:
         verb=_VERBS[match['verb']],
         amount=_chips(match['amount']),
         street=street,
-        to=_chips(match['to']),
         all_in=match['all_in'] is not None,
     )
 
