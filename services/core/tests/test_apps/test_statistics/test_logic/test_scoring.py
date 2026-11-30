@@ -5,77 +5,87 @@ from typing import Final
 
 import pytest
 
-from server.apps.statistics.logic.decisions import Choice, Plan, Table
+from server.apps.statistics.logic.decisions import Choice, Plan, Scored, Table
 from server.apps.statistics.logic.preflop import Move
 from server.apps.statistics.logic.scoring import Scoring
 from tests.test_apps.test_statistics import moves
 
-_KEYS: Final = ((0,), (1,), (0, 1), (0, 2), (1, 2))
-_SUITED: Final = 1
-_GAINS: Final = tuple(3.5 if index == _SUITED else 3.0 for index in range(169))
-_PLAN: Final = Plan(
-    seats=(0, 1, 2),
-    choices=tuple(Choice(key, (0.5,) * 169, _GAINS, 3.2) for key in _KEYS),
-    forced=False,
+_KEYS: Final = (
+    (0,),
+    (1,),
+    (2,),
+    (0, 1),
+    (0, 2),
+    (1, 2),
 )
+_HANDS: Final = range(169)
+_GAINS: Final = tuple(3.5 if index == 1 else 3.0 for index in _HANDS)
+_HALF: Final = tuple(0.5 for _ in _HANDS)
+_CHOICES: Final = tuple(Choice(key, _HALF, _GAINS, 3.2) for key in _KEYS)
+_PLAN: Final = Plan((0, 1, 2), _CHOICES, forced=False)
+_MOMENT: Final = dt.datetime(2026, 10, 18, 20, tzinfo=dt.UTC)
+_FOLDED: Final = moves.villain(moves.FOLD)
+_SHOVED: Final = moves.villain(moves.RAISE, all_in=True)
 
 
-def _table(*played: Move, hero: int = 6000) -> Table:
-    """Returns a hand of three players, Hero in the small blind with ace-king suited."""
+def _scored(*played: Move, plan: Plan = _PLAN, hero: int = 6000) -> tuple[Scored, ...]:
+    """Scores a hand of three players, Hero in the small blind with ace-king suited."""
     seats = (('v1', 9000), ('Hero', hero), ('v2', 3000))
-    moment = dt.datetime(2026, 10, 18, 20, tzinfo=dt.UTC)
-    return Table('BR1', moment, 300, seats, played, ('Ah', 'Kh'))
+    table = Table('BR1', _MOMENT, 300, seats, played, ('Ah', 'Kh'))
+    return Scoring(table, plan).scored()
 
 
 def test_open_shove_and_fold_are_scored() -> None:
-    shoved = Scoring(_table(moves.villain(moves.FOLD), moves.hero(moves.RAISE, all_in=True)), _PLAN)
-    folded = Scoring(_table(moves.villain(moves.FOLD), moves.hero(moves.FOLD)), _PLAN)
+    shove = _scored(_FOLDED, moves.hero(moves.RAISE, all_in=True))[0]
 
-    shove, = shoved.scored()
-    fold, = folded.scored()
+    assert (shove.kind, shove.position, shove.depth) == ('open', 'SB', 10)
+    assert shove.choice.key == (1,)
+    assert (shove.label(), shove.best()) == ('AKs', 'play')
+    assert shove.loss() == 0
 
-    assert (shove.kind, shove.position, shove.depth, shove.choice.key) == ('open', 'SB', 10, (1,))
-    assert (shove.label(), shove.best(), shove.loss()) == ('AKs', 'play', 0)
+
+def test_fold_of_a_hand_to_play_loses_the_gap() -> None:
+    fold = _scored(_FOLDED, moves.hero(moves.FOLD))[0]
+
     assert fold.loss() == pytest.approx(0.3)
     assert fold.share() == pytest.approx(0.5)
 
 
 def test_call_or_fold_facing_one_shove_is_scored() -> None:
-    scoring = Scoring(_table(moves.villain(moves.RAISE, all_in=True), moves.hero(moves.CALL)), _PLAN)
+    call = _scored(_SHOVED, moves.hero(moves.CALL))[0]
 
-    call, = scoring.scored()
-
-    assert (call.kind, call.answer, call.choice.key, call.depth) == ('call', 'play', (0, 1), 20)
+    assert (call.kind, call.answer) == ('call', 'play')
+    assert call.choice.key == (0, 1)
+    assert call.depth == 20
 
 
 @pytest.mark.parametrize(
     'played',
     [
-        (moves.villain(moves.FOLD), moves.hero(moves.CALL)),
-        (moves.villain(moves.FOLD), moves.hero(moves.RAISE)),
+        (_FOLDED, moves.hero(moves.CALL)),
+        (_FOLDED, moves.hero(moves.RAISE)),
         (moves.villain(moves.RAISE), moves.hero(moves.FOLD)),
-        (moves.villain(moves.RAISE, all_in=True), moves.other(moves.CALL)),
+        (_SHOVED, moves.other(moves.CALL)),
     ],
 )
-def test_limps_small_raises_and_other_lines_are_not_scored(played: tuple[Move, ...]) -> None:
-    assert not Scoring(_table(*played), _PLAN).scored()
+def test_limps_raises_and_other_lines_are_skipped(played: tuple[Move, ...]) -> None:
+    assert not _scored(*played)
 
 
-def test_deep_forced_or_blind_spots_are_not_scored() -> None:
-    played = (moves.villain(moves.FOLD), moves.hero(moves.FOLD))
-    called = (moves.villain(moves.RAISE, all_in=True), moves.hero(moves.CALL))
-    deep = _table(*called, hero=6301)
+def test_deep_forced_and_blind_spots_are_skipped() -> None:
     forced = Plan(_PLAN.seats, _PLAN.choices, forced=True)
-    blind = Table('BR1', deep.played_at, 300, deep.seats, played, ())
+    seats = (('v1', 9000), ('Hero', 6000), ('v2', 3000))
+    played = (_FOLDED, moves.hero(moves.FOLD))
+    blind = Table('BR1', _MOMENT, 300, seats, played, ())
 
-    assert not Scoring(deep, _PLAN).scored()
-    assert not Scoring(_table(*played), forced).scored()
+    assert not _scored(_SHOVED, moves.hero(moves.CALL), hero=6301)
+    assert not _scored(_FOLDED, moves.hero(moves.FOLD), plan=forced)
     assert not Scoring(blind, _PLAN).scored()
 
 
 def test_solver_seats_lead_to_its_choice() -> None:
     plan = Plan((2, 0, 1), _PLAN.choices, forced=False)
 
-    scored, = Scoring(_table(moves.villain(moves.FOLD), moves.hero(moves.FOLD)), plan).scored()
+    scored = _scored(_FOLDED, moves.hero(moves.FOLD), plan=plan)
 
-    assert scored.choice.key == (2,)
+    assert scored[0].choice.key == (2,)
