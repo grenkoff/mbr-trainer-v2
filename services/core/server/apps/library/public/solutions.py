@@ -23,6 +23,7 @@ class Solution(msgspec.Struct, frozen=True):
     hand: str
     seats: tuple[int, ...]
     decisions: tuple[Decision, ...]
+    forced: bool = False
 
 
 class Solutions(Protocol):

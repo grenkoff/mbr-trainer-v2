@@ -38,6 +38,7 @@ def _solution(kept: models.Solution) -> Solution:
         hand=kept.setup.hand,
         seats=tuple(kept.seats),
         decisions=tuple(starmap(Decision, decisions)),
+        forced=kept.setup.forced,
     )
 
 

@@ -1,0 +1,46 @@
+{% extends "site/layout.html" %}
+{% block title %}Раздача {{ row.0 }}{% endblock title %}
+{% block content %}
+  <h1 class="ds-heading mb-6">Раздача {{ row.0 }}</h1>
+  <section class="ds-card mb-8">
+    <dl class="grid grid-cols-2 gap-2">
+      <dt>Время</dt>
+      <dd>{{ row.1 }}</dd>
+      <dt>Игроков, позиция</dt>
+      <dd>{{ row.2 }}, {{ row.3 }}</dd>
+      <dt>Решение, стек</dt>
+      <dd>{{ row.4 }}, {{ row.5 }} bb</dd>
+      <dt>Карты</dt>
+      <dd>{{ row.6 }} ({{ label }})</dd>
+      <dt>Ответ Hero</dt>
+      <dd>{{ row.7 }}</dd>
+      <dt>Решение HRC</dt>
+      <dd>{{ row.8 }}</dd>
+      <dt>EV розыгрыша</dt>
+      <dd>{{ gain }} BI</dd>
+      <dt>EV фолда</dt>
+      <dd>{{ fold }} BI</dd>
+      <dt>Потеря</dt>
+      <dd>{{ row.9 }} BI</dd>
+    </dl>
+  </section>
+  <section class="ds-card">
+    <h2 class="ds-subheading mb-4">Диапазон HRC — {{ share }}</h2>
+    <table class="w-full table-fixed border-collapse text-center text-xs">
+      {% for line in grid %}
+        <tr>
+          {% for cell, shade, hero in line %}
+            {% if hero %}
+              <td class="{{ shade }} border border-line p-1 font-bold outline-2 outline-accent" aria-current="true">{{ cell }}</td>
+            {% else %}
+              <td class="{{ shade }} border border-line p-1">{{ cell }}</td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </table>
+  </section>
+  <p class="mt-8">
+    <a href="{% url 'statistics:mistakes' %}" class="ds-link">Все ошибки</a>
+  </p>
+{% endblock content %}

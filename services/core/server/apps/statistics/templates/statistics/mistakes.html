@@ -1,0 +1,68 @@
+{% extends "site/layout.html" %}
+{% block title %}Ошибки{% endblock title %}
+{% block content %}
+  <h1 class="ds-heading mb-6">Ошибки пуш/фолда против HRC</h1>
+  <section class="ds-card mb-8">
+    <form method="get" action="{% url 'statistics:mistakes' %}" class="flex flex-wrap items-end gap-4">
+      {% for field in form.visible_fields %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      <div>
+        <button type="submit" class="ds-button">Показать</button>
+      </div>
+    </form>
+    <p class="ds-muted mt-4">Решений: {{ total }}. Пуши и коллы пуша Hero на финальном столе до 20 bb.</p>
+  </section>
+  {% if rows %}
+    <section class="ds-card mb-8">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr>
+            <th>Раздача</th>
+            <th>Время</th>
+            <th>Игроков</th>
+            <th>Позиция</th>
+            <th>Решение</th>
+            <th>Стек, bb</th>
+            <th>Карты</th>
+            <th>Ответ</th>
+            <th>HRC</th>
+            <th>Потеря, BI</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for hand, played, players, position, kind, depth, cards, answer, best, loss in rows %}
+            <tr>
+              <td>
+                <a href="{% url 'statistics:mistake' hand %}" class="ds-link">{{ hand }}</a>
+              </td>
+              <td>{{ played }}</td>
+              <td>{{ players }}</td>
+              <td>{{ position }}</td>
+              <td>{{ kind }}</td>
+              <td>{{ depth }}</td>
+              <td>{{ cards }}</td>
+              <td>{{ answer }}</td>
+              <td>{{ best }}</td>
+              <td>{{ loss }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="mt-4 flex gap-4">
+        {% if previous %}
+          <a href="?{{ kept }}&page={{ previous }}" class="ds-link">Назад</a>
+        {% endif %}
+        <span class="ds-muted">Страница {{ page }} из {{ pages }}</span>
+        {% if next %}
+          <a href="?{{ kept }}&page={{ next }}" class="ds-link">Дальше</a>
+        {% endif %}
+      </p>
+    </section>
+  {% else %}
+    <p class="ds-muted">Ошибок нет.</p>
+  {% endif %}
+{% endblock content %}

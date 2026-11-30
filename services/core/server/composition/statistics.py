@@ -3,7 +3,10 @@
 import punq
 
 from server.apps.histories.infra.tournaments import StoredTournaments
+from server.apps.library.infra.solutions import StoredSolutions
+from server.apps.statistics.infra.decisions import ScoredDecisions
 from server.apps.statistics.infra.tournaments import HistoriesTournaments
+from server.apps.statistics.logic.usecases.show_mistakes import ShowMistake, ShowMistakes
 from server.apps.statistics.logic.usecases.show_stats import ShowStats
 
 
@@ -11,3 +14,6 @@ def inject(container: punq.Container) -> None:
     """Registers the use cases of the statistics."""
     tournaments = HistoriesTournaments(StoredTournaments())
     container.register(ShowStats, instance=ShowStats(tournaments))
+    decisions = ScoredDecisions(StoredTournaments(), StoredSolutions())
+    container.register(ShowMistakes, instance=ShowMistakes(decisions))
+    container.register(ShowMistake, instance=ShowMistake(decisions))
