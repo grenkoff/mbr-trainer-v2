@@ -9,6 +9,13 @@ from server.apps.trainer.logic.solving import Model
 from server.apps.trainer.logic.stacks import Table
 
 _PAYOUTS: Final = (4.0, 3.0, 2.0)
+_LINES: Final = frozenset((
+    (0,),
+    (1,),
+    (0, 1),
+    (0, 2),
+    (1, 2),
+))
 _TABLE: Final = Table(9, 150, 300, 60, (4500, 6000, 7500))
 _MODELS: Final = (
     NextHand(_PAYOUTS, (0.945, True)),
@@ -24,7 +31,7 @@ def test_models_solve_every_line(model: Model) -> None:
 
     assert solved.seats == (0, 1, 2)
     keys = {decision.key for decision in solved.decisions}
-    assert keys == {(0,), (1,), (0, 1), (0, 2), (1, 2)}
+    assert keys == _LINES
     assert all(len(decision.plays) == 169 for decision in solved.decisions)
 
 
@@ -42,5 +49,5 @@ def test_heads_up_blinds_are_posted_by_both() -> None:
 
     solved = PushFold(_PAYOUTS, (0, False)).solve(table)
 
-    shove = next(item for item in solved.decisions if item.key == (0,))
+    shove = next(decision for decision in solved.decisions if decision.key == (0,))
     assert shove.fold == pytest.approx(3 + 8790 / 18000)
