@@ -63,7 +63,7 @@ class SolveJob(models.Model):
 
 @final
 class Solution(models.Model):
-    """Solution of a set-up in a variant of a model: the ranges and values of every decision."""
+    """Solution of a set-up in a variant: the ranges and values of every decision."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     setup = models.ForeignKey(Setup, on_delete=models.CASCADE)
