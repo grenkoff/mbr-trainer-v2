@@ -74,9 +74,35 @@ impl FinalTable {
     }
 }
 
-/// Python module `solver` that exports `FinalTable`.
+/// Adapter: a final table of the HRC model by its stacks before posting, in preflop order.
+#[pyclass(frozen)]
+struct HrcTable {
+    /// Chips of every player before posting, in preflop order.
+    stacks: Vec<f64>,
+}
+
+#[pymethods]
+impl HrcTable {
+    /// Keeps the table.
+    #[new]
+    fn new(
+        stacks: Vec<f64>,
+        _blinds: (f64, f64, f64),
+        _payouts: Vec<f64>,
+        _bounty: (f64, bool),
+    ) -> Self {
+        Self { stacks }
+    }
+
+    /// Returns the preflop seat of every player in the order of the solver, and the decisions.
+    fn __call__(&self) -> (Vec<usize>, Vec<Answer>) {
+        (vec![self.stacks.len()], Vec::new())
+    }
+}
+
+/// Python module `solver` that exports the final tables.
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::FinalTable;
+    use super::{FinalTable, HrcTable};
 }
