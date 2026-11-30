@@ -21,7 +21,7 @@ _SCALE: Final = 400
 @final
 @attrs.define(slots=True, frozen=True)
 class Game:
-    """Rated answer: table size, how far apart the choices were, and whether it won."""
+    """Answer as the rating sees it, with the table size, the gap and whether it won."""
 
     players: int
     gap: float

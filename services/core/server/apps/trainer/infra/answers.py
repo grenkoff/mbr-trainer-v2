@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Final, final
 
 import attrs
+from django.db import models as orm
 from django.utils import timezone
 
 from server.apps.trainer import models
@@ -58,7 +59,19 @@ class StoredAnswers:
 
     def board(self) -> Board:
         """Returns the rating of every table size and the totals."""
-        return Board((), 0, 0, 0)
+        answers = models.Answer.objects
+        totals = answers.aggregate(
+            answers=orm.Count('id'),
+            right=orm.Count('id', filter=orm.Q(correct=True)),
+            loss=orm.Sum('cost', default=0),
+        )
+        sizes = answers.values_list('players', flat=True).distinct().order_by('players')
+        return Board(
+            standings=tuple((players, self.standing(players)) for players in sizes),
+            answers=totals['answers'],
+            right=totals['right'],
+            loss=totals['loss'],
+        )
 
 
 @final

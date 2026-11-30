@@ -31,18 +31,18 @@ def _kept(minutes: int, players: int, cost: float, rating: float) -> None:
 
 
 @pytest.mark.django_db
-def test_board_holds_every_table_size_and_the_totals() -> None:
+def test_board_holds_table_sizes_and_totals() -> None:
     _kept(1, 4, 0, 1520)
     _kept(2, 4, 0.05, 1497)
     _kept(3, 2, 0, 1520)
 
     board = StoredAnswers().board()
 
-    assert [(players, round(standing.rating)) for players, standing in board.standings] == [
-        (2, 1520),
-        (4, 1497),
-    ]
-    assert (board.answers, board.right, board.loss) == (3, 2, pytest.approx(0.05))
+    standings = board.standings
+    ratings = [(players, round(standing.rating)) for players, standing in standings]
+    assert ratings == [(2, 1520), (4, 1497)]
+    assert (board.answers, board.right) == (3, 2)
+    assert board.loss == pytest.approx(0.05)
 
 
 @pytest.mark.django_db
@@ -50,7 +50,9 @@ def test_page_lists_ratings_by_table_size(client: Client) -> None:
     _kept(1, 4, 0, 1520)
     _kept(2, 4, 0.05, 1497)
 
-    page = ' '.join(client.get(reverse('trainer:trainer')).content.decode().split())
+    response = client.get(reverse('trainer:trainer'))
+
+    page = ' '.join(response.content.decode().split())
 
     assert '<td>4</td> <td>1497?</td> <td>2</td>' in page
     assert 'Ответов: 2 · верно: 50% · потеря: 0.05 BI' in page
