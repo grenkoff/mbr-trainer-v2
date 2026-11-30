@@ -1,6 +1,6 @@
 //! Push/fold at a final table without overcalls, solved by fictitious play.
 
-use crate::domain::board::{Board, Ranges, Schedule, Showdown, Weights};
+use crate::domain::board::{Board, Ranges, Schedule, Showdown, Values, Weights};
 use crate::domain::cards::CLASSES;
 use crate::domain::square::{Matrix, Square};
 use crate::domain::table::{Outcomes, Table};
@@ -126,6 +126,24 @@ pub trait Equilibrium {
 
 impl Equilibrium for Spot {
     fn solve(&self) -> Vec<Decision> {
+        let (openers, pairs, ranges, values) = self.settle();
+        let keys = openers
+            .iter()
+            .map(|&opener| vec![opener])
+            .chain(pairs.iter().map(|&(opener, caller)| vec![opener, caller]));
+        keys.zip(ranges.decisions(values))
+            .map(|(key, (play, (gain, fold)))| Decision::new(key, play, gain, fold))
+            .collect()
+    }
+
+    fn start(&self) -> Vec<f64> {
+        self.settle().3.opening().to_vec()
+    }
+}
+
+impl Spot {
+    /// Plays fictitious play until the ranges settle; returns the openers, the pairs, the ranges and their values.
+    fn settle(&self) -> (Vec<usize>, Vec<(usize, usize)>, Ranges, Values) {
         let openers = self.openers();
         let pairs = self.pairs(&openers);
         let board = self.board(&pairs);
@@ -146,24 +164,7 @@ impl Equilibrium for Spot {
                 break;
             }
         }
-        let keys = openers
-            .iter()
-            .map(|&opener| vec![opener])
-            .chain(pairs.iter().map(|&(opener, caller)| vec![opener, caller]));
-        keys.zip(ranges.decisions(values))
-            .map(|(key, (play, (gain, fold)))| Decision::new(key, play, gain, fold))
-            .collect()
-    }
-
-    fn start(&self) -> Vec<f64> {
-        self.values()
-    }
-}
-
-impl Spot {
-    /// Returns the value of every player at the start of the hand: a skeleton.
-    fn values(&self) -> Vec<f64> {
-        vec![0.0; self.table.seats()]
+        (openers, pairs, ranges, values)
     }
 
     /// Returns every player who may open: all but the big blind.
