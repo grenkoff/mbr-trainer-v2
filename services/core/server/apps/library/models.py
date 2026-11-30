@@ -59,3 +59,33 @@ class SolveJob(models.Model):
     def __str__(self) -> str:
         """Returns the variant and the status of the job."""
         return f'{self.variant}: {self.status}'
+
+
+@final
+class Solution(models.Model):
+    """Solution of a set-up in a variant of a model: the ranges and values of every decision."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    setup = models.ForeignKey(Setup, on_delete=models.CASCADE)
+    variant = models.CharField(max_length=_VARIANT_LENGTH)
+    seats = models.JSONField()
+    keys = models.JSONField()
+    folds = models.JSONField()
+    plays = models.BinaryField()
+    gains = models.BinaryField()
+    solved_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        """A set-up is solved once per variant."""
+
+        constraints = (
+            models.UniqueConstraint(
+                fields=('setup', 'variant'),
+                name='library_solution_once',
+            ),
+        )
+
+    @override
+    def __str__(self) -> str:
+        """Returns the variant of the solution."""
+        return self.variant
