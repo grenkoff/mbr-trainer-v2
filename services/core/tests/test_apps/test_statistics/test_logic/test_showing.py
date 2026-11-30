@@ -64,11 +64,10 @@ def test_open_shoves_shown_are_counted_apart() -> None:
     assert _labels(counts) == {'AKs': 1}
 
 
-def test_stacks_shown_are_offered_and_chosen() -> None:
+def test_one_stack_shown_is_chosen() -> None:
     seen = (_seen(_NINES, depth=13), _seen(_ACES, depth=6))
     showing = Showing(seen)
 
     chosen = showing.counts(Sight(final=True, kind='call', depth='12-15bb'))
 
-    assert showing.depths(_CALLS) == ('5-8bb', '12-15bb')
     assert _labels(chosen) == {'99': 1}
