@@ -1,9 +1,11 @@
 """Tournaments of GG hand histories as other modules see them."""
 
 from decimal import Decimal
-from typing import final
+from typing import Protocol, final
 
 import msgspec
+
+from server.apps.histories.public.hands import Hand
 
 
 @final
@@ -17,3 +19,19 @@ class Summary(msgspec.Struct, frozen=True):
     bounty_part: Decimal
     place: int
     received: Decimal
+
+
+@final
+class Played(msgspec.Struct, frozen=True):
+    """Tournament Hero played: its summary, if uploaded, and its hands in order."""
+
+    tournament: str
+    summary: tuple[Summary, ...]
+    hands: tuple[Hand, ...]
+
+
+class Tournaments(Protocol):
+    """Facade: the tournaments Hero played, as histories keep them."""
+
+    def played(self) -> tuple[Played, ...]:
+        """Returns every tournament with its summary and its hands in the order played."""
