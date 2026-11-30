@@ -44,6 +44,30 @@ pub struct Arranged {
     forced: bool,
 }
 
+/// Order of the solver as the table of a hand takes it.
+pub trait Placed {
+    /// Returns the seat in preflop order of every player, in the order of the solver.
+    fn order(&self) -> &[usize];
+    /// Returns the chips every player posts, in the order of the solver.
+    fn posted(&self) -> &[f64];
+    /// Tells whether the first player is all-in from posting.
+    fn forced(&self) -> bool;
+}
+
+impl Placed for Arranged {
+    fn order(&self) -> &[usize] {
+        &self.order
+    }
+
+    fn posted(&self) -> &[f64] {
+        &self.posted
+    }
+
+    fn forced(&self) -> bool {
+        self.forced
+    }
+}
+
 /// Seating that the solver can take.
 pub trait Arrangement {
     /// Returns the order of the solver, or nothing when two players are all-in from posting.
@@ -52,29 +76,45 @@ pub trait Arrangement {
 
 impl Arrangement for Seating {
     fn arranged(&self) -> Option<Arranged> {
-        let unused = (
-            self.stacks.len(),
-            self.blinds.small,
-            self.blinds.big,
-            self.blinds.ante,
-        );
-        drop(unused);
+        let players = self.stacks.len();
+        let mut posted = vec![self.blinds.ante; players];
+        posted[players - 2] += self.blinds.small;
+        posted[players - 1] += self.blinds.big;
+        let forced: Vec<usize> = (0..players)
+            .filter(|&player| self.stacks[player] <= posted[player])
+            .collect();
+        let order: Vec<usize> = match forced.as_slice() {
+            [] => (0..players).collect(),
+            &[first] => {
+                posted[first] = self.stacks[first];
+                std::iter::once(first)
+                    .chain((0..players).filter(|&player| player != first))
+                    .collect()
+            }
+            _ => return None,
+        };
         Some(Arranged {
-            order: Vec::new(),
-            posted: Vec::new(),
-            forced: false,
+            posted: order.iter().map(|&player| posted[player]).collect(),
+            forced: !forced.is_empty(),
+            order,
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Arrangement, Blinds, Seating};
+    use super::{Arrangement, Blinds, Placed, Seating};
 
     fn arranged(stacks: &[f64], blinds: Blinds) -> Option<(Vec<usize>, Vec<f64>, bool)> {
         Seating::new(stacks.to_vec(), blinds)
             .arranged()
-            .map(|found| (found.order, found.posted, found.forced))
+            .map(|found| {
+                (
+                    found.order().to_vec(),
+                    found.posted().to_vec(),
+                    found.forced(),
+                )
+            })
     }
 
     #[test]
