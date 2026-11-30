@@ -7,6 +7,7 @@ import attrs
 from server.apps.histories.public.hands import Hand
 from server.apps.histories.public.tournaments import Played
 from server.apps.histories.public.tournaments import Tournaments as Kept
+from server.apps.library.public.solutions import Solutions
 from server.apps.statistics.logic.preflop import HERO, Move, Seen
 from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.tournaments import Tournament
@@ -46,6 +47,19 @@ class HistoriesTournaments:
             ),
             seen=tuple(seen for hand in played.hands for seen in _seen(hand)),
         )
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class RivalTournaments:
+    """Adapter: the tournaments of histories with the decisions of the opponents."""
+
+    _kept: Kept
+    _solutions: Solutions
+
+    def played(self) -> tuple[Tournament, ...]:
+        """Returns every tournament that has hands, the opponents' decisions scored."""
+        return HistoriesTournaments(self._kept).played()
 
 
 def _dealt(played: Played) -> bool:
