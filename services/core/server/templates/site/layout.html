@@ -1,7 +1,10 @@
 {% extends "layout/base.html" %}
-{% block home %}{% url 'histories:upload' %}{% endblock home %}
+{% block home %}{% url 'trainer:trainer' %}{% endblock home %}
 {% block navigation %}
   <ul class="flex flex-wrap gap-4">
+    <li>
+      <a href="{% url 'trainer:trainer' %}" class="ds-link">Тренажёр</a>
+    </li>
     <li>
       <a href="{% url 'histories:upload' %}" class="ds-link">Загрузка</a>
     </li>

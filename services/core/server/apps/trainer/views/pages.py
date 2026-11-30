@@ -1,19 +1,67 @@
 """Pages of the trainer rendered on the server."""
 
-from typing import final
+from typing import Final, final
 
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import render
 from django.views import View
+
+from server.apps.trainer.logic.dealing import NoSpotError, UnfitSettingsError
+from server.apps.trainer.logic.deals import Judged, UnknownDealError
+from server.apps.trainer.logic.usecases.answer_spot import AnswerSpot
+from server.apps.trainer.logic.usecases.deal_spot import DealSpot
+from server.apps.trainer.views.forms import DEFAULTS, AnswerForm, SettingsForm
+from server.apps.trainer.views.shown import Judgement, Shown
+from server.common.di import HasContainer
+
+_TEMPLATE: Final = 'trainer/trainer.html'
+_PROBLEM: Final = 'problem'
+_UNFIT: Final = 'Ни одно место за столом не встречает такое решение.'
+_NONE: Final = 'Раздача такой сложности не нашлась. Попробуйте ещё раз.'
 
 
 @final
-class TrainerPage(View):
+class TrainerPage(HasContainer, View):
     """Page that deals push/fold spots and judges the answers."""
 
     def get(self, request: HttpRequest) -> HttpResponse:
         """Deals a spot of the settings in the query, or the default ones."""
-        return HttpResponse()
+        form = SettingsForm(request.GET or DEFAULTS)
+        if not form.is_valid():
+            return self._page(request, form, {})
+        try:
+            dealt = self.resolve(DealSpot)(form.settings())
+        except UnfitSettingsError:
+            return self._page(request, form, {_PROBLEM: _UNFIT})
+        except NoSpotError:
+            return self._page(request, form, {_PROBLEM: _NONE})
+        context = {'deal': dealt.deal, **Shown(dealt.spot).facts()}
+        return self._page(request, form, context)
 
     def post(self, request: HttpRequest) -> HttpResponse:
         """Judges the answer to a spot dealt before."""
-        return HttpResponse()
+        judged = self._judged(AnswerForm(request.POST))
+        context = {
+            **Shown(judged.spot).facts(),
+            'verdict': Judgement(judged.spot, judged.verdict).words(),
+        }
+        return self._page(request, SettingsForm(request.GET or DEFAULTS), context)
+
+    def _judged(self, answer: AnswerForm) -> Judged:
+        """Returns the spot answered with the verdict, or raises 404."""
+        if not answer.is_valid():
+            raise Http404
+        cleaned = answer.cleaned_data
+        try:
+            return self.resolve(AnswerSpot)(str(cleaned['deal']), cleaned['choice'])
+        except UnknownDealError as error:
+            raise Http404 from error
+
+    def _page(
+        self,
+        request: HttpRequest,
+        form: SettingsForm,
+        context: dict[str, object],
+    ) -> HttpResponse:
+        """Renders the page with the settings and what the request brought."""
+        return render(request, _TEMPLATE, {'form': form, **context})

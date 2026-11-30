@@ -2,7 +2,7 @@
 
 import punq
 
-from server.composition import appearance, histories, library, outbox
+from server.composition import appearance, histories, library, outbox, trainer
 
 
 def populate_dependencies(container: punq.Container) -> punq.Container:
@@ -11,4 +11,5 @@ def populate_dependencies(container: punq.Container) -> punq.Container:
     histories.inject(container)
     library.inject(container)
     outbox.inject(container)
+    trainer.inject(container)
     return container

@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.admindocs import urls as admindocs_urls
 from django.urls import include
-from django.views.generic import RedirectView, TemplateView
+from django.views.generic import TemplateView
 from dmr.openapi import build_schema
 from dmr.openapi.views import (
     OpenAPIJsonView,
