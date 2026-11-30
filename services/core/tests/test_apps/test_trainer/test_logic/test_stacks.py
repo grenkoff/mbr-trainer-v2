@@ -15,6 +15,7 @@ _LEVELS: Final = (
     (20, 375, 750, 150),
     (5, 50, 100, 20),
 )
+_EVEN: Final = (1, 1, 1, 1, 1)
 
 
 @final
@@ -28,7 +29,8 @@ class _Scripted:
 
     def choice[Option](self, options: Sequence[Option]) -> Option:
         """Returns the option at the next place, the last one for good."""
-        place = self.picks.pop(0) if len(self.picks) > 1 else self.picks[0]
+        last = len(self.picks) == 1
+        place = self.picks[0] if last else self.picks.pop(0)
         return options[place]
 
     def gammavariate(self, alpha: float, beta: float) -> float:
@@ -43,32 +45,34 @@ class _Scripted:
 
 def test_stacks_add_up_to_the_chips_of_the_table() -> None:
     chance = _Scripted([0], [1, 2, 4])
+    dealing = stacks.RandomStacks(chance, _LEVELS)
 
-    table = stacks.RandomStacks(chance, _LEVELS).deal(4, 2, 12)
+    table = dealing.deal(4, 2, 12)
 
-    assert table == stacks.Table(9, 150, 300, 60, (2058, 4114, 3600, 8228))
-    assert chance.asked == [(1.6, 1.0)] * 3
-
-
-def test_level_with_an_unrealistic_average_is_skipped() -> None:
-    table = _Scripted([1, 0], [1] * 5).dealt(6, 12)
-
+    assert (table.level, table.small_blind, table.ante) == (9, 150, 60)
     assert table.big_blind == 300
+    assert table.stacks == (2058, 4114, 3600, 8228)
+    assert chance.asked == [(1.6, 1.0), (1.6, 1.0), (1.6, 1.0)]
+
+
+def test_unrealistic_average_is_skipped() -> None:
+    chance = _Scripted([1, 0], list(_EVEN))
+
+    assert chance.dealt(6, 12).big_blind == 300
 
 
 @pytest.mark.parametrize(('place', 'big_blind'), [(3, 750), (4, 100)])
-def test_levels_on_the_edges_of_the_average_are_dealt(
-    place: int,
-    big_blind: int,
-) -> None:
-    assert _Scripted([place], [1] * 5).dealt(6, 12).big_blind == big_blind
+def test_edges_of_the_average_are_dealt(place: int, big_blind: int) -> None:
+    chance = _Scripted([place], list(_EVEN))
+
+    assert chance.dealt(6, 12).big_blind == big_blind
 
 
-@pytest.mark.parametrize('shares', [[1000, 1, 1, 1, 1], [5, 1, 1, 1, 1]])
-def test_others_too_short_or_too_deep_are_dealt_again(shares: list[float]) -> None:
-    table = _Scripted([2], [*shares[:3], 1, 1, 1]).dealt(4, 2)
+@pytest.mark.parametrize('shares', [(1000, 1, 1), (5, 1, 1)])
+def test_too_short_or_deep_others_are_redealt(shares: tuple[float, ...]) -> None:
+    chance = _Scripted([2], [*shares, 1, 1, 1])
 
-    assert table.stacks == (300, 5900, 5900, 5900)
+    assert chance.dealt(4, 2).stacks == (300, 5900, 5900, 5900)
 
 
 @pytest.mark.parametrize(
@@ -85,12 +89,14 @@ def test_stacks_on_the_edges_are_dealt(
     shares: list[float],
     dealt: tuple[int, ...],
 ) -> None:
-    table = _Scripted([place], shares).dealt(len(dealt), depth)
+    chance = _Scripted([place], shares)
 
-    assert table.stacks == dealt
+    assert chance.dealt(len(dealt), depth).stacks == dealt
 
 
 @pytest.mark.parametrize('depth', [1, 59])
 def test_stacks_that_cannot_fit_are_refused(depth: float) -> None:
+    chance = _Scripted([0], [1])
+
     with pytest.raises(stacks.UnfitStacksError):
-        _Scripted([0], [1]).dealt(2, depth)
+        chance.dealt(2, depth)

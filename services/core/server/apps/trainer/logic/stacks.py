@@ -1,5 +1,6 @@
 """Random stacks of a final table at a blind level of the final stage."""
 
+import math
 from collections.abc import Sequence
 from typing import Final, Protocol, final
 
@@ -33,8 +34,8 @@ class Chance(Protocol):
     def choice[Option](self, options: Sequence[Option]) -> Option:
         """Returns one of the options."""
 
-    def gammavariate(self, alpha: float, beta: float) -> float:
-        """Returns a number of the gamma distribution."""
+    def gammavariate(self, shape: float, scale: float, /) -> float:
+        """Returns a number of the gamma distribution of the shape and the scale."""
 
 
 class UnfitStacksError(Exception):
@@ -63,4 +64,38 @@ class RandomStacks:
 
     def deal(self, players: int, hero: int, depth: float) -> Table:
         """Returns stacks of the players with Hero, at a seat, near the depth in bb."""
-        return Table(0, 0, 0, 0, (0,) * players)
+        for _ in range(_ATTEMPTS):
+            level, small, big, ante = self._chance.choice(self._levels)
+            stacks = self._stacks(players, hero, round(depth * big), big)
+            if stacks:
+                return Table(level, small, big, ante, stacks)
+        raise UnfitStacksError(players, hero, depth)
+
+    def _stacks(
+        self,
+        players: int,
+        hero: int,
+        chips: int,
+        big: int,
+    ) -> tuple[int, ...]:
+        """Returns the stacks with Hero's chips at his seat, or nothing if none fit."""
+        rest = _CHIPS - chips
+        shortest = _SHORTEST * big
+        low, high = _AVERAGE
+        if chips < shortest or rest < (players - 1) * shortest:
+            return ()
+        if not low * big * players <= _CHIPS <= high * big * players:
+            return ()
+        others = self._others(players - 1, rest)
+        if min(others) < shortest or max(others) > _DEEPEST * big:
+            return ()
+        return (*others[:hero], chips, *others[hero:])
+
+    def _others(self, count: int, rest: int) -> list[int]:
+        """Returns the stacks of the other players, which add up to the rest."""
+        shape, scale = _SPREAD
+        shares = [self._chance.gammavariate(shape, scale) for _ in range(count)]
+        total = sum(shares)
+        others = [math.floor(share / total * rest) for share in shares]
+        others[0] += rest - sum(others)
+        return others
