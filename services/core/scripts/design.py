@@ -35,6 +35,8 @@ _MUTED: Final = 'ink-muted'
 _ACCENT: Final = 'accent'
 _ACCENT_INK: Final = 'accent-ink'
 _DANGER: Final = 'danger'
+_PLAY: Final = 'play'
+_FOLD: Final = 'fold'
 _TOKENS: Final = (
     _SURFACE,
     _RAISED,
@@ -44,6 +46,8 @@ _TOKENS: Final = (
     _ACCENT,
     _ACCENT_INK,
     _DANGER,
+    _PLAY,
+    _FOLD,
     'font-body',
     'font-heading',
     'radius-control',
@@ -58,6 +62,8 @@ _PAIRS: Final = (
     (_ACCENT, _SURFACE),
     (_ACCENT_INK, _ACCENT),
     (_DANGER, _SURFACE),
+    (_INK, _PLAY),
+    (_INK, _FOLD),
 )
 _CHANNEL: Final = 255
 _LINEAR_EDGE: Final = 10

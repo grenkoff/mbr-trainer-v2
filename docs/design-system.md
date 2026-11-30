@@ -34,6 +34,7 @@ them as its only values, so a template writes `bg-surface`,
 | `accent` | `bg-accent`, `text-accent` | primary actions, links |
 | `accent-ink` | `text-accent-ink` | text on the accent |
 | `danger` | `text-danger`, `border-danger` | errors |
+| `play`, `fold` | `bg-play`, `bg-fold` (with opacity, `bg-play/40`) | hands played and folded on the grid of a range; `ink` stays readable on both |
 | `font-body`, `font-heading` | `font-body`, `font-heading` | text and headings |
 | `radius-control`, `radius-card` | `rounded-control`, `rounded-card` | buttons and fields, cards |
 | `shadow-card` | `shadow-card` | raised elements |
