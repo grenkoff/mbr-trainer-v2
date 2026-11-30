@@ -85,14 +85,13 @@ impl Next {
             by_seat[seat] = player;
         }
         let button = players.saturating_sub(3);
-        let around: Vec<usize> = (1..=players)
+        let mut around: Vec<usize> = (1..=players)
             .map(|step| by_seat[(button + step) % players])
             .filter(|&player| after[player] > 0.0)
             .collect();
-        if around.len() < 3 {
-            return around;
-        }
-        around[3..].iter().chain(&around[..3]).copied().collect()
+        let blinds = 3.min(around.len()) % around.len();
+        around.rotate_left(blinds);
+        around
     }
 }
 
