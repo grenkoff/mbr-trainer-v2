@@ -3,7 +3,11 @@
 {% block content %}
   <h1 class="ds-heading mb-6">Статистика</h1>
   <section class="ds-card mb-8">
-    <form method="get" action="{% url 'statistics:stats' %}" class="flex flex-wrap items-end gap-4">
+    <form
+      method="get"
+      action="{% url 'statistics:stats' %}"
+      class="flex flex-wrap items-end gap-4"
+    >
       {% for field in form %}
         <label class="ds-field">
           <span>{{ field.label }}</span>

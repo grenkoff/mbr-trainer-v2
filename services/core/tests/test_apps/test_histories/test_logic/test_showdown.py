@@ -32,3 +32,9 @@ def test_hand_folded_preflop_has_no_board() -> None:
 
     assert (hand.cards, hand.board) == (('7c', '2d'), ())
     assert hand.returned == (Chips(name='e5f6a7b8', amount=700),)
+
+
+def test_hand_without_hero_dealt_has_no_cards() -> None:
+    text = HEADS_UP.replace('Dealt to Hero [7c 2d]\n', '')
+
+    assert not HandText(text).hand().cards
