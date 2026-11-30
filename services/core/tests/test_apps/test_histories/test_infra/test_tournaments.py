@@ -37,5 +37,6 @@ def test_tournament_holds_its_summary(imported: ImportUpload) -> None:
     played = StoredTournaments().played()
 
     first, second = played
-    assert (first.summary[0].place, first.summary[0].received) == (2, Decimal('75.6'))
+    summary = first.summary[0]
+    assert (summary.place, summary.received) == (2, Decimal('75.6'))
     assert (second.tournament, second.summary) == ('200000002', ())
