@@ -1,6 +1,7 @@
 //! Antes and blinds of a hand, and who acts first when a player is all-in from posting.
 
 /// Antes and blinds of a level, in chips.
+#[derive(Clone, Copy)]
 pub struct Blinds {
     /// Small blind.
     small: f64,

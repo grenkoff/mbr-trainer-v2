@@ -1,8 +1,8 @@
 //! FGS of depth 1, as HRC values the end of a hand: by what the players hold at the start of the next one.
 
-use crate::domain::game::Deck;
-use crate::domain::seating::Blinds;
-use crate::domain::table::{Ending, Prized, Worth};
+use crate::domain::game::{Deck, Equilibrium, Spot};
+use crate::domain::seating::{Arrangement, Blinds, Placed, Seating};
+use crate::domain::table::{Ending, Prized, Table, Worth};
 
 /// Strategy: the end of a hand valued by the next hand, played as push/fold with ICM after it.
 pub struct Next {
@@ -31,16 +31,68 @@ impl Next {
 
 impl Worth for Next {
     fn worth(&self, ending: &Ending<'_>) -> Vec<f64> {
-        let unused = (
-            &self.prized,
-            &self.blinds,
-            &self.deck,
-            ending.knockouts(),
-            ending.busted(),
-            ending.split(),
+        let after = ending.after();
+        let alive = after.iter().filter(|&&chips| chips > 0.0).count();
+        let next = if ending.split() || alive < 2 {
+            None
+        } else {
+            self.next(after)
+        };
+        let Some(next) = next else {
+            return self.prized.worth(ending);
+        };
+        let mut values = self.prized.places(after, ending.busted());
+        for (player, value) in values.iter_mut().enumerate() {
+            if after[player] > 0.0 {
+                *value = next[player];
+            }
+        }
+        for &(winner, share) in ending.knockouts() {
+            values[winner] = share.mul_add(self.prized.bounty(), values[winner]);
+        }
+        values
+    }
+}
+
+impl Next {
+    /// Returns what every player holds at the start of the next hand, or nothing when it does not fit.
+    fn next(&self, after: &[f64]) -> Option<Vec<f64>> {
+        let preflop = self.rotated(after);
+        let arranged = Seating::new(
+            preflop.iter().map(|&player| after[player]).collect(),
+            self.blinds,
+        )
+        .arranged()?;
+        let order: Vec<usize> = arranged.order().iter().map(|&seat| preflop[seat]).collect();
+        let table = Table::new(
+            order.iter().map(|&player| after[player]).collect(),
+            arranged.posted().to_vec(),
+            Box::new(self.prized.fewer(order.len())),
         );
-        drop(unused);
-        vec![0.0; self.seats.len() + ending.after().len() * 0]
+        let start = Spot::new(table, self.deck.clone(), arranged.forced()).start();
+        let mut values = vec![0.0; self.seats.len()];
+        for (&player, value) in order.iter().zip(start) {
+            values[player] = value;
+        }
+        Some(values)
+    }
+
+    /// Returns the players still in, in the preflop order of the next hand: the button moves on.
+    fn rotated(&self, after: &[f64]) -> Vec<usize> {
+        let players = self.seats.len();
+        let mut by_seat = vec![0; players];
+        for (player, &seat) in self.seats.iter().enumerate() {
+            by_seat[seat] = player;
+        }
+        let button = players.saturating_sub(3);
+        let around: Vec<usize> = (1..=players)
+            .map(|step| by_seat[(button + step) % players])
+            .filter(|&player| after[player] > 0.0)
+            .collect();
+        if around.len() < 3 {
+            return around;
+        }
+        around[3..].iter().chain(&around[..3]).copied().collect()
     }
 }
 
@@ -115,5 +167,24 @@ mod tests {
                 "{after:?}"
             );
         }
+    }
+
+    #[test]
+    fn next_hand_of_two_players_is_heads_up() {
+        let deck = Deck::new(
+            Grid.pairs(),
+            Embedded.wins(),
+            Embedded.ties(),
+            Grid.combos(),
+        );
+        let three = Next::new(
+            prized(),
+            vec![0, 1, 2],
+            Blinds::new(600.0, 1200.0, 150.0),
+            deck,
+        );
+        let after = [20000.0, 0.0, 7000.0];
+        let values = three.worth(&Ending::new(&after, &[], &[], false));
+        assert!(close(&values, &[4.437_068, 2.0, 3.507_932]), "{values:?}");
     }
 }
