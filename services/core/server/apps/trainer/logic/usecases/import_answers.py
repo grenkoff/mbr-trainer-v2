@@ -1,7 +1,7 @@
 """Use case that imports answers of the old trainer and rates all answers again."""
 
 from collections.abc import Sequence
-from typing import final
+from typing import final, override
 
 import attrs
 
@@ -17,6 +17,7 @@ class Imported:
     added: int
     skipped: int
 
+    @override
     def __str__(self) -> str:
         """Returns the report of the import."""
         return f'ответов добавлено: {self.added}, уже были: {self.skipped}'
@@ -32,4 +33,15 @@ class ImportAnswers:
 
     def __call__(self, records: Sequence[Record]) -> Imported:
         """Returns how many answers were added and how many were kept before."""
-        return Imported(added=0, skipped=0)
+        fresh = self._fresh(records)
+        self._answers.add(fresh)
+        games = [record.game() for record in self._answers.records()]
+        self._answers.rate(self._ladder.ratings(games))
+        added = len(fresh)
+        return Imported(added=added, skipped=len(records) - added)
+
+    def _fresh(self, records: Sequence[Record]) -> list[Record]:
+        """Returns the answers not kept yet, each time once."""
+        known = self._answers.times()
+        unique = {record.answered_at: record for record in records}
+        return [record for moment, record in unique.items() if moment not in known]
