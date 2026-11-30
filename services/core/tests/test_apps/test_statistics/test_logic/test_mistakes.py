@@ -7,7 +7,10 @@ import attrs
 
 from server.apps.statistics.logic.decisions import Choice, Scored
 from server.apps.statistics.logic.mistakes import Query
-from server.apps.statistics.logic.usecases.show_mistakes import ShowMistake, ShowMistakes
+from server.apps.statistics.logic.usecases.show_mistakes import (
+    ShowMistake,
+    ShowMistakes,
+)
 
 _START: Final = dt.datetime(2026, 10, 18, 20, tzinfo=dt.UTC)
 _HANDS: Final = range(169)
@@ -69,11 +72,13 @@ def test_filters_keep_the_table_size_asked_for() -> None:
 
 
 def test_decisions_come_a_hundred_a_page() -> None:
-    many = _Scored(tuple(_scored(minute, 3.0) for minute in range(150)))
+    decisions = tuple(_scored(minute, 3.0) for minute in range(150))
+    many = _Scored(decisions)
 
     last = ShowMistakes(many)(Query(page=5))
 
-    assert (len(last.rows), last.page, last.pages) == (50, 2, 2)
+    assert len(last.rows) == 50
+    assert (last.page, last.pages) == (2, 2)
 
 
 def test_one_hand_shows_its_decision() -> None:
