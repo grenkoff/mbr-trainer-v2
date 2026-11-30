@@ -68,6 +68,14 @@ services:
       core-migrate:
         condition: service_completed_successfully
 
+  core-solver:
+    <<: *core
+    command: python manage.py solve_queue
+    restart: unless-stopped
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+
   core-css:
     <<: *core
     entrypoint: ["tailwindcss"]
