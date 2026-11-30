@@ -136,7 +136,7 @@ impl<'hands> Disjoint<'hands> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CLASSES, Classes, Grid};
+    use super::{CLASSES, Class, Classes, Grid};
     use crate::domain::square::Matrix;
 
     #[test]
@@ -162,6 +162,15 @@ mod tests {
                 None
             ]
         );
+    }
+
+    #[test]
+    fn deals_the_cards_of_pairs_and_suited_hands() {
+        assert_eq!(
+            Class::new(0).cards(),
+            [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+        );
+        assert_eq!(Class::new(1).cards(), [[0, 4], [1, 5], [2, 6], [3, 7]]);
     }
 
     #[test]
