@@ -54,3 +54,7 @@ class Hand:
         """Returns `s` for a suited class and `o` for an offsuit one."""
         row, column = divmod(self.index, _SIDE)
         return 's' if row < column else 'o'
+
+
+_GRID: Final = tuple(map(Hand, range(CLASSES)))
+WEIGHTS: Final = tuple(len(hand.combos()) for hand in _GRID)

@@ -1,23 +1,18 @@
 """Dealer of push/fold spots at random stacks."""
 
-import math
 from collections.abc import Mapping, Sequence
 from typing import Final, Protocol, final
 
 import attrs
 
 from server.apps.trainer.logic.difficulty import Difficulty
-from server.apps.trainer.logic.hands import CLASSES, Hand
+from server.apps.trainer.logic.hands import WEIGHTS, Hand
+from server.apps.trainer.logic.lines import Key, Lines
 from server.apps.trainer.logic.solving import Decision, Model, Solved
+from server.apps.trainer.logic.spots import OPEN, Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Table
 
-POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
-ANY: Final = 'any'
-OPEN: Final = 'open'
-CALL: Final = 'call'
-_SHORTEST: Final = 1.5
 _ATTEMPTS: Final = 8
-_WEIGHTS: Final = tuple(len(Hand(index).combos()) for index in range(CLASSES))
 
 
 class UnfitSettingsError(Exception):
@@ -55,49 +50,69 @@ class Stacks(Protocol):
 
 @final
 @attrs.define(slots=True, frozen=True)
-class Settings:
-    """What the trainer deals: players, Hero's seat and decision, depth, hands, model."""
-
-    players: int
-    position: str
-    kind: str
-    depths: tuple[float, float]
-    difficulty: str
-    model: str
-
-
-@final
-@attrs.define(slots=True, frozen=True)
-class Spot:
-    """Hero's push/fold decision with the solution of every hand."""
-
-    table: Table
-    hero: int
-    kind: str
-    shover: tuple[int, ...]
-    hand: int
-    cards: str
-    plays: tuple[float, ...]
-    gains: tuple[float, ...]
-    fold: float
-
-
-@final
-@attrs.define(slots=True, frozen=True)
 class Dealer:
     """Deals spots that fit the settings, solved with their model."""
 
-    _chance: Odds
+    _odds: Odds
     _stacks: Stacks
     _models: Mapping[str, Model]
     _difficulties: Mapping[str, Difficulty]
 
     def deal(self, settings: Settings) -> Spot:
         """Returns a spot of the settings, or raises when none comes up."""
-        return Spot(Table(0, 0, 0, 0, ()), 0, '', (), 0, '', (), (), 0)
+        seats = settings.seats()
+        if not seats:
+            raise UnfitSettingsError(settings)
+        for _ in range(_ATTEMPTS):
+            spots = self._attempt(settings, seats)
+            if spots:
+                return spots[0]
+        raise NoSpotError(settings)
 
+    def _attempt(self, settings: Settings, seats: Sequence[Seat]) -> tuple[Spot, ...]:
+        """Deals and solves a table; returns its spot, or nothing without a hand."""
+        seat = self._odds.choice(seats)
+        depth = self._odds.uniform(*settings.bounds())
+        table = self._stacks.deal(settings.players, seat.index, depth)
+        solved = self._models[settings.model].solve(table)
+        return self._spots(table, seat, solved, self._difficulties[settings.difficulty])
 
-def _share(plays: Sequence[float]) -> float:
-    """Returns the share of the combos played, given the share of every class."""
-    total = sum(_WEIGHTS)
-    return sum(play * weight for play, weight in zip(plays, _WEIGHTS, strict=True)) / total
+    def _spots(
+        self,
+        table: Table,
+        seat: Seat,
+        solved: Solved,
+        difficulty: Difficulty,
+    ) -> tuple[Spot, ...]:
+        """Returns the spot of Hero's seat, or nothing if no hand fits."""
+        decisions = {decision.key: decision for decision in solved.decisions}
+        key = self._key(Lines(decisions), solved, seat)
+        line = solved.seated(key[:-1])
+        return tuple(
+            Spot(table, seat, line, hand, cards, decisions[key])
+            for hand, cards in self._hands(difficulty, decisions[key])
+        )
+
+    def _key(self, lines: Lines, solved: Solved, seat: Seat) -> Key:
+        """Returns Hero's open, or his call of a shove as likely as its line."""
+        hero = solved.seats.index(seat.index)
+        if seat.kind == OPEN:
+            return (hero,)
+        shovers = tuple(range(hero))
+        weights = lines.weights(hero)
+        if sum(weights) <= 0:
+            return (self._odds.choice(shovers), hero)
+        return (self._odds.choices(shovers, weights)[0], hero)
+
+    def _hands(
+        self,
+        difficulty: Difficulty,
+        decision: Decision,
+    ) -> tuple[tuple[int, str], ...]:
+        """Returns a hand of the difficulty with its cards, or nothing if none fits."""
+        hands = difficulty.hands(decision.gaps())
+        if not hands:
+            return ()
+        weights = [WEIGHTS[index] for index in hands]
+        hand = self._odds.choices(hands, weights)[0]
+        return ((hand, self._odds.choice(Hand(hand).combos())),)
