@@ -9,7 +9,7 @@ from server.apps.library.infra.engine import HrcEngine
 from server.apps.library.infra.progress import StoredJobs
 from server.apps.library.infra.queue import StoredQueue
 from server.apps.library.infra.thermometer import CpuPackage
-from server.apps.library.logic.cooling import Cooling, Drain
+from server.apps.library.logic.cooling import Cooling, Drain, Worker
 from server.apps.library.logic.usecases.show_library import ShowLibrary
 from server.apps.library.logic.usecases.solve_next import SolveNext
 from server.common.outbox.outbox import StoredOutbox
@@ -27,7 +27,7 @@ def inject(container: punq.Container) -> None:
         limits,
         settings.SOLVER_POLL_INTERVAL,
     )
-    container.register(Cooling, instance=cooling)
+    container.register(Worker, instance=Worker(cooling, queue))
     container.register(Drain, instance=Drain(cooling, queue))
     container.register(
         ShowLibrary,

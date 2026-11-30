@@ -6,7 +6,7 @@ from typing import final, override
 
 from django.core.management.base import BaseCommand
 
-from server.apps.library.logic.cooling import Cooling
+from server.apps.library.logic.cooling import Worker
 from server.common.di import HasContainer
 
 
@@ -18,11 +18,11 @@ class Command(HasContainer, BaseCommand):
 
     @override
     def handle(self, *args: object, **kwargs: object) -> None:
-        """Solves until SIGTERM, finishing the set-up in hand first."""
+        """Requeues what a stopped worker left, then solves until SIGTERM."""
         stopped = threading.Event()
         previous = signal.signal(signal.SIGTERM, lambda *_: stopped.set())
         self.stdout.write('solving the queue')
         try:
-            self.resolve(Cooling).run(stopped)
+            self.resolve(Worker).run(stopped)
         finally:
             signal.signal(signal.SIGTERM, previous)
