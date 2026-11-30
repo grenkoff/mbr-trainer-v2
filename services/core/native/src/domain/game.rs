@@ -120,6 +120,8 @@ impl Choice for Decision {
 pub trait Equilibrium {
     /// Returns every decision of the equilibrium: the shoves, then the calls.
     fn solve(&self) -> Vec<Decision>;
+    /// Returns the value of every player before the cards are dealt, when all play the equilibrium.
+    fn start(&self) -> Vec<f64>;
 }
 
 impl Equilibrium for Spot {
@@ -152,9 +154,18 @@ impl Equilibrium for Spot {
             .map(|(key, (play, (gain, fold)))| Decision::new(key, play, gain, fold))
             .collect()
     }
+
+    fn start(&self) -> Vec<f64> {
+        self.values()
+    }
 }
 
 impl Spot {
+    /// Returns the value of every player at the start of the hand: a skeleton.
+    fn values(&self) -> Vec<f64> {
+        vec![0.0; self.table.seats()]
+    }
+
     /// Returns every player who may open: all but the big blind.
     fn openers(&self) -> Vec<usize> {
         (0..self.table.seats() - 1).collect()
@@ -286,6 +297,27 @@ mod tests {
         .solve();
         let keys: Vec<&[usize]> = decisions.iter().map(Choice::key).collect();
         assert_eq!(keys, [&[0][..], &[1], &[0, 1], &[0, 2], &[1, 2]]);
+    }
+
+    #[test]
+    fn players_start_with_their_values_in_the_equilibrium() {
+        let close = |found: Vec<f64>, expected: &[f64]| {
+            found.len() == expected.len()
+                && found
+                    .iter()
+                    .zip(expected)
+                    .all(|(one, other)| (one - other).abs() < 1e-3)
+        };
+        let heads_up = spot(&[9000.0, 6000.0], &[750.0, 1350.0], 0.945, true).start();
+        let three = spot(
+            &[12000.0, 8000.0, 7000.0],
+            &[150.0, 750.0, 1350.0],
+            0.945,
+            true,
+        )
+        .start();
+        assert!(close(heads_up, &[4.175_567, 3.769_433]));
+        assert!(close(three, &[4.129_992, 3.513_410, 3.246_599]));
     }
 
     #[test]
