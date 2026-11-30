@@ -1,6 +1,7 @@
 """Tests of the tournaments histories show to other modules."""
 
 from decimal import Decimal
+from typing import Final
 
 import pytest
 
@@ -9,6 +10,8 @@ from server.apps.histories.infra.tournaments import StoredTournaments
 from server.apps.histories.logic.usecases.import_upload import ImportUpload
 from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import HISTORY_FILE, POSTFLOP, SUMMARY
+
+_SECOND: Final = '200000002'
 
 
 @pytest.fixture
@@ -27,6 +30,17 @@ def test_tournament_holds_its_hands_in_order(imported: ImportUpload) -> None:
     assert numbers == ['RC1000000004', 'BR1000000001', 'BR1000000002']
     assert played[0].hands[1].cards == ('Ah', 'Kd')
     assert played[0].summary == ()
+
+
+def test_one_tournament_is_read_by_its_number(imported: ImportUpload) -> None:
+    imported('hands.txt', HISTORY_FILE.encode())
+    imported('more.txt', POSTFLOP.encode())
+
+    found = StoredTournaments().tournament(_SECOND)
+
+    assert [one.tournament for one in found] == [_SECOND]
+    assert {hand.tournament for one in found for hand in one.hands} == {_SECOND}
+    assert not StoredTournaments().tournament('9')
 
 
 def test_tournament_holds_its_summary(imported: ImportUpload) -> None:

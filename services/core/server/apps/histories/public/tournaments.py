@@ -35,3 +35,6 @@ class Tournaments(Protocol):
 
     def played(self) -> tuple[Played, ...]:
         """Returns every tournament with its summary and hands in the order played."""
+
+    def tournament(self, number: str) -> tuple[Played, ...]:
+        """Returns the tournament of a number with its summary and hands, if kept."""
