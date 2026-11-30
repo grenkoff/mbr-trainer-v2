@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import Final
 
+import pytest
+
 from scripts.design import ThemeReport
 
 _THEMES: Final = Path('server/common/django/styles/themes.css')
@@ -17,6 +19,8 @@ _GOOD_THEME: Final = """
   --ds-accent: #1d4ed8;
   --ds-accent-ink: #ffffff;
   --ds-danger: #b91c1c;
+  --ds-play: #bbf7d0;
+  --ds-fold: #fecaca;
   --ds-font-body: system-ui, sans-serif;
   --ds-font-heading: Georgia, serif;
   --ds-radius-control: 0.375rem;
@@ -35,6 +39,21 @@ def test_theme_without_a_token_is_reported() -> None:
     assert list(ThemeReport(theme).problems()) == [
         'theme plain has no token --ds-danger',
     ]
+
+
+def test_theme_without_play_colours_is_reported() -> None:
+    theme = _GOOD_THEME.replace('  --ds-play: #bbf7d0;\n', '')
+    assert list(ThemeReport(theme).problems()) == [
+        'theme plain has no token --ds-play',
+    ]
+
+
+@pytest.mark.parametrize('token', ['play', 'fold'])
+def test_unreadable_text_on_play_colours_is_reported(token: str) -> None:
+    theme = _GOOD_THEME.replace(f'--ds-{token}: #', f'--ds-{token}: #1f2937; --x: #')
+    problems = list(ThemeReport(theme).problems())
+    assert len(problems) == 1
+    assert problems[0].startswith(f'theme plain: ink on {token}')
 
 
 def test_theme_with_low_contrast_is_reported() -> None:
