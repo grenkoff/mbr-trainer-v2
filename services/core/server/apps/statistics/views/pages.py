@@ -1,8 +1,9 @@
 """Pages of the statistics rendered on the server."""
 
 import datetime as dt
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Final, final
+from typing import Final, cast, final
 
 from django import forms
 from django.http import HttpRequest, HttpResponse
@@ -17,14 +18,15 @@ from server.common.di import HasContainer
 _TEMPLATE: Final = 'statistics/stats.html'
 _DAY: Final = forms.DateInput(attrs={'type': 'date', 'class': 'ds-input'})
 _PICK: Final = forms.Select(attrs={'class': 'ds-input'})
+_BUYIN: Final = 'buyin'
 
 
 @final
 class FilterForm(forms.Form):
     """Days and buy-in of the tournaments to sum up."""
 
-    since = forms.DateField(label='С', required=False, widget=_DAY)
-    until = forms.DateField(label='По', required=False, widget=_DAY)
+    first = forms.DateField(label='С', required=False, widget=_DAY)
+    last = forms.DateField(label='По', required=False, widget=_DAY)
     buyin = forms.TypedChoiceField(
         label='Бай-ин',
         required=False,
@@ -33,13 +35,20 @@ class FilterForm(forms.Form):
         widget=_PICK,
     )
 
+    def __init__(self, query: Mapping[str, str], buyins: Sequence[Decimal]) -> None:
+        """Takes the query and the buy-ins Hero played, to choose from."""
+        super().__init__(query)
+        picked = cast(forms.TypedChoiceField, self.fields[_BUYIN])
+        offered = ((str(buyin), f'${buyin}') for buyin in buyins)
+        picked.choices = [('', 'Любой'), *offered]
+
     def chosen(self) -> Filter:
         """Returns the filter of a valid form."""
         cleaned = self.cleaned_data
-        buyin = cleaned['buyin']
+        buyin = cleaned[_BUYIN]
         return Filter(
-            first=cleaned['since'] or dt.date.min,
-            last=cleaned['until'] or dt.date.max,
+            first=cleaned['first'] or dt.date.min,
+            last=cleaned['last'] or dt.date.max,
             buyin=(buyin,) if buyin else (),
         )
 
@@ -51,9 +60,8 @@ class StatsPage(HasContainer, View):
     def get(self, request: HttpRequest) -> HttpResponse:
         """Renders the stats of the tournaments in the filter of the query."""
         everything = self.resolve(ShowStats)(Filter())
-        form = FilterForm(request.GET)
-        choices = [('', 'Любой'), *((str(buyin), f'${buyin}') for buyin in everything.buyins)]
-        form.fields['buyin'].choices = choices
-        stats = self.resolve(ShowStats)(form.chosen()) if form.is_valid() else everything
-        context = {'form': form, **Report(stats).facts()}
-        return render(request, _TEMPLATE, context)
+        form = FilterForm(request.GET, everything.buyins)
+        stats = (
+            self.resolve(ShowStats)(form.chosen()) if form.is_valid() else everything
+        )
+        return render(request, _TEMPLATE, {'form': form, **Report(stats).facts()})

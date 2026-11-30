@@ -4,7 +4,8 @@ from typing import final
 
 import attrs
 
-from server.apps.statistics.logic.results import Totals
+from server.apps.statistics.logic.results import Ledger
+from server.apps.statistics.logic.stages import Preflop
 from server.apps.statistics.logic.tournaments import Filter, Stats, Tournaments
 
 
@@ -17,4 +18,10 @@ class ShowStats:
 
     def __call__(self, chosen: Filter) -> Stats:
         """Returns the totals and the preflop counts, with every buy-in played."""
-        return Stats(Totals(0, 0, (), 0, (), 0), (), ())
+        played = self._tournaments.played()
+        kept = [tournament for tournament in played if chosen.keeps(tournament)]
+        return Stats(
+            totals=Ledger([finish for one in kept for finish in one.finish]).totals(),
+            stages=Preflop([seen for one in kept for seen in one.seen]).stages(),
+            buyins=tuple(sorted({buyin for one in played for buyin in one.buyin})),
+        )

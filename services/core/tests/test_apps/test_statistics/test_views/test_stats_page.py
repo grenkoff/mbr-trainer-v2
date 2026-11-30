@@ -16,6 +16,8 @@ from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import HISTORY_FILE, SUMMARY
 
 _PAGE: Final = reverse('statistics:stats')
+_STARTED: Final = dt.datetime(2026, 10, 18, 19, 20, tzinfo=dt.UTC)
+_TILE: Final = '<dt class="ds-muted">Турниров</dt> <dd class="font-heading text-xl'
 
 
 @pytest.fixture
@@ -31,15 +33,12 @@ def test_tournaments_are_read_through_histories() -> None:
     played = HistoriesTournaments(StoredTournaments()).played()
 
     tournament = played[0]
-    assert tournament.started == dt.datetime(2026, 10, 18, 19, 20, tzinfo=dt.UTC)
-    assert (tournament.finish[0].place, tournament.finish[0].final) == (2, True)
+    assert tournament.started == _STARTED
+    finish = tournament.finish[0]
+    assert (finish.place, finish.final) == (2, True)
     assert [seen.position for seen in tournament.seen] == ['BTN', 'BTN', 'SB']
-    assert [move.all_in for move in tournament.seen[1].moves] == [
-        False,
-        True,
-        False,
-        True,
-    ]
+    shoves = [move.all_in for move in tournament.seen[1].moves]
+    assert shoves == [False, True, False, True]
 
 
 @pytest.mark.usefixtures('uploaded')
@@ -48,14 +47,14 @@ def test_stats_page_shows_results_and_preflop(client: Client) -> None:
 
     assert response.status_code == HTTPStatus.OK
     page = ' '.join(response.content.decode().split())
-    assert '<dt class="ds-muted">Турниров</dt> <dd class="font-heading text-xl font-semibold">1</dd>' in page
+    assert f'{_TILE} font-semibold">1</dd>' in page
     assert 'Префлоп: Финальный стол' in page
     assert '<td>BTN</td> <td>1</td>' in page
 
 
 @pytest.mark.usefixtures('uploaded')
 def test_stats_page_filters_by_dates_and_buyin(client: Client) -> None:
-    before = client.get(_PAGE, {'until': '2026-10-17'}).content.decode()
+    before = client.get(_PAGE, {'last': '2026-10-17'}).content.decode()
     dear = client.get(_PAGE, {'buyin': '25.00'}).content.decode()
 
     assert 'Раздач нет' in before
