@@ -1,4 +1,4 @@
-"""Hero's tournaments as the statistics read them, and the filter of a page."""
+"""Tournaments as the statistics read them, and the filter of a page."""
 
 import datetime as dt
 from decimal import Decimal
@@ -6,6 +6,7 @@ from typing import Protocol, final
 
 import attrs
 
+from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
 from server.apps.statistics.logic.stages import Stage
@@ -14,12 +15,14 @@ from server.apps.statistics.logic.stages import Stage
 @final
 @attrs.define(slots=True, frozen=True)
 class Tournament:
-    """Tournament with its start, buy-in and finish if summed up, and Hero's hands."""
+    """Tournament: start, buy-in, finish if summed up, hands of Hero and of the rest."""
 
     started: dt.datetime
     buyin: tuple[Decimal, ...]
     finish: tuple[Finish, ...]
     seen: tuple[Seen, ...]
+    others: tuple[Seen, ...] = ()
+    rivals: tuple[Scored, ...] = ()
 
 
 class Tournaments(Protocol):
