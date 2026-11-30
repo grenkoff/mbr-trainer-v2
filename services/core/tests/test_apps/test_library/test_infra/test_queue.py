@@ -81,3 +81,13 @@ def test_refused_set_up_keeps_the_reason() -> None:
 
     job = SolveJob.objects.get()
     assert (job.status, job.error) == ('failed', 'two players are all-in from posting')
+
+
+@pytest.mark.django_db
+def test_queue_is_empty_only_while_nothing_waits() -> None:
+    queue = StoredQueue(StoredOutbox())
+    assert queue.empty()
+
+    _queued(_HAND, [9000, 6000])
+
+    assert not queue.empty()

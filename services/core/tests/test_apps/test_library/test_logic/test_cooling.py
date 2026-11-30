@@ -4,7 +4,7 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.library.logic.cooling import Cooling
+from server.apps.library.logic.cooling import Cooling, Emptied
 
 _LIMITS: Final = (80, 75)
 _WAIT: Final = 'wait'
@@ -66,6 +66,18 @@ class _Stop:
         return self.waits <= 0
 
 
+@final
+@attrs.define(slots=True, frozen=True)
+class _Backlog:
+    """Backlog of the set-ups the work has left."""
+
+    work: _Work
+
+    def empty(self) -> bool:
+        """Tells whether the work has nothing left."""
+        return not self.work.left
+
+
 def test_hot_cpu_pauses_until_it_is_cool_again() -> None:
     log = _Log()
     readings = _Readings([85, 78, 74])
@@ -84,3 +96,13 @@ def test_without_a_sensor_the_queue_never_pauses() -> None:
     cooling.run(_Stop(log, 1))
 
     assert log.steps == [_SOLVE, _SOLVE, _WAIT]
+
+
+def test_drained_queue_stops_the_run_after_a_pause() -> None:
+    log = _Log()
+    work = _Work(log, 2)
+    cooling = Cooling(work, _Readings([85, 74]), _LIMITS, 1)
+
+    cooling.run(Emptied(_Backlog(work), _Stop(log, 9)))
+
+    assert log.steps == [_WAIT, _SOLVE, _SOLVE]
