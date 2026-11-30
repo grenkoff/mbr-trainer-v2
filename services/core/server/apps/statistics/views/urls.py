@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from server.apps.statistics.views import mistakes, pages
+from server.apps.statistics.views import mistakes, opponents, pages
 
 urlpatterns = [
     path('stats/', pages.StatsPage.as_view(), name='stats'),
@@ -12,4 +12,5 @@ urlpatterns = [
         mistakes.MistakePage.as_view(),
         name='mistake',
     ),
+    path('opponents/', opponents.OpponentsPage.as_view(), name='opponents'),
 ]
