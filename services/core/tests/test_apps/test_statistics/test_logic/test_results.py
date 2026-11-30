@@ -7,7 +7,7 @@ from typing import Final
 
 import pytest
 
-from server.apps.statistics.logic.results import Finish, Results
+from server.apps.statistics.logic.results import Finish, Ledger
 
 _START: Final = dt.datetime(2026, 10, 18, 19, 0, tzinfo=dt.UTC)
 _BUYIN: Final = Decimal(25)
@@ -32,7 +32,7 @@ def test_results_sum_up_the_tournaments() -> None:
         _finish(12, '0', final=False),
     )
 
-    totals = Results(finishes).totals()
+    totals = Ledger(finishes).totals()
 
     assert (totals.tournaments, totals.final_tables, totals.paid) == (3, 2, 1)
     assert totals.places == ((1, 1), (5, 1), (12, 1))
@@ -44,7 +44,13 @@ def test_results_sum_up_the_tournaments() -> None:
 
 @pytest.mark.parametrize(
     ('finishes', 'roi'),
-    [((), ()), ((_finish(3, '50', final=True),), (1.0, 0.0))],
+    [
+        ((), ()),
+        ((_finish(3, '50', final=True),), (1, 0)),
+    ],
 )
-def test_return_needs_a_tournament(finishes: tuple[Finish, ...], roi: tuple) -> None:
-    assert Results(finishes).totals().roi == pytest.approx(roi)
+def test_return_needs_a_tournament(
+    finishes: tuple[Finish, ...],
+    roi: tuple[float, ...],
+) -> None:
+    assert Ledger(finishes).totals().roi == pytest.approx(roi)
