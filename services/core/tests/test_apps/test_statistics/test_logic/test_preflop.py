@@ -4,76 +4,81 @@ from typing import Final
 
 import pytest
 
-from server.apps.statistics.logic.preflop import Move, Seen
+from server.apps.statistics.logic.preflop import Move
+from tests.test_apps.test_statistics import moves
 
-_HERO: Final = 'Hero'
-_VILLAIN: Final = 'v1'
-_OTHER: Final = 'v2'
-
-
-def _counts(position: str, *moves: Move) -> dict[str, int]:
-    """Returns the counts of a hand Hero played at a position, the zeros left out."""
-    counted = Seen(final=False, position=position, depth=12, moves=moves).counts()
-    return {key: count for key, count in counted.items() if count}
+_BIG_BLIND: Final = 'BB'
+_DEALT: Final = frozenset((moves.HANDS,))
+_PLAYED: Final = frozenset((moves.HANDS, moves.VPIP, moves.PFR))
 
 
 def test_raise_first_in_is_counted() -> None:
-    counts = _counts('CO', Move(_VILLAIN, 'fold', False), Move(_HERO, 'raise', False))
+    folded = moves.villain(moves.FOLD)
 
-    assert counts == {'hands': 1, 'vpip': 1, 'pfr': 1, 'rfi_opp': 1, 'rfi': 1}
+    taken = moves.taken('CO', folded, moves.hero(moves.RAISE))
+
+    assert taken == {*_PLAYED, moves.RFI_OPP, moves.RFI}
 
 
 @pytest.mark.parametrize(
-    ('move', 'taken'),
+    ('move', 'counted'),
     [
-        (Move(_HERO, 'raise', True), {'vpip': 1, 'pfr': 1, 'rfi': 1, 'open_shove': 1}),
-        (Move(_HERO, 'call', False), {'vpip': 1, 'limp': 1}),
-        (Move(_HERO, 'fold', False), {}),
+        (
+            moves.hero(moves.RAISE, all_in=True),
+            {*_PLAYED, moves.RFI, moves.OPEN_SHOVE},
+        ),
+        (moves.hero(moves.CALL), {*_DEALT, moves.VPIP, moves.LIMP}),
+        (moves.hero(moves.FOLD), _DEALT),
     ],
 )
-def test_open_shove_limp_and_fold_are_counted(move: Move, taken: dict[str, int]) -> None:
-    assert _counts('BTN', move) == {'hands': 1, 'rfi_opp': 1, **taken}
+def test_open_shove_limp_and_fold_are_counted(
+    move: Move,
+    counted: set[str],
+) -> None:
+    assert moves.taken('BTN', move) == {*counted, moves.RFI_OPP}
 
 
 def test_big_blind_has_no_raise_first_in() -> None:
-    counts = _counts('BB', Move(_VILLAIN, 'call', False), Move(_HERO, 'check', False))
+    limped = moves.villain(moves.CALL)
 
-    assert counts == {'hands': 1}
+    assert moves.taken(_BIG_BLIND, limped, moves.hero(moves.CHECK)) == _DEALT
 
 
 def test_one_raise_is_faced() -> None:
-    counts = _counts('BB', Move(_VILLAIN, 'raise', False), Move(_HERO, 'raise', True))
+    shove = moves.hero(moves.RAISE, all_in=True)
 
-    assert counts == {'hands': 1, 'vpip': 1, 'pfr': 1, 'threebet_opp': 1, 'threebet': 1}
+    taken = moves.taken(_BIG_BLIND, moves.villain(moves.RAISE), shove)
+
+    assert taken == {*_PLAYED, moves.THREEBET_OPP, moves.THREEBET}
 
 
 @pytest.mark.parametrize(
     ('answer', 'called'),
     [
-        (Move(_HERO, 'call', True), 1),
-        (Move(_HERO, 'raise', True), 1),
-        (Move(_HERO, 'fold', False), 0),
+        (moves.hero(moves.CALL, all_in=True), {moves.VS_SHOVE_CALL}),
+        (moves.hero(moves.RAISE, all_in=True), {moves.VS_SHOVE_CALL}),
+        (moves.hero(moves.FOLD), set()),
     ],
 )
-def test_one_shove_is_faced(answer: Move, called: int) -> None:
-    counts = _counts('SB', Move(_VILLAIN, 'raise', True), answer)
+def test_one_shove_is_faced(answer: Move, called: set[str]) -> None:
+    shove = moves.villain(moves.RAISE, all_in=True)
 
-    assert (counts['vs_shove_opp'], counts.get('vs_shove_call', 0)) == (1, called)
+    taken = moves.taken('SB', shove, answer)
+
+    assert taken - _PLAYED == {moves.VS_SHOVE_OPP, *called}
 
 
 @pytest.mark.parametrize(
     'before',
     [
-        (Move(_VILLAIN, 'raise', True), Move(_OTHER, 'call', False)),
-        (Move(_VILLAIN, 'raise', False), Move(_OTHER, 'raise', False)),
-        (Move(_VILLAIN, 'raise', False), Move(_OTHER, 'call', False)),
+        (moves.villain(moves.RAISE, all_in=True), moves.other(moves.CALL)),
+        (moves.villain(moves.RAISE), moves.other(moves.RAISE)),
+        (moves.villain(moves.RAISE), moves.other(moves.CALL)),
     ],
 )
 def test_more_than_one_bet_faced_is_no_chance(before: tuple[Move, ...]) -> None:
-    counts = _counts('BB', *before, Move(_HERO, 'fold', False))
-
-    assert counts == {'hands': 1}
+    assert moves.taken(_BIG_BLIND, *before, moves.hero(moves.FOLD)) == _DEALT
 
 
 def test_all_in_from_posting_counts_the_hand_only() -> None:
-    assert _counts('BB', Move(_VILLAIN, 'call', False)) == {'hands': 1}
+    assert moves.taken(_BIG_BLIND, moves.villain(moves.CALL)) == _DEALT
