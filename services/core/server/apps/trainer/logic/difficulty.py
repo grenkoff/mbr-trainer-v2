@@ -1,11 +1,16 @@
 """Difficulties of the trainer: which hands a spot deals."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
 from typing import Final, Protocol, final
 
 import attrs
 
 from server.apps.trainer.logic.hands import CLASSES
+
+_CLEAR: Final = 0.1
+_SUBTLE: Final = 0.03
+_ANY: Final = 100.0
 
 
 class Difficulty(Protocol):
@@ -22,7 +27,7 @@ class Natural:
 
     def hands(self, gaps: Sequence[float]) -> tuple[int, ...]:
         """Returns every class."""
-        return ()
+        return tuple(range(CLASSES))
 
 
 @final
@@ -34,13 +39,18 @@ class Band:
     _high: float
 
     def hands(self, gaps: Sequence[float]) -> tuple[int, ...]:
-        """Returns the classes whose mistake costs at least the low bound, below the high."""
-        return ()
+        """Returns the classes whose mistake costs from the low bound to the high."""
+        costs = enumerate(gaps)
+        return tuple(index for index, gap in costs if self._fits(gap))
+
+    def _fits(self, gap: float) -> bool:
+        """Tells whether the mistake costs at least the low bound, below the high."""
+        return self._low <= abs(gap) < self._high
 
 
-DIFFICULTIES: Final[dict[str, Difficulty]] = {
+DIFFICULTIES: Final[Mapping[str, Difficulty]] = MappingProxyType({
     'natural': Natural(),
-    'easy': Band(0.10, 100.0),
-    'medium': Band(0.03, 0.10),
-    'hard': Band(0, 0.03),
-}
+    'easy': Band(_CLEAR, _ANY),
+    'medium': Band(_SUBTLE, _CLEAR),
+    'hard': Band(0, _SUBTLE),
+})
