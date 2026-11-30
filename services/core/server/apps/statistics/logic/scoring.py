@@ -78,6 +78,7 @@ class Scoring:
         return Scored(
             hand=self._table.hand,
             played_at=self._table.played_at,
+            players=len(self._table.seats),
             position=_POSITIONS[-len(self._table.seats) :][hero],
             kind='call' if line else 'open',
             depth=self._depth(line),
