@@ -9,6 +9,7 @@ from typing import Final, final
 import attrs
 
 from server.apps.histories.logic.positions import Positions
+from server.apps.histories.logic.showdown import Showdown
 from server.apps.histories.public.hands import Action, Hand, Seat
 
 _HEADER: Final = re.compile(
@@ -96,6 +97,7 @@ class HandLines:
     def hand(self, header: re.Match[str], table: re.Match[str]) -> Hand:
         """Returns the hand of these lines under its header and table lines."""
         actions = self._actions()
+        showdown = Showdown(self._lines)
         return Hand(
             number=header['number'],
             tournament=header['tournament'],
@@ -107,6 +109,11 @@ class HandLines:
             final_stage=int(table['seats']) == _FINAL_TABLE_SEATS,
             seats=self._seats(int(table['button']), actions),
             actions=actions,
+            cards=showdown.cards(),
+            board=showdown.board(),
+            shown=showdown.shown(),
+            collected=showdown.collected(),
+            returned=showdown.returned(),
         )
 
     def _actions(self) -> tuple[Action, ...]:
