@@ -9,7 +9,7 @@ import attrs
 from server.apps.statistics.logic.classes import CLASSES, Holding
 from server.apps.statistics.logic.mistakes import ANY
 from server.apps.statistics.logic.preflop import Seen
-from server.apps.statistics.logic.stages import BUCKETS, bucket
+from server.apps.statistics.logic.stages import bucket
 
 
 @final
@@ -38,11 +38,6 @@ class Showing:
         kept = (one for one in self._shown(sight) if sight.keeps(one.depth))
         shown = Counter(Holding(one.cards).index() for one in kept)
         return tuple(shown[index] for index in CLASSES)
-
-    def depths(self, sight: Sight) -> tuple[str, ...]:
-        """Returns the stacks with hands shown at the stage and of the kind seen."""
-        shown = {bucket(one.depth) for one in self._shown(sight)}
-        return tuple(label for label in BUCKETS if label in shown)
 
     def _shown(self, sight: Sight) -> list[Seen]:
         """Returns the hands shown at the stage and of the kind of a sight."""
