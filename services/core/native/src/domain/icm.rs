@@ -1,6 +1,7 @@
 //! Expected prizes of the players by the chips they hold (Malmuth-Harville).
 
 /// Prizes of the places in buy-ins, the first place first.
+#[derive(Clone)]
 pub struct Prizes {
     /// Prize of every paid place.
     payouts: Vec<f64>,
