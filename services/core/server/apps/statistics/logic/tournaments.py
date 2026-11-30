@@ -17,7 +17,7 @@ from server.apps.statistics.logic.stages import Stage
 @final
 @attrs.define(slots=True, frozen=True)
 class Tournament:
-    """Tournament: start, buy-in, finish if summed up, hands of Hero and of the rest."""
+    """Tournament with its start, buy-in, finish if any, Hero's hands and the rest."""
 
     started: dt.datetime
     buyin: tuple[Decimal, ...]
@@ -62,7 +62,7 @@ class Stats:
 @final
 @attrs.define(slots=True, frozen=True)
 class Opponents:
-    """Opponents filtered: their preflop, Hero's, their decisions and hands shown."""
+    """Opponents of the tournaments filtered with Hero's preflop next to theirs."""
 
     theirs: tuple[Stage, ...]
     mine: tuple[Stage, ...]
