@@ -28,6 +28,22 @@ class Action(msgspec.Struct, frozen=True):
 
 
 @final
+class Shown(msgspec.Struct, frozen=True):
+    """Cards a player showed at the showdown."""
+
+    name: str
+    cards: tuple[str, ...]
+
+
+@final
+class Chips(msgspec.Struct, frozen=True):
+    """Chips a player collected from a pot or got back uncalled."""
+
+    name: str
+    amount: int
+
+
+@final
 class Hand(msgspec.Struct, frozen=True):
     """Hand of a tournament as its history tells it."""
 
@@ -41,3 +57,8 @@ class Hand(msgspec.Struct, frozen=True):
     final_stage: bool
     seats: tuple[Seat, ...]
     actions: tuple[Action, ...]
+    cards: tuple[str, ...] = ()
+    board: tuple[str, ...] = ()
+    shown: tuple[Shown, ...] = ()
+    collected: tuple[Chips, ...] = ()
+    returned: tuple[Chips, ...] = ()
