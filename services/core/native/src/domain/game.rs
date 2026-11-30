@@ -208,7 +208,7 @@ mod tests {
     use super::{Choice, Deck, Equilibrium, Spot};
     use crate::domain::cards::{Classes, Grid};
     use crate::domain::icm::Prizes;
-    use crate::domain::table::{Bounties, Table};
+    use crate::domain::table::{Bounties, Prized, Table};
     use crate::domain::tables::{Embedded, Showdowns};
 
     type Expected = (
@@ -231,8 +231,10 @@ mod tests {
         let table = Table::new(
             stacks.to_vec(),
             posted.to_vec(),
-            Prizes::new(vec![4.0, 3.0, 2.0]),
-            Bounties::new(bounty, future),
+            Box::new(Prized::new(
+                Prizes::new(vec![4.0, 3.0, 2.0]),
+                Bounties::new(bounty, future),
+            )),
         );
         Spot::new(table, deck(), false)
     }
@@ -262,8 +264,10 @@ mod tests {
         let table = Table::new(
             vec![800.0, 20000.0, 6000.0, 9000.0],
             vec![800.0, 175.0, 175.0, 1575.0],
-            Prizes::new(vec![4.0, 3.0, 2.0]),
-            Bounties::new(0.945, true),
+            Box::new(Prized::new(
+                Prizes::new(vec![4.0, 3.0, 2.0]),
+                Bounties::new(0.945, true),
+            )),
         );
         let decisions = Spot::new(table, deck(), true).solve();
         let opener = decisions.iter().find(|decision| decision.key() == [0]);

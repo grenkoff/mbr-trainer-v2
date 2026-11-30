@@ -18,32 +18,91 @@ impl Bounties {
     }
 }
 
-/// Players of a final table in preflop order, the big blind last.
-pub struct Table {
-    /// Chips of every player before posting.
-    stacks: Vec<f64>,
-    /// Antes and blinds every player posts.
-    posted: Vec<f64>,
+/// How a hand ended: the chips left, the bounties won and who busted.
+pub struct Ending<'hand> {
+    /// Chips of every player after the hand.
+    after: &'hand [f64],
+    /// Winners of the bounties of the hand, each with his share of a bounty.
+    knockouts: &'hand [(usize, f64)],
+    /// Players busted together, the best place first.
+    busted: &'hand [usize],
+}
+
+impl<'hand> Ending<'hand> {
+    /// Creates the end of a hand.
+    #[must_use]
+    pub const fn new(
+        after: &'hand [f64],
+        knockouts: &'hand [(usize, f64)],
+        busted: &'hand [usize],
+    ) -> Self {
+        Self {
+            after,
+            knockouts,
+            busted,
+        }
+    }
+}
+
+/// What the end of a hand is worth to every player, in buy-ins.
+pub trait Worth: Send + Sync {
+    /// Returns the value of every player after the hand.
+    fn worth(&self, ending: &Ending<'_>) -> Vec<f64>;
+}
+
+/// Strategy: ICM of the prizes plus the bounties won in the hand and those still to come.
+pub struct Prized {
     /// Prizes of the places.
     prizes: Prizes,
     /// Bounties of the knockouts.
     bounties: Bounties,
 }
 
+impl Prized {
+    /// Creates the worth of prizes and bounties.
+    #[must_use]
+    pub const fn new(prizes: Prizes, bounties: Bounties) -> Self {
+        Self { prizes, bounties }
+    }
+}
+
+impl Worth for Prized {
+    fn worth(&self, ending: &Ending<'_>) -> Vec<f64> {
+        let after = ending.after;
+        let mut values = self.prizes.shares(after, ending.busted);
+        for &(winner, share) in ending.knockouts {
+            values[winner] = share.mul_add(self.bounties.mean, values[winner]);
+        }
+        if self.bounties.future {
+            let alive = after.iter().filter(|&&chips| chips > 0.0).count();
+            let left = f64::from(u32::try_from(alive).unwrap_or(1)) - 1.0;
+            let total: f64 = after.iter().sum();
+            for (value, chips) in values.iter_mut().zip(after) {
+                *value += left * self.bounties.mean * chips / total;
+            }
+        }
+        values
+    }
+}
+
+/// Players of a final table in preflop order, the big blind last.
+pub struct Table {
+    /// Chips of every player before posting.
+    stacks: Vec<f64>,
+    /// Antes and blinds every player posts.
+    posted: Vec<f64>,
+    /// What the end of a hand is worth.
+    worth: Box<dyn Worth>,
+}
+
 impl Table {
     /// Creates a table.
     #[must_use]
-    pub const fn new(
-        stacks: Vec<f64>,
-        posted: Vec<f64>,
-        prizes: Prizes,
-        bounties: Bounties,
-    ) -> Self {
+    pub fn new(stacks: Vec<f64>, posted: Vec<f64>, worth: Box<dyn Worth>) -> Self {
         Self {
             stacks,
             posted,
-            prizes,
-            bounties,
+            worth,
         }
     }
 }
@@ -66,7 +125,7 @@ impl Outcomes for Table {
     fn steal(&self, taker: usize) -> Vec<f64> {
         let mut after = self.behind();
         after[taker] += self.posted.iter().sum::<f64>();
-        self.values(&after, &[], &[])
+        self.worth.worth(&Ending::new(&after, &[], &[]))
     }
 
     fn allin(&self, ranking: &[Vec<usize>]) -> Vec<f64> {
@@ -82,23 +141,6 @@ impl Table {
             .zip(&self.posted)
             .map(|(stack, posted)| stack - posted)
             .collect()
-    }
-
-    /// Returns the values of the chips after a hand, with the bounties won in it.
-    fn values(&self, after: &[f64], knockouts: &[(usize, f64)], busted: &[usize]) -> Vec<f64> {
-        let mut values = self.prizes.shares(after, busted);
-        for &(winner, share) in knockouts {
-            values[winner] = share.mul_add(self.bounties.mean, values[winner]);
-        }
-        if self.bounties.future {
-            let alive = after.iter().filter(|&&chips| chips > 0.0).count();
-            let left = f64::from(u32::try_from(alive).unwrap_or(1)) - 1.0;
-            let total: f64 = after.iter().sum();
-            for (value, chips) in values.iter_mut().zip(after) {
-                *value += left * self.bounties.mean * chips / total;
-            }
-        }
-        values
     }
 }
 
@@ -135,7 +177,9 @@ impl<'table> Allin<'table> {
             .flat_map(|&(_, risk)| layers.knockout(risk))
             .collect();
         busted.sort_by(|one, other| self.table.stacks[*other].total_cmp(&self.table.stacks[*one]));
-        self.table.values(&after, &knockouts, &busted)
+        self.table
+            .worth
+            .worth(&Ending::new(&after, &knockouts, &busted))
     }
 
     /// Returns every player all-in with the chips he risks, at most the second largest stack.
@@ -228,15 +272,17 @@ impl Layers {
 
 #[cfg(test)]
 mod tests {
-    use super::{Bounties, Outcomes, Table};
+    use super::{Bounties, Outcomes, Prized, Table};
     use crate::domain::icm::Prizes;
 
     fn table(stacks: &[f64], posted: &[f64], bounty: f64, future: bool) -> Table {
         Table::new(
             stacks.to_vec(),
             posted.to_vec(),
-            Prizes::new(vec![4.0, 3.0, 2.0]),
-            Bounties::new(bounty, future),
+            Box::new(Prized::new(
+                Prizes::new(vec![4.0, 3.0, 2.0]),
+                Bounties::new(bounty, future),
+            )),
         )
     }
 
