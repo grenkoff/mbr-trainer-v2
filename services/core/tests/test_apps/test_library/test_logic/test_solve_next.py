@@ -7,9 +7,14 @@ import attrs
 from server.apps.library.logic.queue import Claim, Solved, UnsolvableSetupError
 from server.apps.library.logic.usecases.solve_next import SolveNext
 
-_CLAIM: Final = Claim(job='job', stacks=(9000, 6000), blinds=(600, 1200, 150))
+_BLINDS: Final = (600, 1200, 150)
+_CLAIM: Final = Claim(job='job', stacks=(9000, 6000), blinds=_BLINDS)
 _SOLVED: Final = Solved(
-    seats=(0, 1), keys=((0,),), plays=((1.0,),), gains=((4.5,),), folds=(4.0,)
+    seats=(0, 1),
+    keys=((0,),),
+    plays=((1.0,),),
+    gains=((4.5,),),
+    folds=(4.0,),
 )
 
 
@@ -64,7 +69,7 @@ def test_oldest_set_up_is_solved_and_kept() -> None:
     assert queue.finished == [(_CLAIM, _SOLVED)]
 
 
-def test_set_up_the_model_refuses_is_marked_failed() -> None:
+def test_refused_set_up_is_marked_failed() -> None:
     queue = _Queue([_CLAIM])
 
     SolveNext(queue, _Engine(refused=True)).deliver()
