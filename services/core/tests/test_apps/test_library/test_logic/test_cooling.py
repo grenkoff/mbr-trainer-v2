@@ -24,14 +24,14 @@ class _Log:
 class _Readings:
     """Thermometer that reads the temperatures given, then a cool one."""
 
-    values: list[float]
+    temperatures: list[float]
     sensor: bool = True
 
     def degrees(self) -> tuple[float, ...]:
         """Returns the next temperature, or nothing without a sensor."""
         if not self.sensor:
             return ()
-        return (self.values.pop(0),) if self.values else (60.0,)
+        return (self.temperatures.pop(0),) if self.temperatures else (60.0,)
 
 
 @final
@@ -68,15 +68,18 @@ class _Stop:
 
 def test_hot_cpu_pauses_until_it_is_cool_again() -> None:
     log = _Log()
+    cooling = Cooling(_Work(log, 1), _Readings([85, 78, 74]), _LIMITS, 1)
 
-    Cooling(_Work(log, 1), _Readings([85, 78, 74]), _LIMITS, 1).run(_Stop(log, 3))
+    cooling.run(_Stop(log, 3))
 
     assert log.steps == [_WAIT, _WAIT, _SOLVE, _WAIT]
 
 
 def test_without_a_sensor_the_queue_never_pauses() -> None:
     log = _Log()
+    readings = _Readings([99], sensor=False)
+    cooling = Cooling(_Work(log, 2), readings, _LIMITS, 1)
 
-    Cooling(_Work(log, 2), _Readings([99], sensor=False), _LIMITS, 1).run(_Stop(log, 1))
+    cooling.run(_Stop(log, 1))
 
     assert log.steps == [_SOLVE, _SOLVE, _WAIT]
