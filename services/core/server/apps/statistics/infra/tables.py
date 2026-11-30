@@ -7,8 +7,8 @@ from server.apps.library.public.solutions import Solution
 from server.apps.statistics.logic.decisions import Choice, Plan, Scored, Table
 from server.apps.statistics.logic.preflop import HERO, Move
 from server.apps.statistics.logic.scoring import Scoring
+from server.apps.statistics.logic.stages import POSITIONS
 
-_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _PREFLOP: Final = 'PRE'
 _BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
 
@@ -59,4 +59,4 @@ def plan(solution: Solution) -> Plan:
 
 def _order(seat: Seat) -> int:
     """Returns the place of a seat in preflop order."""
-    return _POSITIONS.index(seat.position)
+    return POSITIONS.index(seat.position)

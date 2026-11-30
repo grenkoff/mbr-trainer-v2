@@ -14,8 +14,8 @@ from server.apps.statistics.logic.decisions import (
     Table,
 )
 from server.apps.statistics.logic.preflop import HERO, Move
+from server.apps.statistics.logic.stages import POSITIONS
 
-_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _RAISES: Final = frozenset(('raise', 'bet'))
 _CALL: Final = 'call'
 _DEEPEST: Final = 20
@@ -85,7 +85,7 @@ class Scoring:
             hand=self._table.hand,
             played_at=self._table.played_at,
             players=len(self._table.seats),
-            position=_POSITIONS[-len(self._table.seats) :][player],
+            position=POSITIONS[-len(self._table.seats) :][player],
             kind='call' if line else 'open',
             depth=self._depth(line),
             answer=answer,
