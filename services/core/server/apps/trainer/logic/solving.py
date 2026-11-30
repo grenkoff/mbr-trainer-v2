@@ -17,6 +17,10 @@ class Decision:
     gains: tuple[float, ...]
     fold: float
 
+    def share(self) -> float:
+        """Returns the share of all combos played."""
+        return 0
+
     def gaps(self) -> tuple[float, ...]:
         """Returns, for every class, how much more playing gains than folding."""
         return tuple(gain - self.fold for gain in self.gains)
