@@ -1,53 +1,61 @@
 """Tests of the Elo rating of the answers."""
 
+from typing import Final
+
 import pytest
 
 from server.apps.trainer.logic.rating import Game, Ladder, Standing
 
+_EVEN: Final = 0.03
+_EASY_SURE: Final = 1 / (1 + 10**-1.75)
+_FARCE_SURE: Final = 1 / (1 + 10**-2.75)
+_AHEAD_GAIN: Final = 40 * (1 - 1 / (1 + 10**-0.05))
+
 
 @pytest.mark.parametrize(
-    ('gap', 'won', 'change'),
+    ('game', 'change'),
     [
-        (0.03, True, 20),
-        (0.03, False, -20),
-        (0.3, True, 40 / (1 + 10**1.75)),
-        (0.3, False, -40 / (1 + 10**-1.75)),
-        (3.0, False, -40 / (1 + 10**-2.75)),
+        (Game(4, _EVEN, won=True), 20),
+        (Game(4, _EVEN, won=False), -20),
+        (Game(4, 0.3, won=True), 40 * (1 - _EASY_SURE)),
+        (Game(4, 0.3, won=False), -40 * _EASY_SURE),
+        (Game(4, 3.0, won=False), -40 * _FARCE_SURE),
     ],
 )
-def test_rating_follows_the_strength_of_the_spot(
-    gap: float,
-    won: bool,
-    change: float,
-) -> None:
-    standing = Standing().after(Game(4, gap, won))
+def test_rating_follows_the_strength_of_the_spot(game: Game, change: float) -> None:
+    standing = Standing().after(game)
 
     assert standing.rating == pytest.approx(1500 + change)
     assert standing.games == 1
 
 
-@pytest.mark.parametrize(('games', 'change', 'provisional'), [(29, 20, True), (30, 10, False)])
-def test_k_drops_after_thirty_answers(games: int, change: float, provisional: bool) -> None:
-    standing = Standing(1500, games)
+def test_k_drops_after_thirty_answers() -> None:
+    early, settled = Standing(1500, 29), Standing(1500, 30)
+    won = Game(4, _EVEN, won=True)
 
-    assert standing.provisional() is provisional
-    assert standing.after(Game(4, 0.03, True)).rating == pytest.approx(1500 + change)
+    assert (early.provisional(), settled.provisional()) == (True, False)
+    assert early.after(won).rating == pytest.approx(1520)
+    assert settled.after(won).rating == pytest.approx(1510)
 
 
 def test_close_answers_leave_the_rating() -> None:
-    standing = Standing(1600, 3).after(Game(4, 0.0049, False))
+    standing = Standing(1600, 3).after(Game(4, 0.0049, won=False))
 
     assert standing == Standing(1600, 4)
 
 
 def test_half_a_cent_apart_is_rated() -> None:
-    assert Standing().after(Game(4, 0.005, False)).rating < 1500
+    assert Standing().after(Game(4, 0.005, won=False)).rating < 1500
 
 
 def test_ladder_rates_every_table_size_apart() -> None:
-    games = (Game(4, 0.03, True), Game(3, 0.03, False), Game(4, 0.03, True))
+    games = (
+        Game(4, _EVEN, won=True),
+        Game(3, _EVEN, won=False),
+        Game(4, _EVEN, won=True),
+    )
 
     ratings = Ladder().ratings(games)
 
     assert ratings[:2] == (1520, 1480)
-    assert ratings[2] == pytest.approx(1520 + 40 * (1 - 1 / (1 + 10 ** -0.05)))
+    assert ratings[2] == pytest.approx(1520 + _AHEAD_GAIN)

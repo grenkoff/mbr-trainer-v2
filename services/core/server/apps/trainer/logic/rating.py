@@ -1,5 +1,6 @@
 """Elo rating of Hero's answers, one for every table size."""
 
+import math
 from collections.abc import Sequence
 from typing import Final, final
 
@@ -35,13 +36,23 @@ class Standing:
     rating: float = _START
     games: int = 0
 
-    def after(self, game: Game) -> 'Standing':
+    def after(self, game: Game) -> Standing:
         """Returns the standing after an answer: close answers change nothing."""
-        return self
+        if game.gap < _CLOSE:
+            return Standing(self.rating, self.games + 1)
+        factor = _EARLY if self.provisional() else _SETTLED
+        surprise = int(game.won) - self._expected(game.gap)
+        return Standing(self.rating + factor * surprise, self.games + 1)
 
     def provisional(self) -> bool:
         """Tells whether the rating is still finding its level."""
-        return False
+        return self.games < _PROVISIONAL
+
+    def _expected(self, gap: float) -> float:
+        """Returns the chance to answer right against a spot of the gap."""
+        strength = _START - _SLOPE * math.log10(gap / _UNIT)
+        bounded = min(_STRONGEST, max(_WEAKEST, strength))
+        return 1 / (1 + 10 ** ((bounded - self.rating) / _SCALE))
 
 
 @final
@@ -51,4 +62,10 @@ class Ladder:
 
     def ratings(self, games: Sequence[Game]) -> tuple[float, ...]:
         """Returns the rating after every answer."""
-        return ()
+        standings: dict[int, Standing] = {}
+        ratings = []
+        for game in games:
+            standing = standings.get(game.players, Standing()).after(game)
+            standings[game.players] = standing
+            ratings.append(standing.rating)
+        return tuple(ratings)
