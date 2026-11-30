@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final, final
 
 import attrs
 
-from server.apps.library.logic.progress import Library
+from server.apps.library.logic.progress import Library, Row
 
 if TYPE_CHECKING:
     from server.apps.library.logic.cooling import Thermometer
@@ -27,11 +27,16 @@ class ShowLibrary:
 
     def __call__(self) -> Library:
         """Returns the jobs of every table size with the minutes they still need."""
-        return Library(rows=(), degrees=(), limits=self._limits)
+        return Library(
+            rows=tuple(map(self._row, self._jobs.tables())),
+            degrees=self._thermometer.degrees(),
+            limits=self._limits,
+        )
 
-    def _left(self, table: TableJobs) -> tuple[int, ...]:
-        """Returns the minutes the table still needs, or nothing before a solve."""
+    def _row(self, table: TableJobs) -> Row:
+        """Returns the jobs of the table with the minutes they still need."""
         if not table.seconds:
-            return ()
-        waiting = table.queued + table.running
-        return (math.ceil(waiting * table.seconds / _MINUTE),)
+            return Row(table=table, minutes=())
+        waiting = (table.queued + table.running) * table.seconds
+        minutes = math.ceil(waiting / _MINUTE)
+        return Row(table=table, minutes=(minutes,))
