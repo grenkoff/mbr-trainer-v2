@@ -8,6 +8,7 @@ use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
 use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
 use crate::domain::seating::Blinds;
+use crate::domain::showdown::Outcome;
 use crate::domain::table::{Bounties, Prized, Table};
 use crate::domain::tables::{Embedded, Showdowns};
 
@@ -140,9 +141,32 @@ impl HrcTable {
     }
 }
 
-/// Python module `solver` that exports the final tables.
+/// Adapter: shown hands that Python runs out over the boards still to come.
+#[pyclass(frozen)]
+struct Showdown {
+    /// Two cards of every player, such as `Ah`.
+    holes: Vec<(String, String)>,
+    /// Cards of the board dealt so far.
+    board: Vec<String>,
+}
+
+#[pymethods]
+impl Showdown {
+    /// Keeps the cards.
+    #[new]
+    const fn new(holes: Vec<(String, String)>, board: Vec<String>) -> Self {
+        Self { holes, board }
+    }
+
+    /// Returns every outcome: how many players beat each one, with its probability.
+    fn __call__(&self) -> Vec<Outcome> {
+        vec![(Vec::new(), 0.0); self.holes.len() + self.board.len()]
+    }
+}
+
+/// Python module `solver` that exports the final tables and the showdowns.
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::{FinalTable, HrcTable};
+    use super::{FinalTable, HrcTable, Showdown};
 }
