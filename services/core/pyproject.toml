@@ -404,6 +404,7 @@ tracecov-report.*,
 .coverage,
 htmlcov,
 coverage.xml'''
+ignore-words-list = "aks,aas"
 
 [tool.typos]
 # typos configuration: https://github.com/crate-ci/typos/
