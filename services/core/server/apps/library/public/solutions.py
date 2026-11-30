@@ -8,7 +8,7 @@ import msgspec
 
 @final
 class Decision(msgspec.Struct, frozen=True):
-    """Decision of a player after a line: share played and value per class, value of a fold."""
+    """Decision after a line: share played and value per class, value of a fold."""
 
     key: tuple[int, ...]
     plays: tuple[float, ...]
@@ -18,7 +18,7 @@ class Decision(msgspec.Struct, frozen=True):
 
 @final
 class Solution(msgspec.Struct, frozen=True):
-    """Solution of the set-up of a hand: the preflop seat of every player, the decisions."""
+    """Solution of the set-up of a hand: preflop seat of every player, decisions."""
 
     hand: str
     seats: tuple[int, ...]
