@@ -10,6 +10,8 @@ from server.apps.trainer.logic.dealing import NoSpotError, UnfitSettingsError
 from server.apps.trainer.logic.deals import Judged, UnknownDealError
 from server.apps.trainer.logic.usecases.answer_spot import AnswerSpot
 from server.apps.trainer.logic.usecases.deal_spot import DealSpot
+from server.apps.trainer.logic.usecases.show_board import ShowBoard
+from server.apps.trainer.views.board import Scores
 from server.apps.trainer.views.forms import DEFAULTS, AnswerForm, SettingsForm
 from server.apps.trainer.views.grid import Grid
 from server.apps.trainer.views.shown import Judgement, Rated, Shown
@@ -67,4 +69,5 @@ class TrainerPage(HasContainer, View):
         context: dict[str, object],
     ) -> HttpResponse:
         """Renders the page with the settings and what the request brought."""
-        return render(request, _TEMPLATE, {'form': form, **context})
+        scores = Scores(self.resolve(ShowBoard)()).facts()
+        return render(request, _TEMPLATE, {'form': form, **scores, **context})

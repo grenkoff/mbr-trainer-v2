@@ -30,6 +30,17 @@ class Record:
         return Game(self.players, self.gap, won=not self.cost)
 
 
+@final
+@attrs.define(slots=True, frozen=True)
+class Board:
+    """Rating of every table size and the totals of all answers."""
+
+    standings: tuple[tuple[int, Standing], ...]
+    answers: int
+    right: int
+    loss: float
+
+
 class Answers(Protocol):
     """Hero's answers with the rating after each."""
 
@@ -50,6 +61,9 @@ class Answers(Protocol):
 
     def rate(self, ratings: Sequence[float]) -> None:
         """Rates every answer kept, in time order."""
+
+    def board(self) -> Board:
+        """Returns the rating of every table size and the totals."""
 
 
 class Clock(Protocol):

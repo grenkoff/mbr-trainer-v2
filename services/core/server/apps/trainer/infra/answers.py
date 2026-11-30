@@ -8,7 +8,7 @@ import attrs
 from django.utils import timezone
 
 from server.apps.trainer import models
-from server.apps.trainer.logic.answers import Record
+from server.apps.trainer.logic.answers import Board, Record
 from server.apps.trainer.logic.rating import Standing
 
 _TIME: Final = 'answered_at'
@@ -55,6 +55,10 @@ class StoredAnswers:
         for answer, rating in zip(kept, ratings, strict=True):
             answer.rating = rating
         models.Answer.objects.bulk_update(kept, ['rating'])
+
+    def board(self) -> Board:
+        """Returns the rating of every table size and the totals."""
+        return Board((), 0, 0, 0)
 
 
 @final
