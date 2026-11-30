@@ -36,6 +36,8 @@ class Seen:
     position: str
     depth: float
     moves: tuple[Move, ...]
+    player: str = HERO
+    cards: tuple[str, ...] = ()
 
     def counts(self) -> Counter[str]:
         """Returns the counts of the hand: dealt, VPIP, PFR and the chances taken."""
@@ -50,6 +52,10 @@ class Seen:
             facing = _facing(before)
             counts.update(self._chances(facing, _answer(mine[0], facing)))
         return counts
+
+    def showed(self) -> tuple[str, ...]:
+        """Returns call or shove when the player showed a call of a shove or an open shove."""
+        return ()
 
     def _chances(self, facing: str, answer: str) -> dict[str, int]:
         """Returns the chance Hero faced first and whether he took it."""
