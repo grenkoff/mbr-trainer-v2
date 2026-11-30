@@ -6,8 +6,8 @@ from uuid import uuid7
 import pytest
 
 from server.apps.trainer.infra.deals import StoredDeals
-from server.apps.trainer.logic.solving import Decision
 from server.apps.trainer.logic.deals import Kept
+from server.apps.trainer.logic.solving import Decision
 from server.apps.trainer.logic.spots import Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Table
 
@@ -19,7 +19,8 @@ _SPOT: Final = Spot(
     'As Kd',
     Decision((1, 2), (0.25, 0.75), (3.5, 3.0), 3.25),
 )
-_KEPT: Final = Kept(_SPOT, Settings(3, 'BB', 'call', (5, 20), 'medium', 'hrc'))
+_SETTINGS: Final = Settings(3, 'BB', 'call', (5, 20), 'medium', 'hrc')
+_KEPT: Final = Kept(_SPOT, _SETTINGS)
 
 
 @pytest.mark.django_db

@@ -1,13 +1,12 @@
 """Tests of the page that deals push/fold spots and judges the answers."""
 
+import re
 from collections.abc import Mapping
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import Final
 from urllib.parse import urlencode
 from uuid import uuid7
-
-import re
 
 import pytest
 from django.test import Client
@@ -60,6 +59,7 @@ def test_answer_shows_the_verdict_with_the_evs(client: Client) -> None:
     assert all(text in page for text in shown)
     assert page.count('aria-current="true"') == 2
     assert '<summary>EV: розыгрыш минус фолд</summary>' in page
+    assert re.search(r'Рейтинг, 2 игрока: 1[45]\d\d\? \([+-]\d+\.\d\)', page)
 
 
 @pytest.mark.django_db
@@ -81,10 +81,3 @@ def test_home_page_is_the_trainer(client: Client) -> None:
     response = client.get('/')
 
     assert 'Тренажёр пуш/фолд' in response.content.decode()
-
-
-@pytest.mark.django_db
-def test_verdict_shows_the_rating_change(client: Client) -> None:
-    page = _answered(client, 'play')
-
-    assert re.search(r'Рейтинг, 2 игрока: 1[45]\d\d\? \([+-]\d+\.\d\)', page)

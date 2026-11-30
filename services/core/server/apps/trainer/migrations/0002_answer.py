@@ -1,9 +1,9 @@
 import uuid
+
 from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('trainer', '0001_initial'),
     ]
@@ -12,7 +12,15 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Answer',
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid7, editable=False, primary_key=True, serialize=False)),
+                (
+                    'id',
+                    models.UUIDField(
+                        default=uuid.uuid7,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
                 ('answered_at', models.DateTimeField(unique=True)),
                 ('players', models.PositiveSmallIntegerField()),
                 ('position', models.CharField(max_length=8)),
@@ -26,7 +34,12 @@ class Migration(migrations.Migration):
                 ('rating', models.FloatField()),
             ],
             options={
-                'indexes': [models.Index(fields=['players', 'answered_at'], name='trainer_answer_table')],
+                'indexes': [
+                    models.Index(
+                        fields=['players', 'answered_at'],
+                        name='trainer_answer_table',
+                    ),
+                ],
             },
         ),
     ]

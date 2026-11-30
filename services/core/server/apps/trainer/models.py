@@ -51,4 +51,5 @@ class Answer(models.Model):
     @override
     def __str__(self) -> str:
         """Returns the hand and the time of the answer."""
-        return f'{self.hand} {self.answered_at:%Y-%m-%d %H:%M}'
+        moment = self.answered_at.strftime('%Y-%m-%d %H:%M')
+        return f'{self.hand} {moment}'
