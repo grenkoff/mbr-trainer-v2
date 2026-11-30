@@ -136,3 +136,38 @@ You received a total of $75.6.
 """
 
 HISTORY_FILE: Final = f'{BOM}{FINAL_TABLE}\n\n{HEADS_UP}\n\n{RUSH}'
+
+POSTFLOP: Final = """\
+Poker Hand #RC1000000005: Tournament #200000002, Mystery Battle Royale $25 \
+Hold'em No Limit - Level3(30/60(10)) - 2026/10/18 19:02:11
+Table '12' 5-max Seat #2 is the button
+Seat 1: a1b2c3d4 (1,000 in chips)
+Seat 2: Hero (1,200 in chips)
+Seat 4: e5f6a7b8 (950 in chips)
+a1b2c3d4: posts the ante 10
+Hero: posts the ante 10
+e5f6a7b8: posts the ante 10
+a1b2c3d4: posts small blind 30
+e5f6a7b8: posts big blind 60
+*** HOLE CARDS ***
+Dealt to Hero [Qs Qh]
+Hero: raises 60 to 120
+a1b2c3d4: folds
+e5f6a7b8: calls 60
+*** FLOP *** [Td 7c 2s]
+e5f6a7b8: checks
+Hero: bets 150
+e5f6a7b8: calls 150
+*** TURN *** [Td 7c 2s] [3h]
+e5f6a7b8: checks
+Hero: bets 670 and is all-in
+e5f6a7b8: folds
+Uncalled bet (670) returned to Hero
+Hero collected 600 from pot
+*** SUMMARY ***
+Total pot 600 | Rake 0 | Jackpot 0 | Bingo 0 | Fortune 0 | Tax 0
+Board [Td 7c 2s 3h]
+Seat 1: a1b2c3d4 (small blind) folded before Flop
+Seat 2: Hero (button) collected (600)
+Seat 4: e5f6a7b8 (big blind) folded on the Turn
+"""
