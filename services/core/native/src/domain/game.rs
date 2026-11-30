@@ -1,6 +1,6 @@
 //! Push/fold at a final table without overcalls, solved by fictitious play.
 
-use crate::domain::board::{Board, Ranges, Showdown, Step, Weights};
+use crate::domain::board::{Board, Ranges, Schedule, Showdown, Weights};
 use crate::domain::cards::CLASSES;
 use crate::domain::square::{Matrix, Square};
 use crate::domain::table::{Outcomes, Table};
@@ -124,28 +124,29 @@ pub trait Equilibrium {
 
 impl Equilibrium for Spot {
     fn solve(&self) -> Vec<Decision> {
-        let board = self.board();
-        let players = self.players();
-        let pairs = self.pairs();
+        let openers = self.openers();
+        let pairs = self.pairs(&openers);
+        let board = self.board(&pairs);
         let mut ranges = Ranges::new(
-            (0..players - 1)
-                .map(|opener| vec![if self.forced && opener == 0 { 1.0 } else { 0.5 }; CLASSES])
+            openers
+                .iter()
+                .map(|&opener| vec![if self.forced && opener == 0 { 1.0 } else { 0.5 }; CLASSES])
                 .collect(),
             vec![vec![0.5; CLASSES]; pairs.len()],
         );
+        let schedule = Schedule::new(AVERAGING, WARMUP, TOLERANCE);
         let mut values = board.evaluate(&ranges);
         for round in 0..ROUNDS {
-            let weight = f64::from(u32::try_from(round).unwrap_or(u32::MAX));
-            let step = Step::new(AVERAGING / (weight + AVERAGING + 1.0));
-            let (next, change) = ranges.toward(&values, &step, self.forced);
+            let (next, change) = ranges.toward(&values, &schedule.step(round), self.forced);
             ranges = next;
             values = board.evaluate(&ranges);
-            if round > WARMUP && change < TOLERANCE {
+            if schedule.settled(round, change) {
                 break;
             }
         }
-        let keys = (0..players - 1)
-            .map(|opener| vec![opener])
+        let keys = openers
+            .iter()
+            .map(|&opener| vec![opener])
             .chain(pairs.iter().map(|&(opener, caller)| vec![opener, caller]));
         keys.zip(ranges.decisions(values))
             .map(|(key, (play, (gain, fold)))| Decision::new(key, play, gain, fold))
@@ -154,22 +155,22 @@ impl Equilibrium for Spot {
 }
 
 impl Spot {
-    /// Returns the number of players.
-    fn players(&self) -> usize {
-        self.table.seats()
+    /// Returns every player who may open: all but the big blind.
+    fn openers(&self) -> Vec<usize> {
+        (0..self.table.seats() - 1).collect()
     }
 
     /// Returns every pair of an opener and a player behind him.
-    fn pairs(&self) -> Vec<(usize, usize)> {
-        let players = self.players();
-        (0..players - 1)
-            .flat_map(|opener| (opener + 1..players).map(move |caller| (opener, caller)))
+    fn pairs(&self, openers: &[usize]) -> Vec<(usize, usize)> {
+        let players = self.table.seats();
+        openers
+            .iter()
+            .flat_map(|&opener| (opener + 1..players).map(move |caller| (opener, caller)))
             .collect()
     }
 
     /// Returns the board of the spot: its tables and the values of every way the hand ends.
-    fn board(&self) -> Board {
-        let pairs = self.pairs();
+    fn board(&self, pairs: &[(usize, usize)]) -> Board {
         let showdowns = pairs
             .iter()
             .map(|&(opener, caller)| {
@@ -194,10 +195,10 @@ impl Spot {
         Board::new(
             weights,
             self.deck.combos.clone(),
-            (0..self.players())
+            (0..self.table.seats())
                 .map(|taker| self.table.steal(taker))
                 .collect(),
-            (pairs, showdowns),
+            (pairs.to_vec(), showdowns),
         )
     }
 }
@@ -268,6 +269,19 @@ mod tests {
         let opener = decisions.iter().find(|decision| decision.key() == [0]);
         let always = |play: &f64| (play - 1.0).abs() < 1e-12;
         assert!(opener.is_some_and(|decision| decision.play().iter().all(always)));
+    }
+
+    #[test]
+    fn decisions_are_the_shoves_then_the_calls() {
+        let decisions = spot(
+            &[12000.0, 8000.0, 7000.0],
+            &[150.0, 750.0, 1350.0],
+            0.0,
+            false,
+        )
+        .solve();
+        let keys: Vec<&[usize]> = decisions.iter().map(Choice::key).collect();
+        assert_eq!(keys, [&[0][..], &[1], &[0, 1], &[0, 2], &[1, 2]]);
     }
 
     #[test]

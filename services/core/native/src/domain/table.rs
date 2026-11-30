@@ -218,7 +218,7 @@ impl Layers {
         let winners = self
             .list
             .iter()
-            .find(|(level, _)| (level - risk).abs() < f64::EPSILON)
+            .find(|(level, _)| level.total_cmp(&risk).is_eq())
             .map(|(_, winners)| winners.clone())
             .unwrap_or_default();
         let share = 1.0 / f64::from(u32::try_from(winners.len()).unwrap_or(1));
@@ -385,6 +385,23 @@ mod tests {
                     3.154_462_211_310_004_7,
                     2.537_637_224_018_266_7,
                     4.161_809_478_591_638
+                ]
+            ),
+            "{values:?}"
+        );
+    }
+
+    #[test]
+    fn tied_winners_share_the_bounty_of_the_player_they_bust() {
+        let values = four().allin(&[vec![0, 1], vec![3]]);
+        assert!(
+            close(
+                &values,
+                &[
+                    4.204_002_045_775_363,
+                    4.641_154_945_295_778,
+                    2.989_843_008_928_859_5,
+                    0.0
                 ]
             ),
             "{values:?}"

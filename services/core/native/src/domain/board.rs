@@ -99,6 +99,39 @@ impl Step {
     }
 }
 
+/// Steps of fictitious play round after round, and when the ranges settle.
+pub struct Schedule {
+    /// Weight of the later rounds: round t enters the average with about t to this power less one.
+    averaging: f64,
+    /// Rounds played before the ranges may count as settled.
+    warmup: usize,
+    /// Largest move of a range that counts as settled.
+    tolerance: f64,
+}
+
+impl Schedule {
+    /// Creates a schedule.
+    #[must_use]
+    pub const fn new(averaging: f64, warmup: usize, tolerance: f64) -> Self {
+        Self {
+            averaging,
+            warmup,
+            tolerance,
+        }
+    }
+
+    /// Returns the step of a round: later rounds move the ranges less.
+    pub(crate) fn step(&self, round: usize) -> Step {
+        let weight = f64::from(u32::try_from(round).unwrap_or(u32::MAX));
+        Step::new(self.averaging / (weight + self.averaging + 1.0))
+    }
+
+    /// Tells whether the ranges settled: past the warm-up and moving less than the tolerance.
+    pub(crate) fn settled(&self, round: usize, change: f64) -> bool {
+        round > self.warmup && change < self.tolerance
+    }
+}
+
 /// Values of every decision: the value of playing each class, and of folding.
 pub struct Values {
     /// Values of the shoves.
@@ -397,5 +430,57 @@ impl<'vector> Dot<'vector> {
             .zip(other)
             .map(|(one, two)| one * two)
             .sum()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Ranges, Schedule, Shoves, Step, Values};
+
+    #[test]
+    fn step_moves_toward_the_best_response_by_its_size() {
+        let (range, change) = Step::new(0.25).moved(&[0.5, 0.5], &(vec![2.0, 0.0], 1.0));
+        assert_eq!((range, change), (vec![0.625, 0.375], 0.125));
+    }
+
+    #[test]
+    fn play_worth_no_more_than_a_fold_moves_toward_folding() {
+        let (range, change) = Step::new(1.0).moved(&[0.5], &(vec![1.0], 1.0));
+        assert_eq!((range, change), (vec![0.0], 0.5));
+    }
+
+    #[test]
+    fn later_rounds_take_smaller_steps() {
+        let moved = |round| {
+            Schedule::new(4.0, 50, 1e-4)
+                .step(round)
+                .moved(&[0.0], &(vec![1.0], 0.0))
+                .0
+        };
+        assert_eq!((moved(0), moved(1)), (vec![0.8], vec![4.0 / 6.0]));
+    }
+
+    #[test]
+    fn ranges_settle_after_the_warmup_below_the_tolerance() {
+        let schedule = Schedule::new(4.0, 50, 1e-4);
+        let found = [(51, 0.0), (50, 0.0), (51, 1e-4), (60, 1e-5)]
+            .map(|(round, change)| schedule.settled(round, change));
+        assert_eq!(found, [true, false, false, true]);
+    }
+
+    #[test]
+    fn every_class_shoves_at_least_a_little() {
+        assert_eq!(Shoves::new(&[0.0, 1.0]).weights(), [1e-12, 1.0 + 1e-12]);
+    }
+
+    #[test]
+    fn forced_first_player_keeps_playing_while_the_others_move() {
+        let ranges = Ranges::new(vec![vec![1.0], vec![0.5]], Vec::new());
+        let values = Values {
+            pushes: vec![(vec![0.0], 1.0), (vec![2.0], 1.0)],
+            calls: Vec::new(),
+        };
+        let (moved, _) = ranges.toward(&values, &Step::new(1.0), true);
+        assert_eq!(moved.pushes, [vec![1.0], vec![1.0]]);
     }
 }
