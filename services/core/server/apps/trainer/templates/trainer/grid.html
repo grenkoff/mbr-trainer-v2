@@ -7,9 +7,13 @@
             class="{{ colour }} border border-line p-1 font-bold outline-2 outline-accent"
             title="{{ note }}"
             aria-current="true"
-          >{{ label }}</td>
+          >
+            {{ label }}
+          </td>
         {% else %}
-          <td class="{{ colour }} border border-line p-1" title="{{ note }}">{{ label }}</td>
+          <td class="{{ colour }} border border-line p-1" title="{{ note }}">
+            {{ label }}
+          </td>
         {% endif %}
       {% endfor %}
     </tr>
