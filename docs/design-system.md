@@ -47,7 +47,7 @@ they carry no brand.
 |-------|------|
 | `classic` | white and slate, blue accent, serif headings, small radii |
 | `warm` | cream and brown, terracotta accent, rounded type, pill buttons, soft shadows |
-| `bold` | near black, lime accent, monospace headings, square corners, no shadows |
+| `bold` | the dark palette of the old trainer: near black, amber accent, system fonts, small radii, no shadows; the theme of the site |
 
 The site starts with the theme of `DJANGO_THEME`; a value outside the
 list stops the start. Signed-in staff see a dropdown of the themes in the
