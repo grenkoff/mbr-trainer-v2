@@ -66,6 +66,10 @@ class Scored:
     cards: tuple[str, ...]
     choice: Choice
 
+    def judged(self) -> bool:
+        """Tells whether the answer is to play or to fold, with the cards known."""
+        return False
+
     def best(self) -> str:
         """Returns what the solver does with Hero's hand."""
         return PLAY if self.gain() > self.choice.fold else FOLD
