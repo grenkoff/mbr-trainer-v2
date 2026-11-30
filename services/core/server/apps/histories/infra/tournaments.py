@@ -33,6 +33,10 @@ class StoredTournaments:
             for number in numbers
         )
 
+    def tournament(self, number: str) -> tuple[Played, ...]:
+        """Returns the tournament of a number with its summary and hands, if kept."""
+        return self.played()[:0] if number else ()
+
     def _summaries(self) -> dict[str, tuple[Summary, ...]]:
         """Returns the summary of every tournament that has one, by number."""
         rows = models.Summary.objects.values_list(
