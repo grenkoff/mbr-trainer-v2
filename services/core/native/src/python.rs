@@ -3,12 +3,13 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
+use crate::domain::card::{Card, Numbered};
 use crate::domain::cards::{Classes, Grid};
 use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
 use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
 use crate::domain::seating::Blinds;
-use crate::domain::showdown::Outcome;
+use crate::domain::showdown::{Outcome, Runouts, Showdown as Deal};
 use crate::domain::table::{Bounties, Prized, Table};
 use crate::domain::tables::{Embedded, Showdowns};
 
@@ -159,8 +160,26 @@ impl Showdown {
     }
 
     /// Returns every outcome: how many players beat each one, with its probability.
-    fn __call__(&self) -> Vec<Outcome> {
-        vec![(Vec::new(), 0.0); self.holes.len() + self.board.len()]
+    fn __call__(&self, py: Python<'_>) -> PyResult<Vec<Outcome>> {
+        let number = |text: &str| {
+            Card::new(text)
+                .number()
+                .ok_or_else(|| PyValueError::new_err(format!("{text} is not a card")))
+        };
+        let holes = self
+            .holes
+            .iter()
+            .map(|(first, second)| Ok([number(first)?, number(second)?]))
+            .collect::<PyResult<Vec<[u8; 2]>>>()?;
+        let board = self
+            .board
+            .iter()
+            .map(|card| number(card))
+            .collect::<PyResult<Vec<u8>>>()?;
+        let deal = Deal::new(holes, board);
+        py.detach(|| deal.outcomes()).ok_or_else(|| {
+            PyValueError::new_err("a card is dealt twice or the board has more than five")
+        })
     }
 }
 
