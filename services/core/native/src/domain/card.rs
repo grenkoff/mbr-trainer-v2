@@ -1,5 +1,10 @@
 //! Cards of the deck read from their text, such as `Ah`.
 
+/// Ranks from the deuce up.
+const RANKS: &str = "23456789TJQKA";
+/// Suits in the order of the deck.
+const SUITS: &str = "cdhs";
+
 /// Card written as its rank and suit, such as `Ah`.
 pub struct Card {
     /// Text of the card.
@@ -22,7 +27,13 @@ pub trait Numbered {
 
 impl Numbered for Card {
     fn number(&self) -> Option<u8> {
-        self.text.chars().next().map(|_| 1)
+        let letters: Vec<char> = self.text.chars().collect();
+        let [rank, suit] = letters.as_slice() else {
+            return None;
+        };
+        let rank = RANKS.find(*rank)?;
+        let suit = SUITS.find(*suit)?;
+        u8::try_from(rank * SUITS.len() + suit).ok()
     }
 }
 
