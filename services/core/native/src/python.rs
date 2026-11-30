@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 use crate::domain::cards::{Classes, Grid};
 use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
 use crate::domain::icm::Prizes;
-use crate::domain::table::{Bounties, Table};
+use crate::domain::table::{Bounties, Prized, Table};
 use crate::domain::tables::{Embedded, Showdowns};
 
 /// Decision as Python sees it: key, play and gain of every class, value of folding.
@@ -47,8 +47,10 @@ impl FinalTable {
         let table = Table::new(
             self.stacks.clone(),
             self.posted.clone(),
-            Prizes::new(self.payouts.clone()),
-            Bounties::new(self.bounty.0, self.bounty.1),
+            Box::new(Prized::new(
+                Prizes::new(self.payouts.clone()),
+                Bounties::new(self.bounty.0, self.bounty.1),
+            )),
         );
         let deck = Deck::new(
             Grid.pairs(),
