@@ -11,6 +11,7 @@ pub mod hand;
 pub mod hrc;
 pub mod icm;
 pub mod seating;
+pub mod showdown;
 pub mod square;
 pub mod table;
 pub mod tables;
