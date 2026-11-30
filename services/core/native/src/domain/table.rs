@@ -18,7 +18,7 @@ impl Bounties {
     }
 }
 
-/// How a hand ended: the chips left, the bounties won and who busted.
+/// How a hand ended: the chips left, the bounties won, who busted and whether a pot was split.
 pub struct Ending<'hand> {
     /// Chips of every player after the hand.
     after: &'hand [f64],
@@ -26,6 +26,8 @@ pub struct Ending<'hand> {
     knockouts: &'hand [(usize, f64)],
     /// Players busted together, the best place first.
     busted: &'hand [usize],
+    /// Whether tied hands split a pot.
+    split: bool,
 }
 
 impl<'hand> Ending<'hand> {
@@ -35,12 +37,34 @@ impl<'hand> Ending<'hand> {
         after: &'hand [f64],
         knockouts: &'hand [(usize, f64)],
         busted: &'hand [usize],
+        split: bool,
     ) -> Self {
         Self {
             after,
             knockouts,
             busted,
+            split,
         }
+    }
+
+    /// Returns the chips of every player after the hand.
+    pub(crate) const fn after(&self) -> &[f64] {
+        self.after
+    }
+
+    /// Returns the winners of the bounties with their shares.
+    pub(crate) const fn knockouts(&self) -> &[(usize, f64)] {
+        self.knockouts
+    }
+
+    /// Returns the players busted together, the best place first.
+    pub(crate) const fn busted(&self) -> &[usize] {
+        self.busted
+    }
+
+    /// Tells whether tied hands split a pot.
+    pub(crate) const fn split(&self) -> bool {
+        self.split
     }
 }
 
@@ -125,7 +149,7 @@ impl Outcomes for Table {
     fn steal(&self, taker: usize) -> Vec<f64> {
         let mut after = self.behind();
         after[taker] += self.posted.iter().sum::<f64>();
-        self.worth.worth(&Ending::new(&after, &[], &[]))
+        self.worth.worth(&Ending::new(&after, &[], &[], false))
     }
 
     fn allin(&self, ranking: &[Vec<usize>]) -> Vec<f64> {
@@ -177,9 +201,10 @@ impl<'table> Allin<'table> {
             .flat_map(|&(_, risk)| layers.knockout(risk))
             .collect();
         busted.sort_by(|one, other| self.table.stacks[*other].total_cmp(&self.table.stacks[*one]));
+        let split = self.ranking.iter().any(|group| group.len() > 1);
         self.table
             .worth
-            .worth(&Ending::new(&after, &knockouts, &busted))
+            .worth(&Ending::new(&after, &knockouts, &busted, split))
     }
 
     /// Returns every player all-in with the chips he risks, at most the second largest stack.
