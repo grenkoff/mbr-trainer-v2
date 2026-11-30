@@ -4,6 +4,7 @@ from collections import defaultdict
 from typing import final
 
 import attrs
+from django.db.models import QuerySet
 
 from server.apps.histories import models
 from server.apps.histories.logic.hand_text import HandText
@@ -18,28 +19,32 @@ class StoredTournaments:
 
     def played(self) -> tuple[Played, ...]:
         """Returns every tournament with its summary and hands in the order played."""
-        summaries = self._summaries()
-        hands = self._hands()
-        numbers = models.Tournament.objects.order_by('number').values_list(
-            'number',
-            flat=True,
-        )
+        return self._kept(models.Tournament.objects.all())
+
+    def tournament(self, number: str) -> tuple[Played, ...]:
+        """Returns the tournament of a number with its summary and hands, if kept."""
+        return self._kept(models.Tournament.objects.filter(number=number))
+
+    def _kept(self, chosen: QuerySet[models.Tournament]) -> tuple[Played, ...]:
+        """Returns the tournaments chosen with their summaries and hands."""
+        numbers = chosen.order_by('number')
+        summaries = self._summaries(chosen)
+        hands = self._hands(chosen)
         return tuple(
             Played(
                 tournament=number,
                 summary=summaries.get(number, ()),
                 hands=tuple(hands[number]),
             )
-            for number in numbers
+            for number in numbers.values_list('number', flat=True)
         )
 
-    def tournament(self, number: str) -> tuple[Played, ...]:
-        """Returns the tournament of a number with its summary and hands, if kept."""
-        return self.played()[:0] if number else ()
-
-    def _summaries(self) -> dict[str, tuple[Summary, ...]]:
-        """Returns the summary of every tournament that has one, by number."""
-        rows = models.Summary.objects.values_list(
+    def _summaries(
+        self,
+        chosen: QuerySet[models.Tournament],
+    ) -> dict[str, tuple[Summary, ...]]:
+        """Returns the summary of every tournament chosen that has one, by number."""
+        rows = models.Summary.objects.filter(tournament__in=chosen).values_list(
             'tournament__number',
             'buyin',
             'prize_part',
@@ -50,11 +55,16 @@ class StoredTournaments:
         )
         return {row[0]: (Summary(*row),) for row in rows}
 
-    def _hands(self) -> defaultdict[str, list[Hand]]:
-        """Returns the hands of every tournament in the order played, by number."""
-        texts = models.Hand.objects.order_by('played_at', 'number').values_list(
-            'tournament__number',
-            'raw',
+    def _hands(
+        self,
+        chosen: QuerySet[models.Tournament],
+    ) -> defaultdict[str, list[Hand]]:
+        """Returns the hands of every tournament chosen in the order played."""
+        texts = (
+            models.Hand.objects
+            .filter(tournament__in=chosen)
+            .order_by('played_at', 'number')
+            .values_list('tournament__number', 'raw')
         )
         hands: defaultdict[str, list[Hand]] = defaultdict(list)
         for number, raw in texts:
