@@ -41,6 +41,8 @@ class Answer(models.Model):
     rating = models.FloatField()
 
     class Meta:
+        """Index of the answers of every table size in time order."""
+
         indexes = (
             models.Index(
                 fields=('players', 'answered_at'),
