@@ -41,7 +41,6 @@ class SolveJob(models.Model):
     variant = models.CharField(max_length=_VARIANT_LENGTH)
     status = models.CharField(max_length=_STATUS_LENGTH, default='queued')
     error = models.TextField(default='', blank=True)
-    queued_at = models.DateTimeField(default=timezone.now)
     started_at = models.DateTimeField(default=timezone.now)
     seconds = models.FloatField(default=0)
 
@@ -73,7 +72,6 @@ class Solution(models.Model):
     folds = models.JSONField()
     plays = models.BinaryField()
     gains = models.BinaryField()
-    solved_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         """A set-up is solved once per variant."""

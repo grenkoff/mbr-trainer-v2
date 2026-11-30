@@ -1,7 +1,6 @@
 import uuid
 
 from django.db import migrations, models
-from django.utils import timezone
 
 
 class Migration(migrations.Migration):
@@ -28,7 +27,6 @@ class Migration(migrations.Migration):
                 ('folds', models.JSONField()),
                 ('plays', models.BinaryField()),
                 ('gains', models.BinaryField()),
-                ('solved_at', models.DateTimeField(default=timezone.now)),
                 (
                     'setup',
                     models.ForeignKey(

@@ -16,7 +16,7 @@
   </section>
   <section class="ds-card">
     <h2 class="ds-subheading mb-4">Очередь HRC</h2>
-    {% if library.rows %}
+    {% if rows %}
       <table class="w-full text-left">
         <thead>
           <tr>
@@ -29,16 +29,16 @@
           </tr>
         </thead>
         <tbody>
-          {% for row in library.rows %}
+          {% for players, queued, running, done, failed, minutes in rows %}
             <tr>
-              <td>{{ row.table.players }}</td>
-              <td>{{ row.table.queued }}</td>
-              <td>{{ row.table.running }}</td>
-              <td>{{ row.table.done }}</td>
-              <td>{{ row.table.failed }}</td>
+              <td>{{ players }}</td>
+              <td>{{ queued }}</td>
+              <td>{{ running }}</td>
+              <td>{{ done }}</td>
+              <td>{{ failed }}</td>
               <td>
-                {% if row.minutes %}
-                  ≈ {{ row.minutes.0 }} мин
+                {% if minutes %}
+                  ≈ {{ minutes.0 }} мин
                 {% else %}
                   —
                 {% endif %}

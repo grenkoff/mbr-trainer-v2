@@ -19,4 +19,15 @@ class LibraryPage(HasContainer, View):
     def get(self, request: HttpRequest) -> HttpResponse:
         """Renders the queue by table size and the CPU temperature."""
         library = self.resolve(ShowLibrary)()
-        return render(request, _TEMPLATE, {'library': library})
+        rows = [
+            (
+                row.table.players,
+                row.table.queued,
+                row.table.running,
+                row.table.done,
+                row.table.failed,
+                row.minutes,
+            )
+            for row in library.rows
+        ]
+        return render(request, _TEMPLATE, {'library': library, 'rows': rows})
