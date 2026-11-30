@@ -14,6 +14,13 @@ class Thermometer(Protocol):
         """Returns the temperature in degrees Celsius, or nothing without a sensor."""
 
 
+class Backlog(Protocol):
+    """Set-ups that wait in the queue."""
+
+    def empty(self) -> bool:
+        """Tells whether nothing waits to be solved."""
+
+
 @final
 @attrs.define(slots=True, frozen=True)
 class Cooling:
@@ -34,3 +41,16 @@ class Cooling:
             idle = paused or not self._work.deliver()
             if idle and stop.wait(self._interval):
                 return
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Emptied:
+    """Decorator: a stop that also comes once nothing waits in the queue."""
+
+    _backlog: Backlog
+    _stop: Stop
+
+    def wait(self, timeout: float) -> bool:
+        """Comes at once when nothing waits, else waits for the other stop."""
+        return self._stop.wait(timeout)
