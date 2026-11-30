@@ -65,6 +65,7 @@ def _tournament(played: Played) -> Tournament:
     final = any(hand.final_stage for hand in played.hands)
     seen = [one for hand in played.hands for one in _seen(hand)]
     return Tournament(
+        number=played.tournament,
         started=started,
         buyin=tuple(summary.buyin for summary in played.summary),
         finish=tuple(

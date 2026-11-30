@@ -26,7 +26,17 @@ class StoredSwings:
 
     def kept(self) -> dict[str, Swings]:
         """Returns the swings kept of every tournament, by its number."""
-        return {}
+        return {
+            swing.tournament: Swings(
+                rush=swing.rush,
+                rush_ev=swing.rush_ev,
+                final=swing.final,
+                final_ev=swing.final_ev,
+                final_mine=swing.final_mine,
+                final_others=swing.final_others,
+            )
+            for swing in models.Swing.objects.all()
+        }
 
     def keep(self, tournament: str, swings: Swings) -> None:
         """Keeps the swings of a tournament, no longer waiting."""
@@ -46,7 +56,11 @@ class SwungTournaments:
 
     def played(self) -> tuple[Tournament, ...]:
         """Returns every tournament played with its swings, if kept."""
-        return self._tournaments.played()
+        kept = self._swung.kept()
+        return tuple(
+            attrs.evolve(one, swings=kept.get(one.number, one.swings))
+            for one in self._tournaments.played()
+        )
 
 
 @final
