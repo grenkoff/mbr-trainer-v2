@@ -1,17 +1,18 @@
 """Tests of the page that deals push/fold spots and judges the answers."""
 
+from collections.abc import Mapping
 from http import HTTPStatus
+from types import MappingProxyType
 from typing import Final
 from urllib.parse import urlencode
 from uuid import uuid7
 
 import pytest
-from django.http import HttpResponse
 from django.test import Client
 from django.urls import reverse
 
 _PAGE: Final = reverse('trainer:trainer')
-_QUERY: Final = {
+_QUERY: Final = MappingProxyType({
     'players': '2',
     'position': 'SB',
     'kind': 'open',
@@ -19,18 +20,28 @@ _QUERY: Final = {
     'high': '10',
     'difficulty': 'natural',
     'model': 'icm',
-}
+})
 
 
-def _text(response: HttpResponse) -> str:
-    """Returns the page with its whitespace collapsed."""
+def _page(client: Client, query: Mapping[str, str] = _QUERY) -> str:
+    """Returns the page dealt for the query, its whitespace collapsed."""
+    response = client.get(_PAGE, query)
+    assert response.status_code == HTTPStatus.OK
+    return ' '.join(response.content.decode().split())
+
+
+def _answered(client: Client, choice: str) -> str:
+    """Deals a spot, answers it and returns the page, its whitespace collapsed."""
+    deal = client.get(_PAGE, _QUERY).context['deal']
+    path = f'{_PAGE}?{urlencode(_QUERY)}'
+    response = client.post(path, {'deal': deal, 'choice': choice})
     assert response.status_code == HTTPStatus.OK
     return ' '.join(response.content.decode().split())
 
 
 @pytest.mark.django_db
 def test_page_shows_the_table_and_the_buttons(client: Client) -> None:
-    page = _text(client.get(_PAGE, _QUERY))
+    page = _page(client)
 
     assert 'SB (вы)' in page
     assert 'Все сбросили до вас. Пуш или фолд?' in page
@@ -40,11 +51,8 @@ def test_page_shows_the_table_and_the_buttons(client: Client) -> None:
 
 @pytest.mark.django_db
 def test_answer_shows_the_verdict_with_the_evs(client: Client) -> None:
-    deal = client.get(_PAGE, _QUERY).context['deal']
+    page = _answered(client, 'fold')
 
-    answered = client.post(f'{_PAGE}?{urlencode(_QUERY)}', {'deal': deal, 'choice': 'fold'})
-
-    page = _text(answered)
     assert any(title in page for title in ('Верно', 'Почти без разницы', 'Ошибка'))
     assert 'EV: фолд' in page
     assert 'Следующая раздача' in page
@@ -52,7 +60,7 @@ def test_answer_shows_the_verdict_with_the_evs(client: Client) -> None:
 
 @pytest.mark.django_db
 def test_settings_no_seat_can_face_are_explained(client: Client) -> None:
-    page = _text(client.get(_PAGE, {**_QUERY, 'position': 'BB'}))
+    page = _page(client, {**_QUERY, 'position': 'BB'})
 
     assert 'Ни одно место за столом не встречает такое решение.' in page
 
@@ -66,4 +74,6 @@ def test_unknown_deal_is_not_found(client: Client) -> None:
 
 @pytest.mark.django_db
 def test_home_page_is_the_trainer(client: Client) -> None:
-    assert 'Тренажёр пуш/фолд' in _text(client.get('/'))
+    response = client.get('/')
+
+    assert 'Тренажёр пуш/фолд' in response.content.decode()

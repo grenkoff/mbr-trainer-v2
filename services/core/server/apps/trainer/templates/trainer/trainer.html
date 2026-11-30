@@ -1,0 +1,80 @@
+{% extends "site/layout.html" %}
+{% block title %}Тренажёр{% endblock title %}
+{% block content %}
+  <h1 class="ds-heading mb-6">Тренажёр пуш/фолд</h1>
+  <section class="ds-card mb-8">
+    <form method="get" action="{% url 'trainer:trainer' %}" class="flex flex-wrap items-end gap-4">
+      {% for field in form %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      <div>
+        <button type="submit" class="ds-button">Раздать</button>
+      </div>
+    </form>
+    {% if form.errors %}
+      <p class="ds-alert mt-4">Проверьте настройки: значения вне допустимых.</p>
+    {% endif %}
+  </section>
+  {% if problem %}
+    <p class="ds-alert">{{ problem }}</p>
+  {% endif %}
+  {% if seats %}
+    <section class="ds-card mb-8">
+      <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
+      <table class="mb-4 w-full text-left">
+        <thead>
+          <tr>
+            <th>Позиция</th>
+            <th>Стек, bb</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for position, stack, hero, action in seats %}
+            <tr>
+              <td>
+                {% if hero %}
+                  <strong>{{ position }} (вы)</strong>
+                {% else %}
+                  {{ position }}
+                {% endif %}
+              </td>
+              <td>{{ stack|floatformat:1 }}</td>
+              <td>{{ action }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="mb-2">Ваши карты: <strong>{{ cards }}</strong></p>
+      <p class="mb-4">{{ question }}</p>
+      {% if deal %}
+        <form method="post" action="{{ request.get_full_path }}" class="flex gap-4">
+          {% csrf_token %}
+          <input type="hidden" name="deal" value="{{ deal }}">
+          <button type="submit" name="choice" value="play" class="ds-button">{{ play }}</button>
+          <button type="submit" name="choice" value="fold" class="ds-button-quiet">Фолд</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if verdict %}
+    <section class="ds-card">
+      <h2 class="ds-subheading mb-2">{{ verdict.title }}</h2>
+      <p class="ds-muted mb-4">{{ verdict.detail }}</p>
+      <dl class="mb-4 grid grid-cols-2 gap-2">
+        <dt>EV: {{ play|lower }}</dt>
+        <dd>{{ verdict.play }} BI</dd>
+        <dt>EV: фолд</dt>
+        <dd>{{ verdict.fold }} BI</dd>
+        <dt>Разница</dt>
+        <dd>{{ verdict.gap }} BI</dd>
+        <dt>Солвер играет</dt>
+        <dd>{{ verdict.share }}</dd>
+      </dl>
+      <a href="?{{ request.GET.urlencode }}" class="ds-button">Следующая раздача</a>
+    </section>
+  {% endif %}
+{% endblock content %}
