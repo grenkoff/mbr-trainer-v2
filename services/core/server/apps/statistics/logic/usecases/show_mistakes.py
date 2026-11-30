@@ -5,7 +5,7 @@ from typing import final
 import attrs
 
 from server.apps.statistics.logic.decisions import Scored
-from server.apps.statistics.logic.mistakes import Decisions, Query, Sheet
+from server.apps.statistics.logic.mistakes import Decisions, Listing, Query, Sheet
 
 
 @final
@@ -17,7 +17,8 @@ class ShowMistakes:
 
     def __call__(self, query: Query) -> Sheet:
         """Returns the page of the query of the decisions it keeps, in its order."""
-        return Sheet((), 1, 1, 0)
+        kept = [one for one in self._decisions.scored() if query.keeps(one)]
+        return Listing(query.ordered(kept)).sheet(query.page)
 
 
 @final
@@ -29,4 +30,4 @@ class ShowMistake:
 
     def __call__(self, hand: str) -> tuple[Scored, ...]:
         """Returns the decision of the hand, or nothing when it has none."""
-        return ()
+        return tuple(one for one in self._decisions.scored() if one.hand == hand)
