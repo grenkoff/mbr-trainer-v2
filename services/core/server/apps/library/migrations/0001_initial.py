@@ -54,6 +54,7 @@ class Migration(migrations.Migration):
                 (
                     'setup',
                     models.ForeignKey(
+                        db_index=False,
                         on_delete=models.CASCADE,
                         to='library.setup',
                     ),

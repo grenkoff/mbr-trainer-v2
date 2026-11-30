@@ -37,7 +37,7 @@ class SolveJob(models.Model):
     """Set-up waiting for its solution in a variant of a model, or solved."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
-    setup = models.ForeignKey(Setup, on_delete=models.CASCADE)
+    setup = models.ForeignKey(Setup, on_delete=models.CASCADE, db_index=False)
     variant = models.CharField(max_length=_VARIANT_LENGTH)
     status = models.CharField(max_length=_STATUS_LENGTH, default='queued')
     error = models.TextField(default='', blank=True)
@@ -66,7 +66,7 @@ class Solution(models.Model):
     """Solution of a set-up in a variant: the ranges and values of every decision."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
-    setup = models.ForeignKey(Setup, on_delete=models.CASCADE)
+    setup = models.ForeignKey(Setup, on_delete=models.CASCADE, db_index=False)
     variant = models.CharField(max_length=_VARIANT_LENGTH)
     seats = models.JSONField()
     keys = models.JSONField()
