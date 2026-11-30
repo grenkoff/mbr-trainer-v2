@@ -2,10 +2,12 @@
 
 from typing import Final
 
-from server.apps.library.logic.cooling import Cooling, Emptied
+from server.apps.library.logic.cooling import Cooling, Emptied, Worker
 from tests.test_apps.test_library.loop import (
+    REQUEUE,
     SOLVE,
     WAIT,
+    Left,
     Log,
     Readings,
     StopAfter,
@@ -25,14 +27,14 @@ def test_hot_cpu_pauses_until_it_is_cool_again() -> None:
     assert log.steps == [WAIT, WAIT, SOLVE, WAIT]
 
 
-def test_without_a_sensor_the_queue_never_pauses() -> None:
+def test_stop_comes_between_two_set_ups() -> None:
     log = Log()
     readings = Readings([99], sensor=False)
     cooling = Cooling(Work(log, 2), readings, _LIMITS, 1)
 
     cooling.run(StopAfter(log, 1))
 
-    assert log.steps == [SOLVE, SOLVE, WAIT]
+    assert log.steps == [SOLVE, WAIT]
 
 
 def test_empty_queue_ends_the_run_after_a_pause() -> None:
@@ -42,4 +44,13 @@ def test_empty_queue_ends_the_run_after_a_pause() -> None:
 
     cooling.run(Emptied(work, StopAfter(log, 9)))
 
-    assert log.steps == [WAIT, SOLVE, SOLVE]
+    assert log.steps == [WAIT, SOLVE, WAIT, SOLVE]
+
+
+def test_worker_requeues_what_was_left_first() -> None:
+    log = Log()
+    cooling = Cooling(Work(log, 1), Readings([]), _LIMITS, 1)
+
+    Worker(cooling, Left(log)).run(StopAfter(log, 1))
+
+    assert log.steps == [REQUEUE, SOLVE, WAIT]

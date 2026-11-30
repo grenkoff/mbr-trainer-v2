@@ -14,6 +14,13 @@ class Thermometer(Protocol):
         """Returns the temperature in degrees Celsius, or nothing without a sensor."""
 
 
+class Abandoned(Protocol):
+    """Set-ups a stopped worker left half solved."""
+
+    def requeue(self) -> None:
+        """Puts the set-ups left half solved back into the queue."""
+
+
 class Backlog(Protocol):
     """Set-ups that wait in the queue."""
 
@@ -67,3 +74,16 @@ class Drain:
     def run(self, stop: Stop) -> None:
         """Solves until the queue is empty or the stop comes while paused."""
         self._cooling.run(Emptied(self._backlog, stop))
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Worker:
+    """Solves the queue for good, first taking back what a stopped worker left."""
+
+    _cooling: Cooling
+    _abandoned: Abandoned
+
+    def run(self, stop: Stop) -> None:
+        """Requeues the set-ups left half solved, then solves until the stop."""
+        self._cooling.run(stop)
