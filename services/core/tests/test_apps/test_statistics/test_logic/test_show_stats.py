@@ -39,9 +39,17 @@ def test_every_tournament_counts_without_a_filter() -> None:
     assert stats.buyins == (Decimal(10), _TWENTY_FIVE)
 
 
-def test_filter_keeps_the_days_and_the_buyin_asked_for() -> None:
-    november = ShowStats(_Played())(Filter(first=dt.date(2026, 11, 1)))
+def test_filter_keeps_the_days_asked_for() -> None:
+    chosen = Filter(first=dt.date(2026, 11, 1))
+
+    november = ShowStats(_Played())(chosen)
+
+    assert november.totals.tournaments == 0
+    assert november.stages[0].total[moves.HANDS] == 2
+
+
+def test_filter_keeps_the_buyin_asked_for() -> None:
     dear = ShowStats(_Played())(Filter(buyin=(_TWENTY_FIVE,)))
 
-    assert (november.totals.tournaments, november.stages[0].total[moves.HANDS]) == (0, 2)
-    assert (dear.totals.tournaments, dear.stages[0].total[moves.HANDS]) == (1, 1)
+    assert dear.totals.tournaments == 1
+    assert dear.stages[0].total[moves.HANDS] == 1

@@ -14,7 +14,7 @@ from server.apps.statistics.logic.stages import Stage
 @final
 @attrs.define(slots=True, frozen=True)
 class Tournament:
-    """Tournament: when it started, its buy-in and finish if summed up, Hero's hands."""
+    """Tournament with its start, buy-in and finish if summed up, and Hero's hands."""
 
     started: dt.datetime
     buyin: tuple[Decimal, ...]
@@ -47,7 +47,7 @@ class Filter:
 @final
 @attrs.define(slots=True, frozen=True)
 class Stats:
-    """Results and preflop counts of the tournaments filtered, and every buy-in played."""
+    """Results and preflop counts of the tournaments filtered, and every buy-in."""
 
     totals: Totals
     stages: tuple[Stage, ...]

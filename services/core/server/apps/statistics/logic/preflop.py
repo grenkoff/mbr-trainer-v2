@@ -7,19 +7,6 @@ from typing import Final, final
 import attrs
 
 HERO: Final = 'Hero'
-KEYS: Final = (
-    'hands',
-    'vpip',
-    'pfr',
-    'rfi_opp',
-    'rfi',
-    'open_shove',
-    'limp',
-    'threebet_opp',
-    'threebet',
-    'vs_shove_opp',
-    'vs_shove_call',
-)
 _RAISES: Final = frozenset(('raise', 'bet'))
 _PUTS: Final = frozenset(('call', 'raise', 'bet'))
 _CALL: Final = 'call'

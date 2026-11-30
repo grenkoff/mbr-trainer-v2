@@ -2,23 +2,23 @@
 
 from typing import Final
 
-from server.apps.statistics.logic.preflop import KEYS, Move, Seen
+from server.apps.statistics.logic.preflop import Move, Seen
 
 FOLD: Final = 'fold'
 CHECK: Final = 'check'
 CALL: Final = 'call'
 RAISE: Final = 'raise'
-HANDS: Final = KEYS[0]
-VPIP: Final = KEYS[1]
-PFR: Final = KEYS[2]
-RFI_OPP: Final = KEYS[3]
-RFI: Final = KEYS[4]
-OPEN_SHOVE: Final = KEYS[5]
-LIMP: Final = KEYS[6]
-THREEBET_OPP: Final = KEYS[7]
-THREEBET: Final = KEYS[8]
-VS_SHOVE_OPP: Final = KEYS[9]
-VS_SHOVE_CALL: Final = KEYS[10]
+HANDS: Final = 'hands'
+VPIP: Final = 'vpip'
+PFR: Final = 'pfr'
+RFI_OPP: Final = 'rfi_opp'
+RFI: Final = 'rfi'
+OPEN_SHOVE: Final = 'open_shove'
+LIMP: Final = 'limp'
+THREEBET_OPP: Final = 'threebet_opp'
+THREEBET: Final = 'threebet'
+VS_SHOVE_OPP: Final = 'vs_shove_opp'
+VS_SHOVE_CALL: Final = 'vs_shove_call'
 
 
 def hero(verb: str, *, all_in: bool = False) -> Move:

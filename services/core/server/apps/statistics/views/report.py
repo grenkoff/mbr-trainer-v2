@@ -1,6 +1,7 @@
 """Statistics as the page shows them."""
 
 from collections import Counter
+from itertools import starmap
 from typing import Final, final
 
 import attrs
@@ -37,10 +38,10 @@ class Report:
                 (
                     stage.name,
                     [
-                        _line('Всего', stage.total),
-                        *(_line(name, counts) for name, counts in stage.positions),
+                        _line('Все', stage.total),
+                        *starmap(_line, stage.positions),
                     ],
-                    [_line(name, counts) for name, counts in stage.stacks],
+                    list(starmap(_line, stage.stacks)),
                 )
                 for stage in self._stats.stages
             ],
@@ -52,7 +53,7 @@ class Report:
         return [
             ('Турниров', str(totals.tournaments)),
             ('Финальных столов', str(totals.final_tables)),
-            ('В деньгах (1–3)', str(totals.paid)),
+            ('В деньгах, 1-3', str(totals.paid)),
             ('ROI', self._roi()),
             ('Баунти, BI', format(totals.bounties, '.2f')),
         ]
@@ -63,17 +64,19 @@ class Report:
         if not roi:
             return _NONE
         mean, error = roi
-        return f'{mean:+.1%} ± {error:.1%}'
+        shown = format(mean, '+.1%')
+        spread = format(error, '.1%')
+        return f'{shown} ± {spread}'
 
 
 def _line(name: str, counts: Counter[str]) -> Line:
     """Returns a row of a preflop table: its name, hands and every share."""
-    shares = (_share(counts[part], counts[whole]) for part, whole in _SHARES)
+    shares = (_share(counts, part, whole) for part, whole in _SHARES)
     return (name, str(counts['hands']), *shares)
 
 
-def _share(part: int, whole: int) -> str:
-    """Returns a share in percent, or a dash without a chance."""
-    if not whole:
+def _share(counts: Counter[str], part: str, whole: str) -> str:
+    """Returns the share of a count in percent, or a dash without a chance."""
+    if not counts[whole]:
         return _NONE
-    return format(part / whole, '.0%')
+    return format(counts[part] / counts[whole], '.0%')
