@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, final
 
 import attrs
 
+from server.apps.library.logic.queue import UnsolvableSetupError
+
 if TYPE_CHECKING:
     from server.apps.library.logic.queue import Engine, Queue
 
@@ -20,4 +22,12 @@ class SolveNext:
 
     def deliver(self) -> bool:
         """Solves the oldest set-up waiting; tells whether there was one."""
+        for claim in self._queue.claim():
+            try:
+                solved = self._engine.solve(claim)
+            except UnsolvableSetupError as error:
+                self._queue.fail(claim, str(error))
+            else:
+                self._queue.finish(claim, solved)
+            return True
         return False

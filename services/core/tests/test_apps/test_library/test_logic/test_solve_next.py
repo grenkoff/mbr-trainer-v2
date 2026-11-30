@@ -8,7 +8,9 @@ from server.apps.library.logic.queue import Claim, Solved, UnsolvableSetupError
 from server.apps.library.logic.usecases.solve_next import SolveNext
 
 _CLAIM: Final = Claim(job='job', stacks=(9000, 6000), blinds=(600, 1200, 150))
-_SOLVED: Final = Solved(seats=(0, 1), keys=((0,),), plays=((1.0,),), gains=((4.5,),), folds=(4.0,))
+_SOLVED: Final = Solved(
+    seats=(0, 1), keys=((0,),), plays=((1.0,),), gains=((4.5,),), folds=(4.0,)
+)
 
 
 @final
