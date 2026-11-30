@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import final
 
 type Decision = tuple[list[int], list[float], list[float], float]
+type Outcome = tuple[list[int], float]
 
 @final
 class FinalTable:
@@ -36,3 +37,17 @@ class HrcTable:
 
     def __call__(self) -> tuple[list[int], list[Decision]]:
         """Returns the preflop seats in the order of the solver, and the decisions."""
+
+@final
+class Showdown:
+    """Adapter: shown hands that Python runs out over the boards still to come."""
+
+    def __init__(
+        self,
+        holes: Sequence[tuple[str, str]],
+        board: Sequence[str],
+    ) -> None:
+        """Keeps two cards of every player and the board dealt so far."""
+
+    def __call__(self) -> list[Outcome]:
+        """Returns how many players beat each one, with the probability, per outcome."""
