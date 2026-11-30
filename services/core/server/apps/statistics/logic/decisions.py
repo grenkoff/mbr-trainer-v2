@@ -11,6 +11,7 @@ from server.apps.statistics.logic.preflop import Move
 
 PLAY: Final = 'play'
 FOLD: Final = 'fold'
+OTHER: Final = 'other'
 _COMBOS: Final = 1326
 _SIDE: Final = 13
 _CLASSES: Final = range(_SIDE * _SIDE)
@@ -68,7 +69,7 @@ class Scored:
 
     def judged(self) -> bool:
         """Tells whether the answer is to play or to fold, with the cards known."""
-        return False
+        return bool(self.cards) and self.answer in {PLAY, FOLD}
 
     def best(self) -> str:
         """Returns what the solver does with Hero's hand."""
