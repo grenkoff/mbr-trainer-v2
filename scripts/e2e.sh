@@ -43,16 +43,33 @@ if [[ "$report" != *"e2e.txt: раздач 1, сводок 0, сетапов 1"*
 fi
 echo "OK: the hand history went through the upload page into histories"
 
+delivered=""
 for _ in $(seq 1 20); do
   pending="$(docker compose exec -T core python manage.py shell --no-imports -c \
     'from server.common.outbox.models import Event; print(Event.objects.count())')"
   if [[ "$pending" == 0 ]]; then
-    echo "OK: the facts of the upload went through the outbox and core-relay"
+    delivered="yes"
+    break
+  fi
+  sleep 1
+done
+if [[ -z "$delivered" ]]; then
+  echo "FAIL: core-relay did not deliver the facts of the upload"
+  docker compose logs core-relay | tail -20
+  exit 1
+fi
+echo "OK: the facts of the upload went through the outbox and core-relay"
+
+for _ in $(seq 1 60); do
+  solved="$(docker compose exec -T core python manage.py shell --no-imports -c \
+    "from server.apps.library.models import Solution; print(Solution.objects.filter(setup__hand='$hand').count())")"
+  if [[ "$solved" == 1 ]]; then
+    echo "OK: core-solver solved the set-up of the upload"
     exit 0
   fi
   sleep 1
 done
 
-echo "FAIL: core-relay did not deliver the facts of the upload"
-docker compose logs core-relay | tail -20
+echo "FAIL: core-solver did not solve the set-up of the upload"
+docker compose logs core-solver | tail -20
 exit 1

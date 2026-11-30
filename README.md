@@ -97,7 +97,7 @@ and checked in CI for the day a module has to leave the monolith.
 | rust-mutants | mutation testing with cargo-mutants: no mutant may survive |
 | core | the full wemake-django-template pipeline: ruff, wemake-python-styleguide, import-linter, mypy, pytest with coverage of 80% overall and 100% in `logic/`, schemathesis + tracecov, Django deploy checks, migration linters, deptry, codespell, typos, yamllint; mutation testing with mutmut; plus [ty](https://github.com/astral-sh/ty) as a second, non-blocking type checker |
 | tooling | lint, types and tests of the agent hooks; `clones` (duplicated Python and Rust code) |
-| e2e | `docker compose up`, a hand history uploaded through the page and its facts delivered by `core-relay` |
+| e2e | `docker compose up`, a hand history uploaded through the page, its facts delivered by `core-relay` and its set-up solved by `core-solver` |
 
 ## Test-driven development
 
