@@ -8,8 +8,8 @@ import pytest
 from server.apps.histories.public.events import HistoriesImported
 from server.apps.histories.public.setups import Setup
 from server.apps.library.infra.setups import QueuedSetups
-from server.apps.library.models import SolveJob
 from server.apps.library.models import Setup as KeptSetup
+from server.apps.library.models import SolveJob
 from server.common.outbox.relay import Envelope
 
 
