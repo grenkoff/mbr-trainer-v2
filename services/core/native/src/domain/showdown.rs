@@ -74,7 +74,8 @@ impl Runouts for Showdown {
         let dealt: Vec<u8> = self.dealt().collect();
         let deck: Vec<u8> = (0..DECK).filter(|card| !dealt.contains(card)).collect();
         let mut tally: BTreeMap<Vec<usize>, u32> = BTreeMap::new();
-        Boards::new(&deck).visit(0, &mut self.board.clone(), &mut |board| {
+        let missing = BOARD.saturating_sub(self.board.len());
+        Boards::new(&deck, missing).visit(0, &mut self.board.clone(), &mut |board| {
             *tally.entry(self.beaten(board)).or_insert(0) += 1;
         });
         let total = f64::from(tally.values().sum::<u32>());
@@ -87,27 +88,30 @@ impl Runouts for Showdown {
     }
 }
 
-/// Boards still to come out of the cards left in the deck.
+/// Boards still to come: so many more cards out of the cards left in the deck.
 struct Boards<'deck> {
     /// Cards left in the deck.
     deck: &'deck [u8],
+    /// Number of cards still to add to a board.
+    missing: usize,
 }
 
 impl<'deck> Boards<'deck> {
     /// Creates the boards out of the cards left.
-    const fn new(deck: &'deck [u8]) -> Self {
-        Self { deck }
+    const fn new(deck: &'deck [u8], missing: usize) -> Self {
+        Self { deck, missing }
     }
 
-    /// Shows every full board that adds cards from a place of the deck on to a board.
+    /// Shows every board that adds the missing cards from a place of the deck on.
     fn visit(&self, from: usize, board: &mut Vec<u8>, seen: &mut dyn FnMut(&[u8])) {
-        if board.len() >= BOARD {
+        let Some(fewer) = self.missing.checked_sub(1) else {
             seen(board);
             return;
-        }
+        };
+        let next = Self::new(self.deck, fewer);
         for (place, &card) in self.deck.iter().enumerate().skip(from) {
             board.push(card);
-            self.visit(place + 1, board, seen);
+            next.visit(place + 1, board, seen);
             board.pop();
         }
     }
