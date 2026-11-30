@@ -1,0 +1,46 @@
+"""Tests of the models of the extension that solve the tables of the trainer."""
+
+from typing import Final
+
+import pytest
+
+from server.apps.trainer.infra.models import NextHand, PushFold
+from server.apps.trainer.logic.solving import Model
+from server.apps.trainer.logic.stacks import Table
+
+_PAYOUTS: Final = (4.0, 3.0, 2.0)
+_TABLE: Final = Table(9, 150, 300, 60, (4500, 6000, 7500))
+_MODELS: Final = (
+    NextHand(_PAYOUTS, (0.945, True)),
+    PushFold(_PAYOUTS, (0.945, True)),
+    PushFold(_PAYOUTS, (0.945, False)),
+    PushFold(_PAYOUTS, (0, False)),
+)
+
+
+@pytest.mark.parametrize('model', _MODELS)
+def test_models_solve_every_line(model: Model) -> None:
+    solved = model.solve(_TABLE)
+
+    assert solved.seats == (0, 1, 2)
+    keys = {decision.key for decision in solved.decisions}
+    assert keys == {(0,), (1,), (0, 1), (0, 2), (1, 2)}
+    assert all(len(decision.plays) == 169 for decision in solved.decisions)
+
+
+def test_models_value_the_chips_their_own_way() -> None:
+    folds = {
+        tuple(round(decision.fold, 6) for decision in model.solve(_TABLE).decisions)
+        for model in _MODELS
+    }
+
+    assert len(folds) == len(_MODELS)
+
+
+def test_heads_up_blinds_are_posted_by_both() -> None:
+    table = Table(9, 150, 300, 60, (9000, 9000))
+
+    solved = PushFold(_PAYOUTS, (0, False)).solve(table)
+
+    shove = next(item for item in solved.decisions if item.key == (0,))
+    assert shove.fold == pytest.approx(3 + 8790 / 18000)
