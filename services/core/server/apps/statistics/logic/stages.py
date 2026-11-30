@@ -12,7 +12,7 @@ from server.apps.statistics.logic.preflop import Seen
 
 type Row = tuple[str, Counter[str]]
 
-_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
+POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _BUCKETS: Final = (
     (0, 5),
     (5, 8),
@@ -57,8 +57,8 @@ class Preflop:
         return Stage(
             name=name,
             total=_summed(seen),
-            positions=_rows(seen, _POSITIONS, operator.attrgetter('position')),
-            stacks=_rows(seen, tuple(map(_bucket, _BUCKETS)), _depth),
+            positions=_rows(seen, POSITIONS, operator.attrgetter('position')),
+            stacks=_rows(seen, BUCKETS, lambda one: bucket(one.depth)),
         )
 
 
@@ -86,9 +86,8 @@ def _summed(seen: Sequence[Seen]) -> Counter[str]:
     return sum((one.counts() for one in seen), Counter())
 
 
-def _depth(seen: Seen) -> str:
-    """Returns the bucket of Hero's stack in a hand."""
-    depth = seen.depth
+def bucket(depth: float) -> str:
+    """Returns the label of the bucket of a stack in bb."""
     inside = ((low, high) for low, high in _BUCKETS if low <= depth < high)
     return _bucket(next(inside))
 
@@ -99,3 +98,6 @@ def _bucket(edges: tuple[float, float]) -> str:
     if high == math.inf:
         return f'{low}+bb'
     return f'{low}-{high}bb'
+
+
+BUCKETS: Final = tuple(map(_bucket, _BUCKETS))
