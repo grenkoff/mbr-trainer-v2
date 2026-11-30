@@ -25,7 +25,7 @@ class Claim:
 @final
 @attrs.define(slots=True, frozen=True)
 class Solved:
-    """Solution of a set-up: the preflop seats in the solver's order and the decisions."""
+    """Solution of a set-up: seats in the order of the solver and its decisions."""
 
     seats: tuple[int, ...]
     keys: tuple[tuple[int, ...], ...]
