@@ -9,6 +9,8 @@ import attrs
 from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
+from server.apps.statistics.logic.rivals import Rivals
+from server.apps.statistics.logic.showing import Showing
 from server.apps.statistics.logic.stages import Stage
 
 
@@ -54,4 +56,16 @@ class Stats:
 
     totals: Totals
     stages: tuple[Stage, ...]
+    buyins: tuple[Decimal, ...]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Opponents:
+    """Opponents filtered: their preflop, Hero's, their decisions and hands shown."""
+
+    theirs: tuple[Stage, ...]
+    mine: tuple[Stage, ...]
+    rivals: Rivals
+    showing: Showing
     buyins: tuple[Decimal, ...]
