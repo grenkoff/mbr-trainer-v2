@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import final
 
 import attrs
+from solver import Showdown
 
 from server.apps.statistics.logic.allin import Ranked
 
@@ -19,4 +20,5 @@ class SolverRunouts:
         board: Sequence[str],
     ) -> Ranked:
         """Returns how many players beat each one, with its probability, per outcome."""
-        return (((len(holes),), len(board)),)
+        pairs = [(first, second) for first, second in holes]
+        return Showdown(pairs, list(board))()
