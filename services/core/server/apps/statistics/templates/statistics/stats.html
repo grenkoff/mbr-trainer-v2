@@ -1,0 +1,58 @@
+{% extends "site/layout.html" %}
+{% block title %}Статистика{% endblock title %}
+{% block content %}
+  <h1 class="ds-heading mb-6">Статистика</h1>
+  <section class="ds-card mb-8">
+    <form method="get" action="{% url 'statistics:stats' %}" class="flex flex-wrap items-end gap-4">
+      {% for field in form %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      <div>
+        <button type="submit" class="ds-button">Показать</button>
+      </div>
+    </form>
+  </section>
+  <section class="ds-card mb-8">
+    <dl class="grid grid-cols-2 gap-4 md:grid-cols-5">
+      {% for label, value in tiles %}
+        <div>
+          <dt class="ds-muted">{{ label }}</dt>
+          <dd class="font-heading text-xl font-semibold">{{ value }}</dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% if places %}
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Места</h2>
+      <table class="w-full text-left">
+        <thead>
+          <tr>
+            <th>Место</th>
+            <th>Турниров</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for place, count in places %}
+            <tr>
+              <td>{{ place }}</td>
+              <td>{{ count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+  {% for name, positions, stacks in stages %}
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Префлоп: {{ name }}</h2>
+      {% include "statistics/preflop.html" with rows=positions first="Позиция" %}
+      {% include "statistics/preflop.html" with rows=stacks first="Стек" %}
+    </section>
+  {% empty %}
+    <p class="ds-muted">Раздач нет: загрузите истории раздач.</p>
+  {% endfor %}
+{% endblock content %}

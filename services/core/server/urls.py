@@ -22,6 +22,7 @@ from health_check.views import HealthCheckView
 from server.apps.appearance.views import urls as appearance_page_urls
 from server.apps.histories.views import urls as histories_page_urls
 from server.apps.library.views import urls as library_page_urls
+from server.apps.statistics.views import urls as statistics_page_urls
 from server.apps.trainer.views import urls as trainer_page_urls
 from server.common import health
 
@@ -76,6 +77,7 @@ urlpatterns = [
     path('', include((appearance_page_urls.urlpatterns, 'appearance'))),
     path('', include((histories_page_urls.urlpatterns, 'histories'))),
     path('', include((library_page_urls.urlpatterns, 'library'))),
+    path('', include((statistics_page_urls.urlpatterns, 'statistics'))),
     path('', include((trainer_page_urls.urlpatterns, 'trainer'))),
     path(
         'design/',

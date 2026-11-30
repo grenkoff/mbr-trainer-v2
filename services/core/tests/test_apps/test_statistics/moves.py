@@ -40,3 +40,8 @@ def taken(position: str, *moves: Move) -> frozenset[str]:
     """Returns what a hand Hero played at a position counts once each."""
     counts = Seen(final=False, position=position, depth=12, moves=moves).counts()
     return frozenset(key for key, count in counts.items() if count)
+
+
+def hand(*moved: Move) -> Seen:
+    """Returns a Rush hand Hero played in the cutoff with the moves given."""
+    return Seen(final=False, position='CO', depth=12, moves=moved)
