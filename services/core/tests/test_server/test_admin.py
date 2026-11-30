@@ -13,6 +13,7 @@ from django.urls import reverse
 from server.apps.appearance.models import ThemeChoice
 from server.apps.histories import models as histories
 from server.apps.library import models as library
+from server.apps.trainer import models as trainer
 
 # Models that should have restricted (FORBIDDEN) admin add pages
 _RESTRICTED_ADMIN_ADD_MODELS = frozenset((
@@ -28,6 +29,7 @@ _RESTRICTED_ADMIN_ADD_MODELS = frozenset((
     library.Setup,
     library.Solution,
     library.SolveJob,
+    trainer.Deal,
 ))
 
 # Creates a list of tuples containing all registered admin sites,
