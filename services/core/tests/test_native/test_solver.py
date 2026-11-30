@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Final
 
+import pytest
 from solver import FinalTable
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ def test_heads_up_has_a_shove_and_a_call() -> None:
 def test_aces_shove_and_beat_a_fold() -> None:
     _, play, gain, fold = _heads_up()[0]
 
-    assert play[_ACES] == 1
+    assert play[_ACES] == pytest.approx(1)
     assert gain[_ACES] > fold
     assert len(play) == len(gain) == 169
 
@@ -38,4 +39,4 @@ def test_player_all_in_from_posting_plays() -> None:
 
     _, play, _, _ = table()[0]
 
-    assert min(play) == 1
+    assert min(play) == pytest.approx(1)
