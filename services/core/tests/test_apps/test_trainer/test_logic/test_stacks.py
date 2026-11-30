@@ -58,7 +58,7 @@ def test_stacks_add_up_to_the_chips_of_the_table() -> None:
 def test_unrealistic_average_is_skipped() -> None:
     chance = _Scripted([1, 0], list(_EVEN))
 
-    assert chance.dealt(6, 12).big_blind == 300
+    assert chance.dealt(6, 2).big_blind == 300
 
 
 @pytest.mark.parametrize(('place', 'big_blind'), [(3, 750), (4, 100)])
