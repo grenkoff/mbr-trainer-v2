@@ -1,0 +1,41 @@
+"""Tests of the tournaments histories show to other modules."""
+
+from decimal import Decimal
+
+import pytest
+
+from server.apps.histories.infra.histories import StoredHistories
+from server.apps.histories.infra.tournaments import StoredTournaments
+from server.apps.histories.logic.usecases.import_upload import ImportUpload
+from server.common.outbox.outbox import StoredOutbox
+from tests.test_apps.test_histories.samples import HISTORY_FILE, POSTFLOP, SUMMARY
+
+
+@pytest.fixture
+def imported(db: None) -> ImportUpload:
+    """Imports uploads into the tables of histories."""
+    return ImportUpload(StoredHistories(StoredOutbox()))
+
+
+def test_tournament_holds_its_hands_in_order(imported: ImportUpload) -> None:
+    imported('hands.txt', HISTORY_FILE.encode())
+
+    played = StoredTournaments().played()
+
+    assert [tournament.tournament for tournament in played] == ['200000001']
+    numbers = [hand.number for hand in played[0].hands]
+    assert numbers == ['RC1000000004', 'BR1000000001', 'BR1000000002']
+    assert played[0].hands[1].cards == ('Ah', 'Kd')
+    assert played[0].summary == ()
+
+
+def test_tournament_holds_its_summary(imported: ImportUpload) -> None:
+    imported('hands.txt', HISTORY_FILE.encode())
+    imported('more.txt', POSTFLOP.encode())
+    imported('summary.txt', SUMMARY.encode())
+
+    played = StoredTournaments().played()
+
+    first, second = played
+    assert (first.summary[0].place, first.summary[0].received) == (2, Decimal('75.6'))
+    assert (second.tournament, second.summary) == ('200000002', ())
