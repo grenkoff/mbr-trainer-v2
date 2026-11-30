@@ -12,7 +12,7 @@ from server.apps.trainer.logic.usecases.answer_spot import AnswerSpot
 from server.apps.trainer.logic.usecases.deal_spot import DealSpot
 from server.apps.trainer.views.forms import DEFAULTS, AnswerForm, SettingsForm
 from server.apps.trainer.views.grid import Grid
-from server.apps.trainer.views.shown import Judgement, Shown
+from server.apps.trainer.views.shown import Judgement, Rated, Shown
 from server.common.di import HasContainer
 
 _TEMPLATE: Final = 'trainer/trainer.html'
@@ -46,6 +46,7 @@ class TrainerPage(HasContainer, View):
             **Shown(judged.spot).facts(),
             'verdict': Judgement(judged.spot, judged.verdict).words(),
             'range': Grid(judged.spot).facts(),
+            'rating': Rated(judged).line(),
         }
         return self._page(request, SettingsForm(request.GET or DEFAULTS), context)
 

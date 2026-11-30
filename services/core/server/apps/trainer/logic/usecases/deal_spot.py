@@ -5,7 +5,7 @@ from typing import final
 import attrs
 
 from server.apps.trainer.logic.dealing import Dealer
-from server.apps.trainer.logic.deals import Deals, Dealt
+from server.apps.trainer.logic.deals import Deals, Dealt, Kept
 from server.apps.trainer.logic.spots import Settings
 
 
@@ -20,4 +20,4 @@ class DealSpot:
     def __call__(self, settings: Settings) -> Dealt:
         """Returns the spot dealt under the id it is kept by."""
         spot = self._dealer.deal(settings)
-        return Dealt(self._deals.keep(spot), spot)
+        return Dealt(self._deals.keep(Kept(spot, settings)), spot)

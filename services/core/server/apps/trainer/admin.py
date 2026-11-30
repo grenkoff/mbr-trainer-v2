@@ -4,7 +4,7 @@ from typing import final
 
 from django.contrib import admin
 
-from server.apps.trainer.models import Deal
+from server.apps.trainer.models import Answer, Deal
 from server.common.django.readonly import ReadOnlyAdmin
 
 
@@ -15,4 +15,14 @@ class DealAdmin(ReadOnlyAdmin[Deal]):
     ordering = ('-id',)
 
 
+@final
+class AnswerAdmin(ReadOnlyAdmin[Answer]):
+    """Hero's answers, newest first."""
+
+    list_display = ('answered_at', 'players', 'position', 'hand', 'correct', 'rating')
+    list_filter = ('players', 'correct')
+    ordering = ('-answered_at',)
+
+
 admin.site.register(Deal, DealAdmin)
+admin.site.register(Answer, AnswerAdmin)

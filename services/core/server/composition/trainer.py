@@ -5,6 +5,7 @@ import random
 import punq
 from django.conf import settings
 
+from server.apps.trainer.infra.answers import StoredAnswers, WallClock
 from server.apps.trainer.infra.deals import StoredDeals
 from server.apps.trainer.infra.models import Catalog
 from server.apps.trainer.logic.dealing import Dealer
@@ -21,4 +22,5 @@ def inject(container: punq.Container) -> None:
     models = Catalog(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY).models()
     dealer = Dealer(odds, RandomStacks(odds, FINAL_STAGE), models, DIFFICULTIES)
     container.register(DealSpot, instance=DealSpot(dealer, deals))
-    container.register(AnswerSpot, instance=AnswerSpot(deals))
+    answers = AnswerSpot(deals, StoredAnswers(), WallClock())
+    container.register(AnswerSpot, instance=answers)

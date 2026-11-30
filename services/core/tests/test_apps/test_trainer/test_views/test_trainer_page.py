@@ -7,6 +7,8 @@ from typing import Final
 from urllib.parse import urlencode
 from uuid import uuid7
 
+import re
+
 import pytest
 from django.test import Client
 from django.urls import reverse
@@ -79,3 +81,10 @@ def test_home_page_is_the_trainer(client: Client) -> None:
     response = client.get('/')
 
     assert 'Тренажёр пуш/фолд' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_verdict_shows_the_rating_change(client: Client) -> None:
+    page = _answered(client, 'play')
+
+    assert re.search(r'Рейтинг, 2 игрока: 1[45]\d\d\? \([+-]\d+\.\d\)', page)
