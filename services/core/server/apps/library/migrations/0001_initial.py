@@ -48,7 +48,6 @@ class Migration(migrations.Migration):
                 ('variant', models.CharField(max_length=16)),
                 ('status', models.CharField(default='queued', max_length=8)),
                 ('error', models.TextField(blank=True, default='')),
-                ('queued_at', models.DateTimeField(default=timezone.now)),
                 ('started_at', models.DateTimeField(default=timezone.now)),
                 ('seconds', models.FloatField(default=0)),
                 (

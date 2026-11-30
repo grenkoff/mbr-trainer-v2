@@ -31,7 +31,7 @@ class StoredQueue:
                 .select_for_update(skip_locked=True)
                 .select_related('setup')
                 .filter(status='queued')
-                .order_by('setup__players', 'queued_at', 'id')
+                .order_by('setup__players', 'id')
             )
             claims = []
             for job in waiting[:1]:

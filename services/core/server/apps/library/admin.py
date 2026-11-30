@@ -21,17 +21,17 @@ class SetupAdmin(ReadOnlyAdmin[Setup]):
 class SolveJobAdmin(ReadOnlyAdmin[SolveJob]):
     """Jobs of the queue, newest first."""
 
-    list_display = ('setup', 'variant', 'status', 'queued_at', 'seconds')
+    list_display = ('setup', 'variant', 'status', 'started_at', 'seconds')
     list_filter = ('status', 'variant')
-    ordering = ('-queued_at',)
+    ordering = ('-id',)
 
 
 @final
 class SolutionAdmin(ReadOnlyAdmin[Solution]):
     """Solutions by set-up and variant, newest first."""
 
-    list_display = ('setup', 'variant', 'solved_at')
-    ordering = ('-solved_at',)
+    list_display = ('setup', 'variant')
+    ordering = ('-id',)
 
 
 admin.site.register(Setup, SetupAdmin)
