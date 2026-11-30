@@ -17,6 +17,10 @@ class Decision:
     gains: tuple[float, ...]
     fold: float
 
+    def gaps(self) -> tuple[float, ...]:
+        """Returns, for every class, how much more playing gains than folding."""
+        return tuple(gain - self.fold for gain in self.gains)
+
 
 @final
 @attrs.define(slots=True, frozen=True)
@@ -25,6 +29,10 @@ class Solved:
 
     seats: tuple[int, ...]
     decisions: tuple[Decision, ...]
+
+    def seated(self, players: tuple[int, ...]) -> tuple[int, ...]:
+        """Returns the preflop seats of players of the solver."""
+        return tuple(self.seats[player] for player in players)
 
 
 class Model(Protocol):
