@@ -31,7 +31,12 @@
         <tr>
           {% for cell, shade, hero in line %}
             {% if hero %}
-              <td class="{{ shade }} border border-line p-1 font-bold outline-2 outline-accent" aria-current="true">{{ cell }}</td>
+              <td
+                class="{{ shade }} border border-line p-1 font-bold outline-2 outline-accent"
+                aria-current="true"
+              >
+                {{ cell }}
+              </td>
             {% else %}
               <td class="{{ shade }} border border-line p-1">{{ cell }}</td>
             {% endif %}
