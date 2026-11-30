@@ -1,5 +1,6 @@
 """Tests of the solutions library shows to other modules."""
 
+from itertools import starmap
 from typing import Final
 
 import pytest
@@ -29,13 +30,6 @@ def test_solutions_of_hands_are_shown() -> None:
 
     solved = StoredSolutions().solved(['BR2', 'BR3', 'BR4'])
 
-    assert solved == (
-        Solution(
-            hand='BR2',
-            seats=(1, 0),
-            decisions=(
-                Decision(key=(0,), plays=(1.0, 0.5), gains=(4.5, 4.0), fold=4.0),
-                Decision(key=(0, 1), plays=(0.25, 0.125), gains=(3.5, 3.0), fold=3.6),
-            ),
-        ),
-    )
+    lines = zip(_SOLVED.keys, _SOLVED.plays, _SOLVED.gains, _SOLVED.folds, strict=True)
+    decisions = tuple(starmap(Decision, lines))
+    assert solved == (Solution(hand='BR2', seats=(1, 0), decisions=decisions),)
