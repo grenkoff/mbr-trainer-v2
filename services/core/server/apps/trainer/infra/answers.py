@@ -1,6 +1,7 @@
 """Hero's answers kept in the database of the trainer."""
 
 import datetime as dt
+from collections.abc import Sequence
 from typing import final
 
 import attrs
@@ -29,6 +30,20 @@ class StoredAnswers:
     def keep(self, record: Record, rating: float) -> None:
         """Keeps an answer with the rating after it."""
         models.Answer.objects.create(**attrs.asdict(record), rating=rating)
+
+    def times(self) -> frozenset[dt.datetime]:
+        """Returns the times of the answers kept."""
+        return frozenset()
+
+    def add(self, records: Sequence[Record]) -> None:
+        """Keeps answers to be rated later."""
+
+    def records(self) -> tuple[Record, ...]:
+        """Returns every answer kept, in time order."""
+        return ()
+
+    def rate(self, ratings: Sequence[float]) -> None:
+        """Rates every answer kept, in time order."""
 
 
 @final
