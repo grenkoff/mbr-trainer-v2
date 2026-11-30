@@ -1,6 +1,7 @@
-"""Hero's tournaments read through the facade of histories."""
+"""Tournaments read through the facades of histories and library."""
 
-from typing import Final, final
+from collections.abc import Mapping, Sequence
+from typing import final
 
 import attrs
 
@@ -8,45 +9,25 @@ from server.apps.histories.public.hands import Hand
 from server.apps.histories.public.tournaments import Played
 from server.apps.histories.public.tournaments import Tournaments as Kept
 from server.apps.library.public.solutions import Solutions
-from server.apps.statistics.logic.preflop import HERO, Move, Seen
+from server.apps.statistics.infra.tables import cards, decisions, plan, preflop
+from server.apps.statistics.logic.decisions import Plan, Scored
+from server.apps.statistics.logic.preflop import HERO, Seen
 from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.tournaments import Tournament
 
-_PREFLOP: Final = 'PRE'
-_BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
+type Plans = Mapping[str, Plan]
 
 
 @final
 @attrs.define(slots=True, frozen=True)
 class HistoriesTournaments:
-    """Adapter: the tournaments of histories with Hero's hands and finishes."""
+    """Adapter: the tournaments of histories with the hands seen and the finishes."""
 
     _kept: Kept
 
     def played(self) -> tuple[Tournament, ...]:
-        """Returns every tournament that has hands, Hero's hands in it seen."""
-        return tuple(map(self._tournament, filter(_dealt, self._kept.played())))
-
-    def _tournament(self, played: Played) -> Tournament:
-        """Returns a tournament of histories as the statistics read it."""
-        started = played.hands[0].played_at
-        final = any(hand.final_stage for hand in played.hands)
-        return Tournament(
-            started=started,
-            buyin=tuple(summary.buyin for summary in played.summary),
-            finish=tuple(
-                Finish(
-                    tournament=played.tournament,
-                    started=started,
-                    buyin=summary.buyin,
-                    place=summary.place,
-                    received=summary.received,
-                    final=final,
-                )
-                for summary in played.summary
-            ),
-            seen=tuple(seen for hand in played.hands for seen in _seen(hand)),
-        )
+        """Returns every tournament that has hands, the hands of every player seen."""
+        return tuple(map(_tournament, filter(_dealt, self._kept.played())))
 
 
 @final
@@ -59,7 +40,18 @@ class RivalTournaments:
 
     def played(self) -> tuple[Tournament, ...]:
         """Returns every tournament that has hands, the opponents' decisions scored."""
-        return HistoriesTournaments(self._kept).played()
+        played = [one for one in self._kept.played() if one.hands]
+        numbers = [
+            hand.number for one in played for hand in one.hands if hand.final_stage
+        ]
+        plans = {
+            solution.hand: plan(solution)
+            for solution in self._solutions.solved(numbers)
+        }
+        return tuple(
+            attrs.evolve(_tournament(one), rivals=_rivals(one.hands, plans))
+            for one in played
+        )
 
 
 def _dealt(played: Played) -> bool:
@@ -67,19 +59,56 @@ def _dealt(played: Played) -> bool:
     return bool(played.hands)
 
 
+def _tournament(played: Played) -> Tournament:
+    """Returns a tournament of histories as the statistics read it."""
+    started = played.hands[0].played_at
+    final = any(hand.final_stage for hand in played.hands)
+    seen = [one for hand in played.hands for one in _seen(hand)]
+    return Tournament(
+        started=started,
+        buyin=tuple(summary.buyin for summary in played.summary),
+        finish=tuple(
+            Finish(
+                tournament=played.tournament,
+                started=started,
+                buyin=summary.buyin,
+                place=summary.place,
+                received=summary.received,
+                final=final,
+            )
+            for summary in played.summary
+        ),
+        seen=tuple(one for one in seen if one.player == HERO),
+        others=tuple(one for one in seen if one.player != HERO),
+    )
+
+
 def _seen(hand: Hand) -> tuple[Seen, ...]:
-    """Returns the hand as Hero sat in it, or nothing when he did not."""
+    """Returns the hand as every player sat in it."""
     return tuple(
         Seen(
             final=hand.final_stage,
             position=seat.position,
             depth=seat.stack / hand.big_blind,
-            moves=tuple(
-                Move(action.name, action.verb, action.all_in)
-                for action in hand.actions
-                if action.street == _PREFLOP and action.verb in _BETTING
-            ),
+            moves=preflop(hand),
+            player=seat.name,
+            cards=cards(hand, seat.name),
         )
         for seat in hand.seats
-        if seat.name == HERO
+    )
+
+
+def _rivals(hands: Sequence[Hand], plans: Plans) -> tuple[Scored, ...]:
+    """Returns the decisions of the opponents in the hands solved."""
+    seated = [
+        (hand, seat.name)
+        for hand in hands
+        if hand.number in plans
+        for seat in hand.seats
+        if seat.name != HERO
+    ]
+    return tuple(
+        scored
+        for hand, name in seated
+        for scored in decisions(hand, plans[hand.number], name)
     )

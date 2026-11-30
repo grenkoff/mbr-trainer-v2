@@ -1,0 +1,62 @@
+"""Hands of histories and solutions of library as the statistics read them."""
+
+from typing import Final
+
+from server.apps.histories.public.hands import Hand, Seat
+from server.apps.library.public.solutions import Solution
+from server.apps.statistics.logic.decisions import Choice, Plan, Scored, Table
+from server.apps.statistics.logic.preflop import HERO, Move
+from server.apps.statistics.logic.scoring import Scoring
+
+_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
+_PREFLOP: Final = 'PRE'
+_BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
+
+
+def preflop(hand: Hand) -> tuple[Move, ...]:
+    """Returns the betting moves of a hand before the flop."""
+    return tuple(
+        Move(action.name, action.verb, action.all_in)
+        for action in hand.actions
+        if action.street == _PREFLOP and action.verb in _BETTING
+    )
+
+
+def cards(hand: Hand, player: str) -> tuple[str, ...]:
+    """Returns the cards of a player: Hero's dealt, another's shown, or none."""
+    if player == HERO:
+        return hand.cards
+    shown = (one.cards for one in hand.shown if one.name == player)
+    return next(shown, ())
+
+
+def table(hand: Hand, player: str) -> Table:
+    """Returns a final-table hand with a player's cards, as the scoring reads it."""
+    seats = sorted(hand.seats, key=_order)
+    return Table(
+        hand=hand.number,
+        played_at=hand.played_at,
+        big_blind=hand.big_blind,
+        seats=tuple((seat.name, seat.stack) for seat in seats),
+        moves=preflop(hand),
+        cards=cards(hand, player),
+    )
+
+
+def decisions(hand: Hand, solved: Plan, player: str) -> tuple[Scored, ...]:
+    """Returns the push/fold decision of a player in a hand solved, if any."""
+    return Scoring(table(hand, player), solved, player=player).scored()
+
+
+def plan(solution: Solution) -> Plan:
+    """Returns a solution of library as the scoring reads it."""
+    choices = (
+        Choice(decision.key, decision.plays, decision.gains, decision.fold)
+        for decision in solution.decisions
+    )
+    return Plan(solution.seats, tuple(choices), forced=solution.forced)
+
+
+def _order(seat: Seat) -> int:
+    """Returns the place of a seat in preflop order."""
+    return _POSITIONS.index(seat.position)
