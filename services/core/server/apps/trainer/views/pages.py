@@ -8,9 +8,7 @@ from django.views import View
 
 from server.apps.trainer.logic.dealing import NoSpotError, UnfitSettingsError
 from server.apps.trainer.logic.deals import Judged, UnknownDealError
-from server.apps.trainer.logic.usecases.answer_spot import AnswerSpot
-from server.apps.trainer.logic.usecases.deal_spot import DealSpot
-from server.apps.trainer.logic.usecases.show_board import ShowBoard
+from server.apps.trainer.logic.usecases import answer_spot, deal_spot, show_board
 from server.apps.trainer.views.board import Scores
 from server.apps.trainer.views.forms import DEFAULTS, AnswerForm, SettingsForm
 from server.apps.trainer.views.grid import Grid
@@ -33,7 +31,7 @@ class TrainerPage(HasContainer, View):
         if not form.is_valid():
             return self._page(request, form, {})
         try:
-            dealt = self.resolve(DealSpot)(form.settings())
+            dealt = self.resolve(deal_spot.DealSpot)(form.settings())
         except UnfitSettingsError:
             return self._page(request, form, {_PROBLEM: _UNFIT})
         except NoSpotError:
@@ -57,8 +55,9 @@ class TrainerPage(HasContainer, View):
         if not answer.is_valid():
             raise Http404
         cleaned = answer.cleaned_data
+        answered = self.resolve(answer_spot.AnswerSpot)
         try:
-            return self.resolve(AnswerSpot)(str(cleaned['deal']), cleaned['choice'])
+            return answered(str(cleaned['deal']), cleaned['choice'])
         except UnknownDealError as error:
             raise Http404 from error
 
@@ -69,5 +68,5 @@ class TrainerPage(HasContainer, View):
         context: dict[str, object],
     ) -> HttpResponse:
         """Renders the page with the settings and what the request brought."""
-        scores = Scores(self.resolve(ShowBoard)()).facts()
+        scores = Scores(self.resolve(show_board.ShowBoard)()).facts()
         return render(request, _TEMPLATE, {'form': form, **scores, **context})
