@@ -4,7 +4,7 @@ from typing import Final
 
 import pytest
 
-from server.apps.trainer.infra.models import NextHand, PushFold
+from server.apps.trainer.infra.models import Catalog, NextHand, PushFold
 from server.apps.trainer.logic.solving import Model
 from server.apps.trainer.logic.stacks import Table
 
@@ -51,3 +51,14 @@ def test_heads_up_blinds_are_posted_by_both() -> None:
 
     shove = next(decision for decision in solved.decisions if decision.key == (0,))
     assert shove.fold == pytest.approx(3 + 8790 / 18000)
+
+
+def test_catalog_names_every_model() -> None:
+    models = Catalog(_PAYOUTS, 0.9).models()
+
+    assert models == {
+        'hrc': NextHand(_PAYOUTS, (0.9, True)),
+        'bounty': PushFold(_PAYOUTS, (0.9, True)),
+        'bounty-now': PushFold(_PAYOUTS, (0.9, False)),
+        'icm': PushFold(_PAYOUTS, (0, False)),
+    }

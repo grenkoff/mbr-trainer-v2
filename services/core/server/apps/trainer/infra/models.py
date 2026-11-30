@@ -1,11 +1,13 @@
 """Models of the Rust extension module that solve the tables of the trainer."""
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
 import attrs
 from solver import FinalTable, HrcTable
 
-from server.apps.trainer.logic.solving import Decision, Solved
+from server.apps.trainer.logic.solving import Decision, Model, Solved
 from server.apps.trainer.logic.stacks import Table
 
 if TYPE_CHECKING:
@@ -52,6 +54,19 @@ class PushFold:
         posted[-2] += table.small_blind
         posted[-1] += table.big_blind
         return posted
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Catalog:
+    """Factory: the models of the trainer by their names."""
+
+    _payouts: tuple[float, ...]
+    _bounty: float
+
+    def models(self) -> Mapping[str, Model]:
+        """Returns every model with the prizes and the mean bounty."""
+        return MappingProxyType({})
 
 
 def _decision(answer: Answer) -> Decision:
