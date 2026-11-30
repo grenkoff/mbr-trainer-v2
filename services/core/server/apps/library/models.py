@@ -19,12 +19,12 @@ class Setup(models.Model):
     hand = models.CharField(max_length=_NUMBER_LENGTH, unique=True)
     tournament = models.CharField(max_length=_NUMBER_LENGTH, db_index=True)
     players = models.PositiveSmallIntegerField()
+    stacks = models.JSONField()
+    forced = models.BooleanField()
     level = models.PositiveSmallIntegerField()
     small_blind = models.PositiveIntegerField()
     big_blind = models.PositiveIntegerField()
     ante = models.PositiveIntegerField()
-    stacks = models.JSONField()
-    forced = models.BooleanField()
 
     @override
     def __str__(self) -> str:
