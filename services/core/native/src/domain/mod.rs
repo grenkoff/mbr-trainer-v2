@@ -1,6 +1,7 @@
 //! Push/fold at a final table, with no I/O.
 
 pub mod board;
+pub mod card;
 pub mod cards;
 pub mod fgs;
 pub mod game;
