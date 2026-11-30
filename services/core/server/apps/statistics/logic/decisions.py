@@ -1,4 +1,4 @@
-"""Hero's push/fold decisions at the final table and the solutions they are scored by."""
+"""Hero's push/fold decisions at the final table and the solutions scoring them."""
 
 import datetime as dt
 import math
@@ -12,6 +12,9 @@ from server.apps.statistics.logic.preflop import Move
 PLAY: Final = 'play'
 FOLD: Final = 'fold'
 _COMBOS: Final = 1326
+_SIDE: Final = 13
+_CLASSES: Final = range(_SIDE * _SIDE)
+_WEIGHTS: Final = tuple(Cell(index).combos() for index in _CLASSES)
 
 
 @final
@@ -51,7 +54,7 @@ class Table:
 @final
 @attrs.define(slots=True, frozen=True)
 class Scored:
-    """Hero's decision: where, the line, his answer, his cards and the solver's choice."""
+    """Hero's decision with its seat, line, answer, cards and the solver's choice."""
 
     hand: str
     played_at: dt.datetime
@@ -64,15 +67,15 @@ class Scored:
 
     def best(self) -> str:
         """Returns what the solver does with Hero's hand."""
-        return PLAY if self.value() > self.choice.fold else FOLD
+        return PLAY if self.gain() > self.choice.fold else FOLD
 
     def loss(self) -> float:
         """Returns what Hero's answer lost against the best, in buy-ins."""
         if self.answer == self.best():
             return 0
-        return abs(self.value() - self.choice.fold)
+        return abs(self.gain() - self.choice.fold)
 
-    def value(self) -> float:
+    def gain(self) -> float:
         """Returns the value of playing Hero's hand, in buy-ins."""
         return self.choice.gains[self.cell()]
 
@@ -86,5 +89,4 @@ class Scored:
 
     def share(self) -> float:
         """Returns the share of all combos the solver plays."""
-        weights = [Cell(index).combos() for index in range(len(self.choice.plays))]
-        return math.sumprod(self.choice.plays, weights) / _COMBOS
+        return math.sumprod(self.choice.plays, _WEIGHTS) / _COMBOS
