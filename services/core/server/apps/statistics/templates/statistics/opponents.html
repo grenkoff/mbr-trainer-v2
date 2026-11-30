@@ -68,15 +68,20 @@
     <h2 class="ds-subheading mb-4">Показанные руки</h2>
     <p class="ds-muted mb-4">
       Колл пуша вскрывается всегда, так что это весь диапазон колла; опен-пуш
-      виден, только когда его заколлировали. Цвет — как часто рука встречается
-      в пересчёте на комбинацию, ярче — чаще. Всего рук: {{ shown }}.
+      виден, только когда его заколлировали. Цвет — как часто рука встречается в
+      пересчёте на комбинацию, ярче — чаще. Всего рук: {{ shown }}.
     </p>
     {% if shown %}
       <table class="w-full table-fixed border-collapse text-center text-xs">
         {% for line in grid %}
           <tr>
             {% for cell, shade, count in line %}
-              <td class="{{ shade }} border border-line p-1" title="{{ cell }}: {{ count }}">{{ cell }}</td>
+              <td
+                class="{{ shade }} border border-line p-1"
+                title="{{ cell }}: {{ count }}"
+              >
+                {{ cell }}
+              </td>
             {% endfor %}
           </tr>
         {% endfor %}

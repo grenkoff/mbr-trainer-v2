@@ -3,7 +3,11 @@
 {% block content %}
   <h1 class="ds-heading mb-6">Ошибки пуш/фолда против HRC</h1>
   <section class="ds-card mb-8">
-    <form method="get" action="{% url 'statistics:mistakes' %}" class="flex flex-wrap items-end gap-4">
+    <form
+      method="get"
+      action="{% url 'statistics:mistakes' %}"
+      class="flex flex-wrap items-end gap-4"
+    >
       {% for field in form.visible_fields %}
         <label class="ds-field">
           <span>{{ field.label }}</span>
@@ -14,7 +18,9 @@
         <button type="submit" class="ds-button">Показать</button>
       </div>
     </form>
-    <p class="ds-muted mt-4">Решений: {{ total }}. Пуши и коллы пуша Hero на финальном столе до 20 bb.</p>
+    <p class="ds-muted mt-4">
+      Решений: {{ total }}. Пуши и коллы пуша Hero на финальном столе до 20 bb.
+    </p>
   </section>
   {% if rows %}
     <section class="ds-card mb-8">
@@ -37,7 +43,10 @@
           {% for row in rows %}
             <tr>
               <td>
-                <a href="{% url 'statistics:mistake' row.hand %}" class="ds-link">{{ row.hand }}</a>
+                <a
+                  href="{% url 'statistics:mistake' row.hand %}"
+                  class="ds-link"
+                >{{ row.hand }}</a>
               </td>
               <td>{{ row.played }}</td>
               <td>{{ row.players }}</td>
