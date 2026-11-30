@@ -2,7 +2,7 @@
 
 import datetime as dt
 from collections.abc import Sequence
-from typing import final
+from typing import Final, final
 
 import attrs
 from django.utils import timezone
@@ -10,6 +10,9 @@ from django.utils import timezone
 from server.apps.trainer import models
 from server.apps.trainer.logic.answers import Record
 from server.apps.trainer.logic.rating import Standing
+
+_TIME: Final = 'answered_at'
+_FIELDS: Final = tuple(field.name for field in attrs.fields(Record))
 
 
 @final
@@ -33,17 +36,25 @@ class StoredAnswers:
 
     def times(self) -> frozenset[dt.datetime]:
         """Returns the times of the answers kept."""
-        return frozenset()
+        return frozenset(models.Answer.objects.values_list('answered_at', flat=True))
 
     def add(self, records: Sequence[Record]) -> None:
         """Keeps answers to be rated later."""
+        models.Answer.objects.bulk_create(
+            models.Answer(**attrs.asdict(record), rating=0) for record in records
+        )
 
     def records(self) -> tuple[Record, ...]:
         """Returns every answer kept, in time order."""
-        return ()
+        rows = models.Answer.objects.order_by(_TIME).values(*_FIELDS)
+        return tuple(Record(**row) for row in rows)
 
     def rate(self, ratings: Sequence[float]) -> None:
         """Rates every answer kept, in time order."""
+        kept = list(models.Answer.objects.order_by(_TIME).only('id', 'rating'))
+        for answer, rating in zip(kept, ratings, strict=True):
+            answer.rating = rating
+        models.Answer.objects.bulk_update(kept, ['rating'])
 
 
 @final

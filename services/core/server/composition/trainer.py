@@ -10,11 +10,13 @@ from server.apps.trainer.infra.deals import StoredDeals
 from server.apps.trainer.infra.models import Catalog
 from server.apps.trainer.logic.dealing import Dealer
 from server.apps.trainer.logic.difficulty import DIFFICULTIES
-from server.apps.trainer.logic.stacks import FINAL_STAGE, RandomStacks
 from server.apps.trainer.logic.rating import Ladder
-from server.apps.trainer.logic.usecases.answer_spot import AnswerSpot
-from server.apps.trainer.logic.usecases.deal_spot import DealSpot
-from server.apps.trainer.logic.usecases.import_answers import ImportAnswers
+from server.apps.trainer.logic.stacks import FINAL_STAGE, RandomStacks
+from server.apps.trainer.logic.usecases import (
+    answer_spot,
+    deal_spot,
+    import_answers,
+)
 
 
 def inject(container: punq.Container) -> None:
@@ -23,7 +25,16 @@ def inject(container: punq.Container) -> None:
     deals = StoredDeals()
     models = Catalog(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY).models()
     dealer = Dealer(odds, RandomStacks(odds, FINAL_STAGE), models, DIFFICULTIES)
-    container.register(DealSpot, instance=DealSpot(dealer, deals))
+    container.register(
+        deal_spot.DealSpot,
+        instance=deal_spot.DealSpot(dealer, deals),
+    )
     answers = StoredAnswers()
-    container.register(AnswerSpot, instance=AnswerSpot(deals, answers, WallClock()))
-    container.register(ImportAnswers, instance=ImportAnswers(answers, Ladder()))
+    container.register(
+        answer_spot.AnswerSpot,
+        instance=answer_spot.AnswerSpot(deals, answers, WallClock()),
+    )
+    container.register(
+        import_answers.ImportAnswers,
+        instance=import_answers.ImportAnswers(answers, Ladder()),
+    )
