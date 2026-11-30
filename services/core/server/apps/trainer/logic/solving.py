@@ -1,10 +1,14 @@
 """Solutions of push/fold at a table, as the trainer reads them."""
 
-from typing import Protocol, final
+import math
+from typing import Final, Protocol, final
 
 import attrs
 
+from server.apps.trainer.logic.hands import WEIGHTS
 from server.apps.trainer.logic.stacks import Table
+
+_COMBOS: Final = sum(WEIGHTS)
 
 
 @final
@@ -19,7 +23,7 @@ class Decision:
 
     def share(self) -> float:
         """Returns the share of all combos played."""
-        return 0
+        return math.sumprod(self.plays, WEIGHTS) / _COMBOS
 
     def gaps(self) -> tuple[float, ...]:
         """Returns, for every class, how much more playing gains than folding."""

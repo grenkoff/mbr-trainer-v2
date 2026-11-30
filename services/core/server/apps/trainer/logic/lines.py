@@ -2,16 +2,13 @@
 
 import math
 from collections.abc import Mapping
-from typing import Final, final
+from typing import final
 
 import attrs
 
-from server.apps.trainer.logic.hands import WEIGHTS
 from server.apps.trainer.logic.solving import Decision
 
 type Key = tuple[int, ...]
-
-_COMBOS: Final = sum(WEIGHTS)
 
 
 @final
@@ -39,5 +36,4 @@ class Lines:
 
     def _share(self, key: Key) -> float:
         """Returns the share of the combos played at a decision."""
-        played = math.sumprod(self._decisions[key].plays, WEIGHTS)
-        return played / _COMBOS
+        return self._decisions[key].share()
