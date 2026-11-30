@@ -6,6 +6,7 @@ import attrs
 
 _RANKS: Final = 'AKQJT98765432'
 _SIDE: Final = 13
+CLASSES: Final = range(_SIDE * _SIDE)
 _PAIR: Final = 6
 _SUITED: Final = 4
 _OFFSUIT: Final = 12
