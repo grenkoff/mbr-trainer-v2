@@ -3,7 +3,11 @@
 {% block content %}
   <h1 class="ds-heading mb-6">Тренажёр пуш/фолд</h1>
   <section class="ds-card mb-8">
-    <form method="get" action="{% url 'trainer:trainer' %}" class="flex flex-wrap items-end gap-4">
+    <form
+      method="get"
+      action="{% url 'trainer:trainer' %}"
+      class="flex flex-wrap items-end gap-4"
+    >
       {% for field in form %}
         <label class="ds-field">
           <span>{{ field.label }}</span>
@@ -51,11 +55,24 @@
       <p class="mb-2">Ваши карты: <strong>{{ cards }}</strong></p>
       <p class="mb-4">{{ question }}</p>
       {% if deal %}
-        <form method="post" action="{{ request.get_full_path }}" class="flex gap-4">
+        <form
+          method="post"
+          action="{{ request.get_full_path }}"
+          class="flex gap-4"
+        >
           {% csrf_token %}
           <input type="hidden" name="deal" value="{{ deal }}">
-          <button type="submit" name="choice" value="play" class="ds-button">{{ play }}</button>
-          <button type="submit" name="choice" value="fold" class="ds-button-quiet">Фолд</button>
+          <button type="submit" name="choice" value="play" class="ds-button">
+            {{ play }}
+          </button>
+          <button
+            type="submit"
+            name="choice"
+            value="fold"
+            class="ds-button-quiet"
+          >
+            Фолд
+          </button>
         </form>
       {% endif %}
     </section>
@@ -74,7 +91,8 @@
         <dt>Солвер играет</dt>
         <dd>{{ verdict.share }}</dd>
       </dl>
-      <a href="?{{ request.GET.urlencode }}" class="ds-button">Следующая раздача</a>
+      <a href="?{{ request.GET.urlencode }}" class="ds-button"
+      >Следующая раздача</a>
     </section>
   {% endif %}
 {% endblock content %}
