@@ -109,10 +109,15 @@ class Rated:
     _judged: Judged
 
     def line(self) -> str:
-        """Returns the rating of the table size, with ? while provisional, and its change."""
-        standing = self._judged.standing
-        players = len(self._judged.spot.table.stacks)
+        """Returns the rating of the table size and its change."""
+        judged = self._judged
+        players = len(judged.spot.table.stacks)
         word = 'игрока' if players < _MANY else 'игроков'
+        change = format(judged.change, '+.1f')
+        return f'Рейтинг, {players} {word}: {self._rating()} ({change})'
+
+    def _rating(self) -> str:
+        """Returns the rating, with ? while it is provisional."""
+        standing = self._judged.standing
         mark = '?' if standing.provisional() else ''
-        change = format(self._judged.change, '+.1f')
-        return f'Рейтинг, {players} {word}: {round(standing.rating)}{mark} ({change})'
+        return f'{round(standing.rating)}{mark}'

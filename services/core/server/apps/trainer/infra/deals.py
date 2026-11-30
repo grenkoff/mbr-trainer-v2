@@ -5,8 +5,8 @@ from typing import Any, final
 import attrs
 
 from server.apps.trainer import models
-from server.apps.trainer.logic.solving import Decision
 from server.apps.trainer.logic.deals import Kept
+from server.apps.trainer.logic.solving import Decision
 from server.apps.trainer.logic.spots import Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Table
 

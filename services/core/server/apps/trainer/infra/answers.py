@@ -6,6 +6,7 @@ from typing import final
 import attrs
 from django.utils import timezone
 
+from server.apps.trainer import models
 from server.apps.trainer.logic.answers import Record
 from server.apps.trainer.logic.rating import Standing
 
@@ -17,10 +18,17 @@ class StoredAnswers:
 
     def standing(self, players: int) -> Standing:
         """Returns the rating after the latest answer at a table size, and the count."""
-        return Standing()
+        rated = models.Answer.objects.filter(players=players)
+        ratings = list(
+            rated.order_by('-answered_at').values_list('rating', flat=True)[:1],
+        )
+        if not ratings:
+            return Standing()
+        return Standing(ratings[0], rated.count())
 
     def keep(self, record: Record, rating: float) -> None:
         """Keeps an answer with the rating after it."""
+        models.Answer.objects.create(**attrs.asdict(record), rating=rating)
 
 
 @final

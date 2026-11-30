@@ -34,7 +34,7 @@ def test_no_answers_stand_at_the_start() -> None:
 
 
 @pytest.mark.django_db
-def test_standing_is_the_latest_rating_and_the_count() -> None:
+def test_standing_is_the_latest_rating() -> None:
     answers = StoredAnswers()
     answers.keep(_record(2, 4), 1540)
     answers.keep(_record(1, 4), 1520)
