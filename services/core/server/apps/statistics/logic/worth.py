@@ -41,17 +41,11 @@ class Worth:
 
     def _dead(self, name: str, before: Mapping[str, int], outcome: Outcome) -> float:
         """Returns the prize of a busted player, the deeper ones placed higher."""
-        alive = len(outcome.alive())
-        busted = sorted(
-            (
-                other
-                for other, chips in outcome.stacks.items()
-                if chips <= 0 < before[other]
-            ),
-            key=before.__getitem__,
-            reverse=True,
+        deeper = sum(
+            chips <= 0 and before[other] > before[name]
+            for other, chips in outcome.stacks.items()
         )
-        place = alive + busted.index(name)
+        place = len(outcome.alive()) + deeper
         return self._prizes[place] if place < len(self._prizes) else 0
 
     def _bounties(
