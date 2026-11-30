@@ -2,6 +2,7 @@
 
 pub mod board;
 pub mod cards;
+pub mod fgs;
 pub mod game;
 pub mod icm;
 pub mod seating;

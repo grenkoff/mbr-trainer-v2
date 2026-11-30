@@ -15,6 +15,7 @@ const TOLERANCE: f64 = 1e-4;
 const AVERAGING: f64 = 4.0;
 
 /// What the cards of the classes do against each other.
+#[derive(Clone)]
 pub struct Deck {
     /// Pairs of combos without a shared card, for every two classes.
     pairs: Square,
