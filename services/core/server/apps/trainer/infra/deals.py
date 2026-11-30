@@ -6,7 +6,8 @@ import attrs
 
 from server.apps.trainer import models
 from server.apps.trainer.logic.solving import Decision
-from server.apps.trainer.logic.spots import Seat, Spot
+from server.apps.trainer.logic.deals import Kept
+from server.apps.trainer.logic.spots import Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Table
 
 type Payload = dict[str, Any]
@@ -17,14 +18,16 @@ type Payload = dict[str, Any]
 class StoredDeals:
     """Spots dealt to Hero, kept as JSON in the table of deals."""
 
-    def keep(self, spot: Spot) -> str:
-        """Keeps the spot and returns its id."""
-        return str(models.Deal.objects.create(spot=_payload(spot)).id)
+    def keep(self, kept: Kept) -> str:
+        """Keeps the spot with its settings and returns its id."""
+        settings = attrs.asdict(kept.settings)
+        payload = {**_payload(kept.spot), 'settings': settings}
+        return str(models.Deal.objects.create(spot=payload).id)
 
-    def find(self, deal: str) -> tuple[Spot, ...]:
-        """Returns the spot of the id, or nothing."""
+    def find(self, deal: str) -> tuple[Kept, ...]:
+        """Returns the spot of the id with its settings, or nothing."""
         kept = models.Deal.objects.filter(pk=deal).values_list('spot', flat=True)
-        return tuple(map(_spot, kept))
+        return tuple(Kept(_spot(payload), _settings(payload)) for payload in kept)
 
 
 def _payload(spot: Spot) -> Payload:
@@ -56,6 +59,12 @@ def _spot(payload: Payload) -> Spot:
         cards,
         _decision(payload),
     )
+
+
+def _settings(payload: Payload) -> Settings:
+    """Returns the settings a spot kept as JSON was dealt by."""
+    fields = payload['settings']
+    return Settings(**{**fields, 'depths': tuple(fields['depths'])})
 
 
 def _table(payload: Payload) -> Table:

@@ -74,3 +74,7 @@ class Spot:
     hand: int
     cards: str
     decision: Decision
+
+    def position(self) -> str:
+        """Returns Hero's position."""
+        return POSITIONS[-len(self.table.stacks) :][self.seat.index]

@@ -6,6 +6,7 @@ from typing import Final, final
 
 import attrs
 
+from server.apps.trainer.logic.deals import Judged
 from server.apps.trainer.logic.hands import Hand
 from server.apps.trainer.logic.spots import CALL, OPEN, POSITIONS, Spot
 from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
@@ -13,6 +14,7 @@ from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
 _ALL_IN: Final = 'all-in'
 _FOLDED: Final = 'фолд'
 _PLAYS: Final = MappingProxyType({OPEN: 'Пуш', CALL: 'Колл'})
+_MANY: Final = 5
 
 
 @final
@@ -97,3 +99,20 @@ class Judgement:
         if self._verdict.best == PLAY:
             return _PLAYS[self._spot.seat.kind].lower()
         return _FOLDED
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Rated:
+    """Rating after an answer as the page words it."""
+
+    _judged: Judged
+
+    def line(self) -> str:
+        """Returns the rating of the table size, with ? while provisional, and its change."""
+        standing = self._judged.standing
+        players = len(self._judged.spot.table.stacks)
+        word = 'игрока' if players < _MANY else 'игроков'
+        mark = '?' if standing.provisional() else ''
+        change = format(self._judged.change, '+.1f')
+        return f'Рейтинг, {players} {word}: {round(standing.rating)}{mark} ({change})'

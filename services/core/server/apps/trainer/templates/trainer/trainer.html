@@ -80,7 +80,8 @@
   {% if verdict %}
     <section class="ds-card">
       <h2 class="ds-subheading mb-2">{{ verdict.title }}</h2>
-      <p class="ds-muted mb-4">{{ verdict.detail }}</p>
+      <p class="ds-muted mb-2">{{ verdict.detail }}</p>
+      <p class="mb-4">{{ rating }}</p>
       <dl class="mb-4 grid grid-cols-2 gap-2">
         <dt>EV: {{ play|lower }}</dt>
         <dd>{{ verdict.play }} BI</dd>
