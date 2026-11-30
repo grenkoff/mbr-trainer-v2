@@ -7,6 +7,7 @@ pub mod fgs;
 pub mod game;
 #[cfg(test)]
 mod golden;
+pub mod hand;
 pub mod hrc;
 pub mod icm;
 pub mod seating;
