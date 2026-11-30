@@ -5,6 +5,7 @@ from typing import Final, final
 import attrs
 
 WAIT: Final = 'wait'
+CHECK: Final = 'check'
 SOLVE: Final = 'solve'
 REQUEUE: Final = 'requeue'
 
@@ -62,8 +63,8 @@ class StopAfter:
     waits: int
 
     def wait(self, timeout: float) -> bool:
-        """Writes down a wait; tells whether the stop came."""
-        self.log.steps.append(WAIT)
+        """Writes down a wait, or a check without one; tells whether the stop came."""
+        self.log.steps.append(WAIT if timeout else CHECK)
         self.waits -= 1
         return self.waits <= 0
 

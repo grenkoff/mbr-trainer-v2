@@ -39,15 +39,22 @@ class Cooling:
     _interval: float
 
     def run(self, stop: Stop) -> None:
-        """Solves until a stop comes while nothing is to solve or the CPU cools down."""
-        hottest, resume = self._limits
+        """Solves until the stop comes, checking it after every set-up and pause."""
         paused = False
         while True:
-            for degrees in self._thermometer.degrees():
-                paused = degrees > resume if paused else degrees >= hottest
+            paused = self._paused(before=paused)
             idle = paused or not self._work.deliver()
-            if idle and stop.wait(self._interval):
+            timeout = self._interval if idle else 0
+            if stop.wait(timeout):
                 return
+
+    def _paused(self, *, before: bool) -> bool:
+        """Tells whether to pause now, given whether the loop was paused before."""
+        hottest, resume = self._limits
+        return any(
+            degrees >= hottest or (before and degrees > resume)
+            for degrees in self._thermometer.degrees()
+        )
 
 
 @final
@@ -86,4 +93,5 @@ class Worker:
 
     def run(self, stop: Stop) -> None:
         """Requeues the set-ups left half solved, then solves until the stop."""
+        self._abandoned.requeue()
         self._cooling.run(stop)

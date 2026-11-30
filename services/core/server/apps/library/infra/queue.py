@@ -54,6 +54,7 @@ class StoredQueue:
 
     def requeue(self) -> None:
         """Puts the set-ups a stopped worker left half solved back into the queue."""
+        models.SolveJob.objects.filter(status='running').update(status='queued')
 
     def finish(self, claim: Claim, solved: Solved) -> None:
         """Keeps the solution of a claimed set-up and tells other modules."""
