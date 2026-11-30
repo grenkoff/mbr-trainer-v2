@@ -28,11 +28,12 @@ class Finish:
 
     def roi(self) -> float:
         """Returns the money received over the buy-in, less the buy-in."""
-        return 0
+        return float(self.received / self.buyin) - 1
 
     def bounties(self) -> float:
         """Returns the bounties received in buy-ins: the money beyond the prize."""
-        return 0
+        prize = self.buyin * _PRIZES.get(self.place, 0)
+        return float((self.received - prize) / self.buyin)
 
 
 @final
@@ -50,11 +51,29 @@ class Totals:
 
 @final
 @attrs.define(slots=True, frozen=True)
-class Results:
+class Ledger:
     """Tournaments that have a summary, summed up."""
 
     _finishes: Sequence[Finish]
 
     def totals(self) -> Totals:
         """Returns the counts, the places, the mean return with its error, bounties."""
-        return Totals(0, 0, (), 0, (), 0)
+        places = Counter(finish.place for finish in self._finishes)
+        return Totals(
+            tournaments=len(self._finishes),
+            final_tables=sum(finish.final for finish in self._finishes),
+            places=tuple(sorted(places.items())),
+            paid=sum(count for place, count in places.items() if place <= _PAID),
+            roi=self._roi(),
+            bounties=sum(finish.bounties() for finish in self._finishes),
+        )
+
+    def _roi(self) -> tuple[float, ...]:
+        """Returns the mean return and its standard error, or nothing without one."""
+        returns = [finish.roi() for finish in self._finishes]
+        if not returns:
+            return ()
+        if len(returns) == 1:
+            return (returns[0], 0)
+        error = statistics.stdev(returns) / len(returns) ** 0.5
+        return (statistics.mean(returns), error)
