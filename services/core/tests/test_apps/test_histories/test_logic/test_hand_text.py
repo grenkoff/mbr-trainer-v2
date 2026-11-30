@@ -55,7 +55,7 @@ def test_hand_text_reads_the_actions() -> None:
         Action(name='e5f6a7b8', verb='sb', amount=600),
         Action(name='c9d0e1f2', verb='bb', amount=1200),
         Action(name='a1b2c3d4', verb='fold'),
-        Action(name=_HERO, verb='raise', amount=16650, to=17850, all_in=True),
+        Action(name=_HERO, verb='raise', amount=16650, all_in=True),
     )
     assert actions[-1] == Action(name=_HERO, verb='show')
 
