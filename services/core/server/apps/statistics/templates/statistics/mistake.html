@@ -1,27 +1,27 @@
 {% extends "site/layout.html" %}
-{% block title %}Раздача {{ row.0 }}{% endblock title %}
+{% block title %}Раздача {{ row.hand }}{% endblock title %}
 {% block content %}
-  <h1 class="ds-heading mb-6">Раздача {{ row.0 }}</h1>
+  <h1 class="ds-heading mb-6">Раздача {{ row.hand }}</h1>
   <section class="ds-card mb-8">
     <dl class="grid grid-cols-2 gap-2">
       <dt>Время</dt>
-      <dd>{{ row.1 }}</dd>
+      <dd>{{ row.played }}</dd>
       <dt>Игроков, позиция</dt>
-      <dd>{{ row.2 }}, {{ row.3 }}</dd>
+      <dd>{{ row.players }}, {{ row.position }}</dd>
       <dt>Решение, стек</dt>
-      <dd>{{ row.4 }}, {{ row.5 }} bb</dd>
+      <dd>{{ row.kind }}, {{ row.depth }} bb</dd>
       <dt>Карты</dt>
-      <dd>{{ row.6 }} ({{ label }})</dd>
+      <dd>{{ row.cards }} ({{ label }})</dd>
       <dt>Ответ Hero</dt>
-      <dd>{{ row.7 }}</dd>
+      <dd>{{ row.answer }}</dd>
       <dt>Решение HRC</dt>
-      <dd>{{ row.8 }}</dd>
+      <dd>{{ row.best }}</dd>
       <dt>EV розыгрыша</dt>
       <dd>{{ gain }} BI</dd>
       <dt>EV фолда</dt>
       <dd>{{ fold }} BI</dd>
       <dt>Потеря</dt>
-      <dd>{{ row.9 }} BI</dd>
+      <dd>{{ row.loss }} BI</dd>
     </dl>
   </section>
   <section class="ds-card">
