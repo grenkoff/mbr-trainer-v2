@@ -25,8 +25,19 @@ _SEAT: Final = re.compile(
 _ACTION: Final = re.compile(
     r'^(?P<name>[^:\s]+): (?P<verb>posts the ante|posts small blind|'
     r'posts big blind|folds|checks|calls|bets|raises|shows)'
-    r'(?: (?P<amount>[\d,]+))?',
+    r'(?: (?P<amount>[\d,]+))?(?: to (?P<to>[\d,]+))?(?P<all_in> and is all-in)?',
 )
+_STREET: Final = re.compile(
+    r'^\*\*\* (?P<street>HOLE CARDS|FLOP|TURN|RIVER|SHOWDOWN) \*\*\*',
+)
+_STREETS: Final = MappingProxyType({
+    'HOLE CARDS': 'PRE',
+    'FLOP': 'FLOP',
+    'TURN': 'TURN',
+    'RIVER': 'RIVER',
+    'SHOWDOWN': 'SHOWDOWN',
+})
+_PREFLOP: Final = 'PRE'
 _NAME: Final = 'name'
 _TIME: Final = '%Y/%m/%d %H:%M:%S'
 _FINAL_TABLE_SEATS: Final = 9
@@ -84,14 +95,7 @@ class HandLines:
 
     def hand(self, header: re.Match[str], table: re.Match[str]) -> Hand:
         """Returns the hand of these lines under its header and table lines."""
-        actions = tuple(
-            Action(
-                name=match[_NAME],
-                verb=_VERBS[match['verb']],
-                amount=_chips(match['amount']),
-            )
-            for match in self._matches(_ACTION)
-        )
+        actions = self._actions()
         return Hand(
             number=header['number'],
             tournament=header['tournament'],
@@ -103,6 +107,15 @@ class HandLines:
             final_stage=int(table['seats']) == _FINAL_TABLE_SEATS,
             seats=self._seats(int(table['button']), actions),
             actions=actions,
+        )
+
+    def _actions(self) -> tuple[Action, ...]:
+        """Returns the actions of the hand, each on its street."""
+        streets = itertools.accumulate(self._lines, _street, initial=_PREFLOP)
+        matches = map(_ACTION.match, self._lines)
+        found = zip(matches, itertools.islice(streets, 1, None), strict=True)
+        return tuple(
+            _action(match, street) for match, street in found if match is not None
         )
 
     def _seats(self, button: int, actions: tuple[Action, ...]) -> tuple[Seat, ...]:
@@ -128,6 +141,24 @@ class HandLines:
         """Returns the matches of the pattern in the lines, in their order."""
         found = map(pattern.match, self._lines)
         return [match for match in found if match is not None]
+
+
+def _street(street: str, line: str) -> str:
+    """Returns the street after a line: the one it opens, or the one before."""
+    opened = _STREET.match(line)
+    return _STREETS[opened['street']] if opened else street
+
+
+def _action(match: re.Match[str], street: str) -> Action:
+    """Returns the action of a matched line on its street."""
+    return Action(
+        name=match[_NAME],
+        verb=_VERBS[match['verb']],
+        amount=_chips(match['amount']),
+        street=street,
+        to=_chips(match['to']),
+        all_in=match['all_in'] is not None,
+    )
 
 
 def _chips(text: str | None) -> int:
