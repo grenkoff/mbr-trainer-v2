@@ -1,0 +1,100 @@
+"""Tests of the results of a tournament adjusted for the all-ins shown."""
+
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
+from typing import Final, final
+
+import attrs
+
+from server.apps.statistics.logic.adjusted import Adjusted, Dealt, Swings
+from server.apps.statistics.logic.allin import Deal, Outcome
+
+_HERO: Final = 'Hero'
+_FIRST: Final = 'v1'
+_SECOND: Final = 'v2'
+_BOARD: Final = ('2c', '7d', '9h', 'Js', '3s')
+_ACES: Final = ('Ah', 'Ad')
+_KINGS: Final = ('Kh', 'Kd')
+_QUEENS: Final = ('Qh', 'Qd')
+_JACKS: Final = ('Jh', 'Jd')
+_SECOND_WINS: Final = ((1, 0), 1.0)
+_PREFLOP: Final = 'PRE'
+
+type Ranked = tuple[tuple[tuple[int, ...], float], ...]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class _Boards:
+    """Run-outs fixed by the first card shown and the cards of the board."""
+
+    _outcomes: Mapping[tuple[str, int], Ranked]
+
+    def outcomes(
+        self,
+        holes: Sequence[tuple[str, ...]],
+        board: Sequence[str],
+    ) -> Ranked:
+        """Returns the outcomes fixed for these hands and this board."""
+        return self._outcomes[holes[0][0], len(board)]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class _Chips:
+    """Money of Hero: his chips in thousands, less a buy-in per player left."""
+
+    def money(self, name: str, before: Mapping[str, int], outcome: Outcome) -> float:
+        """Returns the money of Hero after an outcome."""
+        return outcome.stacks[name] / 1000 - len(outcome.alive())
+
+
+_LIKELY: Final = (((0, 1), 0.75), ((1, 0), 0.25))
+_EVEN: Final = (((0, 1), 0.5), ((1, 0), 0.5))
+_BOARDS: Final = _Boards(
+    MappingProxyType({
+        ('Q', 0): _LIKELY,
+        ('Q', 5): (_SECOND_WINS,),
+        ('A', 0): _LIKELY,
+        ('A', 5): (_SECOND_WINS,),
+        ('K', 0): _EVEN,
+        ('K', 5): (_SECOND_WINS,),
+    }),
+)
+
+
+def _allin(
+    stacks: Mapping[str, int],
+    put: Mapping[str, int],
+    shown: Mapping[str, tuple[str, ...]],
+) -> Deal:
+    """Returns a hand all-in preflop between the players shown."""
+    live = tuple(shown)
+    return Deal(stacks, put, live, shown, _BOARD, _PREFLOP, MappingProxyType({}))
+
+
+def test_rush_chips_and_final_money_are_adjusted() -> None:
+    rush = _allin(
+        {_HERO: 1000, _FIRST: 1000},
+        {_HERO: 1000, _FIRST: 1000},
+        {_HERO: _QUEENS, _FIRST: _JACKS},
+    )
+    mine = _allin(
+        {_HERO: 2000, _FIRST: 3000, _SECOND: 4000},
+        {_HERO: 2000, _FIRST: 2000},
+        {_HERO: _ACES, _FIRST: _JACKS},
+    )
+    others = _allin(
+        {_HERO: 1000, _FIRST: 3000, _SECOND: 4000},
+        {_FIRST: 3000, _SECOND: 3000},
+        {_FIRST: _KINGS, _SECOND: _JACKS},
+    )
+    hands = (
+        Dealt(rush, final=False),
+        Dealt(mine, final=True),
+        Dealt(others, final=True),
+    )
+
+    swings = Adjusted(hands, _BOARDS, _Chips()).swings()
+
+    assert swings == Swings(-1000, 500, 0, 1.75, 1.25, 0.5)
