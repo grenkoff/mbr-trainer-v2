@@ -8,20 +8,23 @@ from server.apps.library.infra.engine import HrcEngine
 from server.apps.library.logic.queue import Claim, UnsolvableSetupError
 
 _ENGINE: Final = HrcEngine((4, 3, 2), 0.945)
+_LEVEL: Final = (600, 1200, 150)
+_HEADS_UP: Final = Claim(job='job', stacks=(9000, 6000), blinds=_LEVEL)
+_FORCED: Final = (20000, 100, 800, 9000)
 
 
 def test_engine_solves_a_heads_up_set_up() -> None:
-    claim = Claim(job='job', stacks=(9000, 6000), blinds=(600, 1200, 150))
+    solved = _ENGINE.solve(_HEADS_UP)
 
-    solved = _ENGINE.solve(claim)
-
-    assert (solved.seats, solved.keys) == ((0, 1), ((0,), (0, 1)))
-    assert len(solved.plays[0]) == len(solved.gains[1]) == 169
+    assert solved.seats == (0, 1)
+    assert solved.keys == ((0,), (0, 1))
+    shove, call = solved.plays[0], solved.gains[1]
+    assert len(shove) == len(call) == 169
     assert solved.folds[0] > 0
 
 
-def test_engine_refuses_two_players_all_in_from_posting() -> None:
-    claim = Claim(job='job', stacks=(20000, 100, 800, 9000), blinds=(700, 1400, 175))
+def test_two_forced_players_are_refused() -> None:
+    claim = Claim(job='job', stacks=_FORCED, blinds=(700, 1400, 175))
 
     with pytest.raises(UnsolvableSetupError):
         _ENGINE.solve(claim)
