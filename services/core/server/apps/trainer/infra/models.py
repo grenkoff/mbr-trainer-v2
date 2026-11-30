@@ -66,7 +66,13 @@ class Catalog:
 
     def models(self) -> Mapping[str, Model]:
         """Returns every model with the prizes and the mean bounty."""
-        return MappingProxyType({})
+        payouts = self._payouts
+        return MappingProxyType({
+            'hrc': NextHand(payouts, (self._bounty, True)),
+            'bounty': PushFold(payouts, (self._bounty, True)),
+            'bounty-now': PushFold(payouts, (self._bounty, False)),
+            'icm': PushFold(payouts, (0, False)),
+        })
 
 
 def _decision(answer: Answer) -> Decision:
