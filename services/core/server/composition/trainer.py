@@ -16,6 +16,7 @@ from server.apps.trainer.logic.usecases import (
     answer_spot,
     deal_spot,
     import_answers,
+    show_board,
 )
 
 
@@ -33,6 +34,10 @@ def inject(container: punq.Container) -> None:
     container.register(
         answer_spot.AnswerSpot,
         instance=answer_spot.AnswerSpot(deals, answers, WallClock()),
+    )
+    container.register(
+        show_board.ShowBoard,
+        instance=show_board.ShowBoard(answers),
     )
     container.register(
         import_answers.ImportAnswers,

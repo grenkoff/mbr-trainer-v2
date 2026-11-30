@@ -10,6 +10,7 @@ from server.apps.trainer.logic.deals import Judged
 from server.apps.trainer.logic.hands import Hand
 from server.apps.trainer.logic.spots import CALL, OPEN, POSITIONS, Spot
 from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
+from server.apps.trainer.views.board import Marked
 
 _ALL_IN: Final = 'all-in'
 _FOLDED: Final = 'фолд'
@@ -114,10 +115,5 @@ class Rated:
         players = len(judged.spot.table.stacks)
         word = 'игрока' if players < _MANY else 'игроков'
         change = format(judged.change, '+.1f')
-        return f'Рейтинг, {players} {word}: {self._rating()} ({change})'
-
-    def _rating(self) -> str:
-        """Returns the rating, with ? while it is provisional."""
-        standing = self._judged.standing
-        mark = '?' if standing.provisional() else ''
-        return f'{round(standing.rating)}{mark}'
+        rating = Marked(judged.standing).text()
+        return f'Рейтинг, {players} {word}: {rating} ({change})'

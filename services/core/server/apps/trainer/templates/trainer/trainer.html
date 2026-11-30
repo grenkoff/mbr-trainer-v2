@@ -104,4 +104,28 @@
       </details>
     </section>
   {% endif %}
+  {% if ratings %}
+    <section class="ds-card mt-8">
+      <h2 class="ds-subheading mb-4">Рейтинг</h2>
+      <table class="mb-2 w-full text-left">
+        <thead>
+          <tr>
+            <th>Игроков</th>
+            <th>Рейтинг</th>
+            <th>Ответов</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for players, rating, games in ratings %}
+            <tr>
+              <td>{{ players }}</td>
+              <td>{{ rating }}</td>
+              <td>{{ games }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="ds-muted">{{ totals }}</p>
+    </section>
+  {% endif %}
 {% endblock content %}
