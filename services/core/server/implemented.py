@@ -8,6 +8,7 @@ from server.composition import (
     library,
     outbox,
     statistics,
+    swings,
     trainer,
 )
 
@@ -19,5 +20,6 @@ def populate_dependencies(container: punq.Container) -> punq.Container:
     library.inject(container)
     outbox.inject(container)
     statistics.inject(container)
+    swings.inject(container)
     trainer.inject(container)
     return container
