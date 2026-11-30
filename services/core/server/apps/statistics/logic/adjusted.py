@@ -28,6 +28,13 @@ class Dealt:
     final: bool
 
 
+class Deals(Protocol):
+    """Hands of the tournaments as the results read them."""
+
+    def dealt(self, tournament: str) -> tuple[Dealt, ...]:
+        """Returns the hands of a tournament in the order played."""
+
+
 @final
 @attrs.define(slots=True, frozen=True)
 class Swings:
