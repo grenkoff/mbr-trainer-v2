@@ -1,0 +1,54 @@
+"""Hero's tournaments as the statistics read them, and the filter of a page."""
+
+import datetime as dt
+from decimal import Decimal
+from typing import Protocol, final
+
+import attrs
+
+from server.apps.statistics.logic.preflop import Seen
+from server.apps.statistics.logic.results import Finish, Totals
+from server.apps.statistics.logic.stages import Stage
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Tournament:
+    """Tournament: when it started, its buy-in and finish if summed up, Hero's hands."""
+
+    started: dt.datetime
+    buyin: tuple[Decimal, ...]
+    finish: tuple[Finish, ...]
+    seen: tuple[Seen, ...]
+
+
+class Tournaments(Protocol):
+    """Hero's tournaments."""
+
+    def played(self) -> tuple[Tournament, ...]:
+        """Returns every tournament Hero played."""
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Filter:
+    """Tournaments started between two days, of one buy-in or of any."""
+
+    first: dt.date = dt.date.min
+    last: dt.date = dt.date.max
+    buyin: tuple[Decimal, ...] = ()
+
+    def keeps(self, tournament: Tournament) -> bool:
+        """Tells whether a tournament passes the filter."""
+        within = self.first <= tournament.started.date() <= self.last
+        return within and (not self.buyin or tournament.buyin == self.buyin)
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Stats:
+    """Results and preflop counts of the tournaments filtered, and every buy-in played."""
+
+    totals: Totals
+    stages: tuple[Stage, ...]
+    buyins: tuple[Decimal, ...]
