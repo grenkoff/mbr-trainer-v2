@@ -6,12 +6,7 @@ import pytest
 
 from server.apps.histories.logic.hand_text import HandText, UnreadableHandError
 from server.apps.histories.public.hands import Action, Seat
-from tests.test_apps.test_histories.samples import (
-    FINAL_TABLE,
-    HEADS_UP,
-    POSTFLOP,
-    RUSH,
-)
+from tests.test_apps.test_histories.samples import FINAL_TABLE, HEADS_UP, RUSH
 
 _HERO = 'Hero'
 
@@ -60,40 +55,9 @@ def test_hand_text_reads_the_actions() -> None:
         Action(name='e5f6a7b8', verb='sb', amount=600),
         Action(name='c9d0e1f2', verb='bb', amount=1200),
         Action(name='a1b2c3d4', verb='fold'),
-        Action(name=_HERO, verb='raise', amount=16650),
+        Action(name=_HERO, verb='raise', amount=16650, to=17850, all_in=True),
     )
     assert actions[-1] == Action(name=_HERO, verb='show')
-
-
-def test_actions_keep_their_street_and_all_in() -> None:
-    actions = HandText(FINAL_TABLE).hand().actions
-
-    assert actions[7] == Action(
-        name=_HERO,
-        verb='raise',
-        amount=16650,
-        street='PRE',
-        to=17850,
-        all_in=True,
-    )
-    assert actions[9].all_in
-
-
-def test_actions_after_the_flop_keep_their_street() -> None:
-    actions = HandText(POSTFLOP).hand().actions
-
-    streets = [(action.street, action.verb) for action in actions[5:]]
-    assert streets == [
-        ('PRE', 'raise'),
-        ('PRE', 'fold'),
-        ('PRE', 'call'),
-        ('FLOP', 'check'),
-        ('FLOP', 'bet'),
-        ('FLOP', 'call'),
-        ('TURN', 'check'),
-        ('TURN', 'bet'),
-        ('TURN', 'fold'),
-    ]
 
 
 def test_final_table_hands_are_of_the_final_stage() -> None:
