@@ -1,5 +1,14 @@
 //! Showdowns between shown hands, run out over every board still to come.
 
+use std::collections::BTreeMap;
+
+use crate::domain::hand::{Hand, Strength};
+
+/// Number of cards in the deck.
+const DECK: u8 = 52;
+/// Number of cards of a full board.
+const BOARD: usize = 5;
+
 /// Outcome of a run-out: how many players beat each one, and its probability.
 pub type Outcome = (Vec<usize>, f64);
 
@@ -25,12 +34,82 @@ pub trait Runouts {
     fn outcomes(&self) -> Option<Vec<Outcome>>;
 }
 
+impl Showdown {
+    /// Tells whether no card is dealt twice and the board has five cards at most.
+    fn possible(&self) -> bool {
+        let dealt: Vec<u8> = self.dealt().collect();
+        let distinct = (0..DECK).filter(|card| dealt.contains(card)).count();
+        self.board.len() <= BOARD && distinct == dealt.len()
+    }
+
+    /// Returns every card dealt: the hole cards and the board.
+    fn dealt(&self) -> impl Iterator<Item = u8> + '_ {
+        self.holes.iter().flatten().chain(&self.board).copied()
+    }
+
+    /// Returns how many players beat each one on a full board.
+    fn beaten(&self, board: &[u8]) -> Vec<usize> {
+        let strengths: Vec<u32> = self
+            .holes
+            .iter()
+            .map(|hole| {
+                let mut seven = [0; 7];
+                seven[..2].copy_from_slice(hole);
+                seven[2..].copy_from_slice(board);
+                Hand::new(seven).strength()
+            })
+            .collect();
+        strengths
+            .iter()
+            .map(|mine| strengths.iter().filter(|other| *other > mine).count())
+            .collect()
+    }
+}
+
 impl Runouts for Showdown {
     fn outcomes(&self) -> Option<Vec<Outcome>> {
-        Some(vec![
-            (Vec::with_capacity(self.holes.len()), 0.0);
-            self.board.len()
-        ])
+        if !self.possible() {
+            return None;
+        }
+        let dealt: Vec<u8> = self.dealt().collect();
+        let deck: Vec<u8> = (0..DECK).filter(|card| !dealt.contains(card)).collect();
+        let mut tally: BTreeMap<Vec<usize>, u32> = BTreeMap::new();
+        Boards::new(&deck).visit(0, &mut self.board.clone(), &mut |board| {
+            *tally.entry(self.beaten(board)).or_insert(0) += 1;
+        });
+        let total = f64::from(tally.values().sum::<u32>());
+        Some(
+            tally
+                .into_iter()
+                .map(|(beaten, count)| (beaten, f64::from(count) / total))
+                .collect(),
+        )
+    }
+}
+
+/// Boards still to come out of the cards left in the deck.
+struct Boards<'deck> {
+    /// Cards left in the deck.
+    deck: &'deck [u8],
+}
+
+impl<'deck> Boards<'deck> {
+    /// Creates the boards out of the cards left.
+    const fn new(deck: &'deck [u8]) -> Self {
+        Self { deck }
+    }
+
+    /// Shows every full board that adds cards from a place of the deck on to a board.
+    fn visit(&self, from: usize, board: &mut Vec<u8>, seen: &mut dyn FnMut(&[u8])) {
+        if board.len() == BOARD {
+            seen(board);
+            return;
+        }
+        for (place, &card) in self.deck.iter().enumerate().skip(from) {
+            board.push(card);
+            self.visit(place + 1, board, seen);
+            board.pop();
+        }
     }
 }
 
