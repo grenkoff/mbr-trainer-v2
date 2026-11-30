@@ -39,6 +39,5 @@ class Lines:
 
     def _share(self, key: Key) -> float:
         """Returns the share of the combos played at a decision."""
-        pairs = zip(self._decisions[key].plays, WEIGHTS, strict=True)
-        played = sum(play * weight for play, weight in pairs)
+        played = math.sumprod(self._decisions[key].plays, WEIGHTS)
         return played / _COMBOS
