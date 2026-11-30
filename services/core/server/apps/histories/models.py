@@ -1,6 +1,7 @@
 """Database models of histories."""
 
 import uuid
+from decimal import Decimal
 from typing import Final, final, override
 
 from django.db import models
@@ -12,7 +13,7 @@ _MONEY_DIGITS: Final = 10
 _MONEY_PLACES: Final = 2
 
 
-def _money() -> models.DecimalField[object, object]:
+def _money() -> models.DecimalField[Decimal, Decimal]:
     """Returns a field of an amount of dollars and cents."""
     return models.DecimalField(
         max_digits=_MONEY_DIGITS,

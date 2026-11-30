@@ -34,4 +34,4 @@ class Tournaments(Protocol):
     """Facade: the tournaments Hero played, as histories keep them."""
 
     def played(self) -> tuple[Played, ...]:
-        """Returns every tournament with its summary and its hands in the order played."""
+        """Returns every tournament with its summary and hands in the order played."""
