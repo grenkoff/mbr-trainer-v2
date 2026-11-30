@@ -65,6 +65,10 @@ class Outcome:
     stacks: Mapping[str, float]
     knockouts: Mapping[str, Shares]
 
+    def alive(self) -> dict[str, float]:
+        """Returns the players with chips after the hand."""
+        return {name: chips for name, chips in self.stacks.items() if chips > 0}
+
 
 @final
 @attrs.define(slots=True, frozen=True)
