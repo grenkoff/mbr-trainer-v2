@@ -220,16 +220,10 @@ impl Spot {
 mod tests {
     use super::{Choice, Deck, Equilibrium, Spot};
     use crate::domain::cards::{Classes, Grid};
+    use crate::domain::golden::{Expected, Golden};
     use crate::domain::icm::Prizes;
     use crate::domain::table::{Bounties, Prized, Table};
     use crate::domain::tables::{Embedded, Showdowns};
-
-    type Expected = (
-        &'static [usize],
-        f64,
-        f64,
-        &'static [(&'static str, f64, f64)],
-    );
 
     fn deck() -> Deck {
         Deck::new(
@@ -252,24 +246,8 @@ mod tests {
         Spot::new(table, deck(), false)
     }
 
-    fn assert_matches(spot: &Spot, expected: &[Expected]) {
-        let decisions = spot.solve();
-        let combos = Grid.combos();
-        for (key, range, fold, hands) in expected {
-            let found = decisions.iter().find(|decision| decision.key() == *key);
-            assert!(found.is_some(), "no decision {key:?}");
-            let Some(decision) = found else { continue };
-            let played = decision.play().iter().zip(&combos);
-            let share = played.map(|(play, count)| play * count).sum::<f64>() / 13.26;
-            assert!((share - range).abs() < 0.5, "{key:?} {share}");
-            assert!((decision.fold() - fold).abs() < 1e-3, "{key:?}");
-            for (label, play, gain) in *hands {
-                let class = Grid.class(label).unwrap_or(0);
-                let (played, gained) = (decision.play()[class], decision.gain()[class]);
-                assert!((played - play).abs() < 0.05, "{key:?} {label} {played}");
-                assert!((gained - gain).abs() < 1e-3, "{key:?} {label} {gained}");
-            }
-        }
+    fn assert_matches(spot: &Spot, expected: &'static [Expected]) {
+        Golden::new(expected).check(&spot.solve());
     }
 
     #[test]

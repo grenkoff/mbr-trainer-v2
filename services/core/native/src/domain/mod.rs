@@ -4,6 +4,8 @@ pub mod board;
 pub mod cards;
 pub mod fgs;
 pub mod game;
+#[cfg(test)]
+mod golden;
 pub mod hrc;
 pub mod icm;
 pub mod seating;

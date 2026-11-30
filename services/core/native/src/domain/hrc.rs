@@ -62,18 +62,12 @@ impl Model for Hrc {
 mod tests {
     use super::{Hrc, Model};
     use crate::domain::cards::{Classes, Grid};
-    use crate::domain::game::{Choice, Deck, Equilibrium};
+    use crate::domain::game::{Deck, Equilibrium};
+    use crate::domain::golden::{Expected, Golden};
     use crate::domain::icm::Prizes;
     use crate::domain::seating::Blinds;
     use crate::domain::table::{Bounties, Prized};
     use crate::domain::tables::{Embedded, Showdowns};
-
-    type Expected = (
-        &'static [usize],
-        f64,
-        f64,
-        &'static [(&'static str, f64, f64)],
-    );
 
     fn hrc(stacks: &[f64], blinds: Blinds) -> Hrc {
         let deck = Deck::new(
@@ -86,28 +80,12 @@ mod tests {
         Hrc::new(stacks.to_vec(), blinds, prized, deck)
     }
 
-    fn assert_matches(model: &Hrc, seats: &[usize], expected: &[Expected]) {
+    fn assert_matches(model: &Hrc, seats: &[usize], expected: &'static [Expected]) {
         let found = model.spot();
         assert!(found.is_some(), "no spot");
         let Some((spot, order)) = found else { return };
         assert_eq!(order, seats);
-        let decisions = spot.solve();
-        let combos = Grid.combos();
-        for (key, range, fold, hands) in expected {
-            let found = decisions.iter().find(|decision| decision.key() == *key);
-            assert!(found.is_some(), "no decision {key:?}");
-            let Some(decision) = found else { continue };
-            let played = decision.play().iter().zip(&combos);
-            let share = played.map(|(play, count)| play * count).sum::<f64>() / 13.26;
-            assert!((share - range).abs() < 0.5, "{key:?} {share}");
-            assert!((decision.fold() - fold).abs() < 1e-3, "{key:?}");
-            for (label, play, gain) in *hands {
-                let class = Grid.class(label).unwrap_or(0);
-                let (played, gained) = (decision.play()[class], decision.gain()[class]);
-                assert!((played - play).abs() < 0.05, "{key:?} {label} {played}");
-                assert!((gained - gain).abs() < 1e-3, "{key:?} {label} {gained}");
-            }
-        }
+        Golden::new(expected).check(&spot.solve());
     }
 
     #[test]
