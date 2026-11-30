@@ -101,7 +101,7 @@ impl<'deck> Boards<'deck> {
 
     /// Shows every full board that adds cards from a place of the deck on to a board.
     fn visit(&self, from: usize, board: &mut Vec<u8>, seen: &mut dyn FnMut(&[u8])) {
-        if board.len() == BOARD {
+        if board.len() >= BOARD {
             seen(board);
             return;
         }
