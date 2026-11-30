@@ -8,6 +8,7 @@ from django.shortcuts import render
 from django.views import View
 
 from server.apps.statistics.logic.mistakes import ANY, Query
+from server.apps.statistics.logic.stages import POSITIONS
 from server.apps.statistics.logic.usecases.show_mistakes import (
     ShowMistake,
     ShowMistakes,
@@ -15,12 +16,11 @@ from server.apps.statistics.logic.usecases.show_mistakes import (
 from server.apps.statistics.views.errors import Errors, Shown
 from server.common.di import HasContainer
 
-_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _PAGE: Final = 'page'
 _COUNTS: Final = tuple(map(str, range(2, 10)))
 _PLAYERS: Final = (('', 'Любое'), *zip(_COUNTS, _COUNTS, strict=True))
 _KINDS: Final = ((ANY, 'Любое'), ('open', 'Пуш'), ('call', 'Колл пуша'))
-_SEATS: Final = ((ANY, 'Любая'), *zip(_POSITIONS, _POSITIONS, strict=True))
+_SEATS: Final = ((ANY, 'Любая'), *zip(POSITIONS, POSITIONS, strict=True))
 
 
 def _select() -> forms.Select:
