@@ -231,7 +231,7 @@ impl Category {
             .chain(std::iter::repeat(0))
             .take(STRAIGHT)
             .fold(self.order, |strength, rank| {
-                strength << NIBBLE | u32::from(rank)
+                (strength << NIBBLE) + u32::from(rank)
             })
     }
 }
