@@ -76,6 +76,7 @@ pub trait Worth: Send + Sync {
 }
 
 /// Strategy: ICM of the prizes plus the bounties won in the hand and those still to come.
+#[derive(Clone)]
 pub struct Prized {
     /// Prizes of the places.
     prizes: Prizes,
@@ -217,10 +218,11 @@ impl<'table> Allin<'table> {
             .flat_map(|&(_, risk)| layers.knockout(risk))
             .collect();
         busted.sort_by(|one, other| self.table.stacks[*other].total_cmp(&self.table.stacks[*one]));
+        let order = if busted.len() > 1 { busted } else { Vec::new() };
         let split = self.ranking.iter().any(|group| group.len() > 1);
         self.table
             .worth
-            .worth(&Ending::new(&after, &knockouts, &busted, split))
+            .worth(&Ending::new(&after, &knockouts, &order, split))
     }
 
     /// Returns every player all-in with the chips he risks, at most the second largest stack.
@@ -491,6 +493,21 @@ mod tests {
                     0.0
                 ]
             ),
+            "{values:?}"
+        );
+    }
+
+    #[test]
+    fn player_busted_alone_shares_the_last_places_with_a_player_left_without_chips() {
+        let values = table(
+            &[800.0, 20000.0, 6000.0, 9000.0],
+            &[800.0, 175.0, 175.0, 1575.0],
+            0.945,
+            true,
+        )
+        .allin(&[vec![1], vec![2]]);
+        assert!(
+            (values[0] - 1.0).abs() < 1e-9 && (values[2] - 1.0).abs() < 1e-9,
             "{values:?}"
         );
     }

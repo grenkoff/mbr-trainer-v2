@@ -1,8 +1,9 @@
 //! Final table of the HRC model: push/fold with the next hand valuing the end of this one.
 
+use crate::domain::fgs::Next;
 use crate::domain::game::{Deck, Spot};
-use crate::domain::seating::Blinds;
-use crate::domain::table::Prized;
+use crate::domain::seating::{Arrangement, Blinds, Placed, Seating};
+use crate::domain::table::{Prized, Table};
 
 /// Hand of the HRC model by the stacks before posting, in preflop order.
 pub struct Hrc {
@@ -37,9 +38,23 @@ pub trait Model {
 
 impl Model for Hrc {
     fn spot(&self) -> Option<(Spot, Vec<usize>)> {
-        let unused = (&self.stacks, &self.blinds, &self.prized, &self.deck);
-        drop(unused);
-        None
+        let arranged = Seating::new(self.stacks.clone(), self.blinds).arranged()?;
+        let seats = arranged.order().to_vec();
+        let next = Next::new(
+            self.prized.clone(),
+            seats.clone(),
+            self.blinds,
+            self.deck.clone(),
+        );
+        let table = Table::new(
+            seats.iter().map(|&seat| self.stacks[seat]).collect(),
+            arranged.posted().to_vec(),
+            Box::new(next),
+        );
+        Some((
+            Spot::new(table, self.deck.clone(), arranged.forced()),
+            seats,
+        ))
     }
 }
 
