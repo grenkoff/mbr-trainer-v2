@@ -50,7 +50,7 @@ class StoredQueue:
 
     def empty(self) -> bool:
         """Tells whether no set-up waits to be claimed."""
-        return True
+        return not models.SolveJob.objects.filter(status='queued').exists()
 
     def finish(self, claim: Claim, solved: Solved) -> None:
         """Keeps the solution of a claimed set-up and tells other modules."""

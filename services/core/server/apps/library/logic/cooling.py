@@ -53,4 +53,4 @@ class Emptied:
 
     def wait(self, timeout: float) -> bool:
         """Comes at once when nothing waits, else waits for the other stop."""
-        return self._stop.wait(timeout)
+        return self._backlog.empty() or self._stop.wait(timeout)
