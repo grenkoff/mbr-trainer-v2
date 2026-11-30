@@ -9,6 +9,7 @@ _SIDE: Final = 13
 _PAIR: Final = 6
 _SUITED: Final = 4
 _OFFSUIT: Final = 12
+_KINDS: Final = ('o', 's')
 
 
 @final
@@ -20,7 +21,12 @@ class Holding:
 
     def index(self) -> int:
         """Returns the place of the class on the grid: suited above the diagonal."""
-        return 0
+        ranks = [card[0] for card in self._cards]
+        high, low = sorted(map(_RANKS.index, ranks))
+        suits = {card[1] for card in self._cards}
+        if len(suits) == 1:
+            return high * _SIDE + low
+        return low * _SIDE + high
 
 
 @final
@@ -32,8 +38,16 @@ class Cell:
 
     def label(self) -> str:
         """Returns the label of the class, such as AKs, AKo or 77."""
-        return ''
+        row, column = divmod(self._index, _SIDE)
+        places = sorted((row, column))
+        ranks = ''.join(map(_RANKS.__getitem__, places))
+        if row == column:
+            return ranks
+        return ranks + _KINDS[row < column]
 
     def combos(self) -> int:
         """Returns how many combos of two cards the class holds."""
-        return 0
+        row, column = divmod(self._index, _SIDE)
+        if row == column:
+            return _PAIR
+        return _SUITED if row < column else _OFFSUIT
