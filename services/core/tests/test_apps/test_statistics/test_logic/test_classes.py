@@ -25,4 +25,6 @@ def test_cards_give_the_class_of_hands(
 
 
 def test_grid_holds_every_combo() -> None:
-    assert sum(Cell(index).combos() for index in range(169)) == 1326
+    combos = [Cell(index).combos() for index in range(169)]
+
+    assert sum(combos) == 1326
