@@ -1,19 +1,14 @@
 """Hero's decisions read through the facades of histories and library."""
 
-from typing import Final, final
+from typing import final
 
 import attrs
 
-from server.apps.histories.public.hands import Hand, Seat
 from server.apps.histories.public.tournaments import Tournaments
-from server.apps.library.public.solutions import Solution, Solutions
-from server.apps.statistics.logic.decisions import Choice, Plan, Scored, Table
-from server.apps.statistics.logic.preflop import HERO, Move
-from server.apps.statistics.logic.scoring import Scoring
-
-_POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
-_PREFLOP: Final = 'PRE'
-_BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
+from server.apps.library.public.solutions import Solutions
+from server.apps.statistics.infra.tables import decisions, plan
+from server.apps.statistics.logic.decisions import Scored
+from server.apps.statistics.logic.preflop import HERO
 
 
 @final
@@ -34,44 +29,13 @@ class ScoredDecisions:
         ]
         numbers = [hand.number for hand in hands]
         plans = {
-            solution.hand: solution for solution in self._solutions.solved(numbers)
+            solution.hand: plan(solution)
+            for solution in self._solutions.solved(numbers)
         }
         return tuple(
             scored
             for hand in hands
             if hand.number in plans
-            for scored in Scoring(_table(hand), _plan(plans[hand.number])).scored()
+            for scored in decisions(hand, plans[hand.number], HERO)
             if scored.judged()
         )
-
-
-def _table(hand: Hand) -> Table:
-    """Returns a final-table hand of histories as the scoring reads it."""
-    seats = sorted(hand.seats, key=_order)
-    moves = (
-        Move(action.name, action.verb, action.all_in)
-        for action in hand.actions
-        if action.street == _PREFLOP and action.verb in _BETTING
-    )
-    return Table(
-        hand=hand.number,
-        played_at=hand.played_at,
-        big_blind=hand.big_blind,
-        seats=tuple((seat.name, seat.stack) for seat in seats),
-        moves=tuple(moves),
-        cards=hand.cards,
-    )
-
-
-def _order(seat: Seat) -> int:
-    """Returns the place of a seat in preflop order."""
-    return _POSITIONS.index(seat.position)
-
-
-def _plan(solution: Solution) -> Plan:
-    """Returns a solution of library as the scoring reads it."""
-    choices = (
-        Choice(decision.key, decision.plays, decision.gains, decision.fold)
-        for decision in solution.decisions
-    )
-    return Plan(solution.seats, tuple(choices), forced=solution.forced)
