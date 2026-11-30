@@ -44,3 +44,12 @@ def test_players_busted_together_finish_by_stacks(chips: int, prize: int) -> Non
     money = Worth().money(_HERO, before, Outcome(1, after, _NONE))
 
     assert money == prize
+
+
+def test_player_left_with_a_chip_is_not_busted() -> None:
+    before = {_HERO: 2000, _FIRST: 5000, _SECOND: 3000}
+    after = {_HERO: 0, _FIRST: 9999, _SECOND: 1}
+
+    money = Worth().money(_HERO, before, Outcome(1, after, _NONE))
+
+    assert money == 2
