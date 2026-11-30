@@ -17,6 +17,7 @@ INSTALLED_APPS: tuple[str, ...] = (
     'server.apps.accounts',
     'server.apps.appearance',
     'server.apps.histories',
+    'server.apps.library',
     'server.common.outbox',
     # Default django apps:
     'django.contrib.auth',
