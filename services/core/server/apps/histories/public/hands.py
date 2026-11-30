@@ -17,11 +17,14 @@ class Seat(msgspec.Struct, frozen=True):
 
 @final
 class Action(msgspec.Struct, frozen=True):
-    """Action of a player with the chips it adds."""
+    """Action of a player on a street with the chips it adds, the total of a raise."""
 
     name: str
     verb: str
     amount: int = 0
+    street: str = 'PRE'
+    to: int = 0
+    all_in: bool = False
 
 
 @final
