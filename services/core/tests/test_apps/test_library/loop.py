@@ -1,0 +1,67 @@
+"""Doubles of the work, the thermometer and the stop of the solving loop."""
+
+from typing import Final, final
+
+import attrs
+
+WAIT: Final = 'wait'
+SOLVE: Final = 'solve'
+
+
+@final
+@attrs.define(slots=True)
+class Log:
+    """What the loop did, in order."""
+
+    steps: list[str] = attrs.Factory(list)
+
+
+@final
+@attrs.define(slots=True)
+class Readings:
+    """Thermometer that reads the temperatures given, then a cool one."""
+
+    temperatures: list[float]
+    sensor: bool = True
+
+    def degrees(self) -> tuple[float, ...]:
+        """Returns the next temperature, or nothing without a sensor."""
+        if not self.sensor:
+            return ()
+        return (self.temperatures.pop(0),) if self.temperatures else (60.0,)
+
+
+@final
+@attrs.define(slots=True)
+class Work:
+    """Queue of a number of set-ups to solve."""
+
+    log: Log
+    left: int
+
+    def deliver(self) -> bool:
+        """Solves one set-up when one is left."""
+        if not self.left:
+            return False
+        self.left -= 1
+        self.log.steps.append(SOLVE)
+        return True
+
+    def empty(self) -> bool:
+        """Tells whether nothing is left."""
+        return not self.left
+
+
+@final
+@attrs.define(slots=True)
+class StopAfter:
+    """Stop that comes at the last of a number of waits."""
+
+    log: Log
+    waits: int
+
+    def wait(self, timeout: float) -> bool:
+        """Writes down a wait; tells whether the stop came."""
+        self.log.steps.append(WAIT)
+        self.waits -= 1
+        return self.waits <= 0
