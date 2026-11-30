@@ -1,11 +1,15 @@
 """Results of a tournament as its hands went and adjusted for the all-ins shown."""
 
+import functools
+import itertools
+import operator
 from collections.abc import Mapping, Sequence
 from typing import Protocol, final
 
 import attrs
 
-from server.apps.statistics.logic.allin import Deal, Outcome, Runouts
+from server.apps.statistics.logic.allin import Allin, Deal, Outcome, Runouts
+from server.apps.statistics.logic.preflop import HERO
 
 
 class Money(Protocol):
@@ -36,6 +40,11 @@ class Swings:
     final_mine: float = 0
     final_others: float = 0
 
+    def __add__(self, other: Swings) -> Swings:
+        """Returns the swings of two tournaments added up."""
+        pairs = zip(attrs.astuple(self), attrs.astuple(other), strict=True)
+        return Swings(*itertools.starmap(operator.add, pairs))
+
 
 @final
 @attrs.define(slots=True, frozen=True)
@@ -48,4 +57,37 @@ class Adjusted:
 
     def swings(self) -> Swings:
         """Returns the swings of Hero in the tournament."""
-        return Swings()
+        return sum(map(self._swing, self._hands), Swings())
+
+    def _swing(self, dealt: Dealt) -> Swings:
+        """Returns the swing of Hero in one hand."""
+        allin = Allin(dealt.deal, self._runouts)
+        if dealt.final:
+            return self._final(dealt.deal, allin)
+        return self._rush(dealt.deal, allin)
+
+    def _rush(self, deal: Deal, allin: Allin) -> Swings:
+        """Returns how Hero's chips went in a hand of the Rush and how they would."""
+        start = deal.stacks[HERO]
+        return Swings(
+            rush=_chips(allin.actual()) - start,
+            rush_ev=allin.expected(_chips) - start,
+        )
+
+    def _final(self, deal: Deal, allin: Allin) -> Swings:
+        """Returns how Hero's money went in a hand of the final table and would."""
+        worth = functools.partial(self._money.money, HERO, deal.stacks)
+        before = worth(Outcome(1, deal.stacks, {}))
+        expected = allin.expected(worth) - before
+        mine = HERO in deal.live
+        return Swings(
+            final=worth(allin.actual()) - before,
+            final_ev=expected,
+            final_mine=expected if mine else 0,
+            final_others=0 if mine else expected,
+        )
+
+
+def _chips(outcome: Outcome) -> float:
+    """Returns the chips of Hero after an outcome."""
+    return outcome.stacks[HERO]
