@@ -41,7 +41,7 @@ class Seen:
 
     def counts(self) -> Counter[str]:
         """Returns the counts of the hand: dealt, VPIP, PFR and the chances taken."""
-        mine = [move for move in self.moves if move.name == HERO]
+        mine = self._mine()
         counts = Counter(
             hands=1,
             vpip=int(any(move.verb in _PUTS for move in mine)),
@@ -54,8 +54,22 @@ class Seen:
         return counts
 
     def showed(self) -> tuple[str, ...]:
-        """Returns call or shove when the player showed a call of a shove or an open shove."""
+        """Returns call or shove for a shown call of a shove or a shown open shove."""
+        mine = self._mine()
+        if not self.cards or not mine:
+            return ()
+        cut = self.moves.index(mine[0])
+        facing = _facing(self.moves[:cut])
+        answer = _answer(mine[0], facing)
+        if facing == _SHOVE and answer in {_CALL, _SHOVE}:
+            return (_CALL,)
+        if facing == _UNOPENED and answer == _SHOVE:
+            return ('shove',)
         return ()
+
+    def _mine(self) -> list[Move]:
+        """Returns the moves of the player."""
+        return [move for move in self.moves if move.name == self.player]
 
     def _chances(self, facing: str, answer: str) -> dict[str, int]:
         """Returns the chance Hero faced first and whether he took it."""

@@ -1,20 +1,33 @@
 """Tests of the preflop of a player other than Hero."""
 
+from typing import Final
+
 import pytest
 
 from server.apps.statistics.logic.preflop import Move, Seen
 from tests.test_apps.test_statistics import moves
 
+_SHOVED: Final = moves.hero(moves.RAISE, all_in=True)
+_CALLED: Final = moves.villain(moves.CALL)
+_FOLDED: Final = moves.hero(moves.FOLD)
+_OPENED: Final = moves.villain(moves.RAISE, all_in=True)
+_NINES: Final = ('9s', '9c')
 
-def _villain(*played: Move, cards: tuple[str, ...] = ('9s', '9c')) -> Seen:
+
+def _villain(*played: Move, cards: tuple[str, ...] = _NINES) -> Seen:
     """Returns a hand seen by the first villain in the big blind."""
-    return Seen(final=True, position='BB', depth=8, moves=played, player='v1', cards=cards)
+    return Seen(
+        final=True,
+        position='BB',
+        depth=8,
+        moves=played,
+        player='v1',
+        cards=cards,
+    )
 
 
 def test_villain_counts_his_own_moves() -> None:
-    seen = _villain(moves.hero(moves.RAISE, all_in=True), moves.villain(moves.CALL))
-
-    counts = seen.counts()
+    counts = _villain(_SHOVED, _CALLED).counts()
 
     assert counts[moves.VS_SHOVE_OPP] == 1
     assert counts[moves.VS_SHOVE_CALL] == 1
@@ -23,9 +36,9 @@ def test_villain_counts_his_own_moves() -> None:
 @pytest.mark.parametrize(
     ('played', 'showed'),
     [
-        ((moves.hero(moves.RAISE, all_in=True), moves.villain(moves.CALL)), ('call',)),
-        ((moves.hero(moves.FOLD), moves.villain(moves.RAISE, all_in=True)), ('shove',)),
-        ((moves.hero(moves.RAISE), moves.villain(moves.CALL)), ()),
+        ((_SHOVED, _CALLED), ('call',)),
+        ((_FOLDED, _OPENED), ('shove',)),
+        ((moves.hero(moves.RAISE), _CALLED), ()),
     ],
 )
 def test_shown_call_and_shove_are_told(
@@ -36,6 +49,4 @@ def test_shown_call_and_shove_are_told(
 
 
 def test_hand_not_shown_is_not_told() -> None:
-    played = (moves.hero(moves.RAISE, all_in=True), moves.villain(moves.CALL))
-
-    assert not _villain(*played, cards=()).showed()
+    assert not _villain(_SHOVED, _CALLED, cards=()).showed()
