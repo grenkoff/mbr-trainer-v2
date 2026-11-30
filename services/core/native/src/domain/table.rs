@@ -3,6 +3,7 @@
 use crate::domain::icm::{Prizes, Shares};
 
 /// Mystery bounties of a table in buy-ins.
+#[derive(Clone, Copy)]
 pub struct Bounties {
     /// Mean bounty paid for a knockout.
     mean: f64,
@@ -87,6 +88,21 @@ impl Prized {
     #[must_use]
     pub const fn new(prizes: Prizes, bounties: Bounties) -> Self {
         Self { prizes, bounties }
+    }
+
+    /// Returns the ICM of the chips after a hand, the busted players placed in their order.
+    pub(crate) fn places(&self, after: &[f64], busted: &[usize]) -> Vec<f64> {
+        self.prizes.shares(after, busted)
+    }
+
+    /// Returns the mean bounty of a knockout.
+    pub(crate) const fn bounty(&self) -> f64 {
+        self.bounties.mean
+    }
+
+    /// Returns the same prizes and bounties for a table of fewer players.
+    pub(crate) fn fewer(&self, players: usize) -> Self {
+        Self::new(self.prizes.first(players), self.bounties)
     }
 }
 

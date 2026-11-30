@@ -12,6 +12,11 @@ impl Prizes {
     pub const fn new(payouts: Vec<f64>) -> Self {
         Self { payouts }
     }
+
+    /// Returns the prizes of the first places, at most so many.
+    pub(crate) fn first(&self, places: usize) -> Self {
+        Self::new(self.payouts.iter().take(places).copied().collect())
+    }
 }
 
 /// Prizes shared by the chips of the players.
