@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.admindocs import urls as admindocs_urls
 from django.urls import include
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from dmr.openapi import build_schema
 from dmr.openapi.views import (
     OpenAPIJsonView,
@@ -79,6 +79,11 @@ urlpatterns = [
     path('', include((library_page_urls.urlpatterns, 'library'))),
     path('', include((statistics_page_urls.urlpatterns, 'statistics'))),
     path('', include((trainer_page_urls.urlpatterns, 'trainer'))),
+    path(
+        'index.html',
+        RedirectView.as_view(pattern_name='trainer:trainer', permanent=True),
+        name='old_home',
+    ),
     path(
         'design/',
         TemplateView.as_view(
