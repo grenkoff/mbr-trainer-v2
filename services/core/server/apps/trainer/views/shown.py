@@ -1,6 +1,5 @@
 """A spot and its verdict as the trainer page shows them."""
 
-from itertools import starmap
 from types import MappingProxyType
 from typing import Final, final
 
@@ -13,7 +12,6 @@ from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
 from server.apps.trainer.views.board import Marked
 from server.apps.trainer.views.felt import Felt
 
-_ALL_IN: Final = 'all-in'
 _FOLDED: Final = 'фолд'
 _PLAYS: Final = MappingProxyType({OPEN: 'Пуш', CALL: 'Колл'})
 _MANY: Final = 5
@@ -22,7 +20,7 @@ _MANY: Final = 5
 @final
 @attrs.define(slots=True, frozen=True)
 class Shown:
-    """Spot as the page shows it: seats, blinds, cards, question."""
+    """Spot as the page shows it: the felt, blinds, question."""
 
     _spot: Spot
 
@@ -30,37 +28,19 @@ class Shown:
         """Returns what the page shows of the spot, by name."""
         table = self._spot.table
         return {
-            'seats': self._seats(),
             'blinds': f'{table.small_blind}/{table.big_blind}, анте {table.ante}',
-            'cards': self._spot.cards,
             'felt': Felt(self._spot).facts(),
             'play': _PLAYS[self._spot.seat.kind],
             'question': self._question(),
         }
 
-    def _seats(self) -> list[tuple[str, float, bool, str]]:
-        """Returns every seat: position, stack in bb, Hero or not, action."""
-        return list(starmap(self._seat, enumerate(self._names())))
-
-    def _seat(self, index: int, name: str) -> tuple[str, float, bool, str]:
-        """Returns a seat: position, stack in bb, Hero or not, what he did before."""
-        table = self._spot.table
-        depth = table.stacks[index] / table.big_blind
-        hero = self._spot.seat.index
-        folded = _FOLDED if index < hero else ''
-        action = _ALL_IN if index in self._spot.shover else folded
-        return (name, depth, index == hero, action)
-
     def _question(self) -> str:
         """Returns the question Hero answers."""
         if self._spot.seat.kind == OPEN:
             return 'Все сбросили до вас. Пуш или фолд?'
-        shover = self._names()[self._spot.shover[0]]
+        names = POSITIONS[-len(self._spot.table.stacks) :]
+        shover = names[self._spot.shover[0]]
         return f'{shover} идёт all-in. Колл или фолд?'
-
-    def _names(self) -> tuple[str, ...]:
-        """Returns the positions of the table in preflop order."""
-        return POSITIONS[-len(self._spot.table.stacks) :]
 
 
 @final
