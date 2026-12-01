@@ -298,7 +298,7 @@ impl Overcalls<'_> {
             let weight = f64::from(u32::try_from(round).unwrap_or(u32::MAX));
             let size = AVERAGING / (weight + AVERAGING + 1.0 + HEAD_START);
             let over = Step::new(if round == 0 { 1.0 } else { size });
-            lines = lines.toward(&values, (&Step::new(size), &over), self.spot.forced());
+            lines = lines.toward(&values, (&Step::new(size), &over));
         }
         let values = field.evaluate(&lines);
         (lines, values)
@@ -317,7 +317,7 @@ struct Lines {
 
 impl Lines {
     /// Returns the ranges moved toward the best responses: the overcalls by their own step.
-    fn toward(&self, values: &Valued, steps: (&Step, &Step), forced: bool) -> Self {
+    fn toward(&self, values: &Valued, steps: (&Step, &Step)) -> Self {
         let (step, over) = steps;
         let moved =
             |ranges: &[Vec<f64>], answers: &[(Vec<f64>, f64)], by: &Step| -> Vec<Vec<f64>> {
@@ -327,10 +327,7 @@ impl Lines {
                     .map(|(range, answer)| by.moved(range, answer).0)
                     .collect()
             };
-        let mut pushes = moved(&self.pushes, &values.pushes, step);
-        if forced {
-            pushes[0].clone_from(&self.pushes[0]);
-        }
+        let pushes = moved(&self.pushes, &values.pushes, step);
         Self {
             pushes,
             calls: moved(&self.calls, &values.calls, step),
@@ -480,6 +477,28 @@ struct Chain {
     values: Vec<Vec<f64>>,
     /// Chance that each player behind overcalls, for every two hands.
     chances: Vec<Vec<f64>>,
+}
+
+/// Chances that the players between the caller and an overcaller overcall first.
+struct Reach<'chances> {
+    /// Chance of every player between, for every two hands of the shover and the caller.
+    chances: &'chances [Vec<f64>],
+}
+
+impl Reach<'_> {
+    /// Returns how often every two hands of the shover and the caller reach the overcaller.
+    fn matrix(&self, push: &[f64], call: &[f64]) -> Vec<f64> {
+        (0..CLASSES * CLASSES)
+            .map(|cell| {
+                let left: f64 = self
+                    .chances
+                    .iter()
+                    .map(|chance| 1.0 - chance[cell])
+                    .product();
+                push[cell / CLASSES] * call[cell % CLASSES] * left
+            })
+            .collect()
+    }
 }
 
 /// Range with the hands played less often than a floor left out.
@@ -722,15 +741,8 @@ impl Field<'_> {
             floor: RARE,
         }
         .kept();
-        let matrix: Vec<f64> = (0..CLASSES * CLASSES)
-            .map(|cell| {
-                let reach: f64 = chain.chances[..third - caller - 1]
-                    .iter()
-                    .map(|chance| 1.0 - chance[cell])
-                    .product();
-                push[cell / CLASSES] * call[cell % CLASSES] * reach
-            })
-            .collect();
+        let between = &chain.chances[..third - caller - 1];
+        let matrix = Reach { chances: between }.matrix(&push, &call);
         let fold = self.folded(&matrix, &chain.values[third - caller], third);
         let sums = self.tables.behind(&matrix);
         let threes = &self.threes[triple];
@@ -784,7 +796,7 @@ impl Field<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Floor, Overcalls, ThreeWay, Threes, Triples};
+    use super::{Floor, Overcalls, Reach, ThreeWay, Threes, Triples};
     use crate::domain::cards::{CLASSES, Classes, Grid};
     use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
     use crate::domain::icm::Prizes;
@@ -1063,5 +1075,12 @@ mod tests {
             assert!(close(decision.fold(), fold), "{key:?}");
             assert!(close(decision.gain()[0], aces), "{key:?}");
         }
+    }
+
+    #[test]
+    fn hands_reach_an_overcaller_when_the_players_between_fold() {
+        let chances = [vec![0.5; CLASSES * CLASSES], vec![0.2; CLASSES * CLASSES]];
+        let matrix = Reach { chances: &chances }.matrix(&[0.5; CLASSES], &[0.25; CLASSES]);
+        assert!((matrix[0] - 0.05).abs() < 1e-12);
     }
 }

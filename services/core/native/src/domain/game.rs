@@ -187,11 +187,6 @@ impl Spot {
         &self.table
     }
 
-    /// Tells whether the first player is all-in from posting and so always plays.
-    pub(crate) const fn forced(&self) -> bool {
-        self.forced
-    }
-
     /// Returns the pairs of combos, the equities, the ties and the combos of the deck.
     pub(crate) fn deck_tables(&self) -> (Square, Square, Square, Vec<f64>) {
         let deck = &self.deck;
