@@ -3,6 +3,17 @@
 {% block title %}Тренажёр{% endblock title %}
 {% block content %}
   <h1 class="ds-heading mb-6">Тренажёр пуш/фолд</h1>
+  <script
+    type="module"
+    src="{% static 'components/site-old-address.js' %}"
+  ></script>
+  <site-old-address hidden>
+    <a data-hash="upload" href="{% url 'histories:upload' %}">Загрузка</a>
+    <a data-hash="stats" href="{% url 'statistics:stats' %}">Статистика</a>
+    <a data-hash="mistakes" href="{% url 'statistics:mistakes' %}">Ошибки</a>
+    <a data-hash="opponents" href="{% url 'statistics:opponents' %}">Оппоненты</a>
+    <a data-hash="trainer/" href="{% url 'statistics:mistakes' %}">Раздача</a>
+  </site-old-address>
   <section class="ds-card mb-8">
     <form
       method="get"
