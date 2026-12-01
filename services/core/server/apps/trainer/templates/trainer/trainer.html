@@ -25,34 +25,50 @@
   {% if problem %}
     <p class="ds-alert">{{ problem }}</p>
   {% endif %}
-  {% if seats %}
+  {% if felt %}
     <section class="ds-card mb-8">
       <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
-      <table class="mb-4 w-full text-left">
-        <thead>
-          <tr>
-            <th>Позиция</th>
-            <th>Стек, bb</th>
-            <th>Действие</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for position, stack, hero, action in seats %}
-            <tr>
-              <td>
-                {% if hero %}
-                  <strong>{{ position }} (вы)</strong>
-                {% else %}
-                  {{ position }}
-                {% endif %}
-              </td>
-              <td>{{ stack|floatformat:1 }}</td>
-              <td>{{ action }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p class="mb-2">Ваши карты: <strong>{{ cards }}</strong></p>
+      <div
+        class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink"
+      >
+        {% for place in felt.places %}
+          <div
+            class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}"
+          >
+            <span>
+              {% if place.state == 'hero' %}
+                <strong>{{ place.position }} (вы)</strong>
+              {% else %}
+                {{ place.position }}
+              {% endif %}
+              {% if place.button %}
+                <span
+                  aria-label="Дилер"
+                  class="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-spade"
+                >D</span>
+              {% endif %}
+            </span>
+            <span>{{ place.depth|floatformat:1 }} bb</span>
+            {% if place.state == 'all-in' %}
+              <strong>ALL-IN</strong>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <div
+          class="col-start-3 row-start-2 flex flex-col items-center justify-center"
+        >
+          <span>Банк</span>
+          <strong>{{ felt.pot }}</strong>
+        </div>
+      </div>
+      <p class="mb-2">
+        Ваши карты:
+        {% for rank, suit, colour in felt.hole %}
+          <span
+            class="{{ colour }} inline-block rounded-control bg-card px-2 py-1 font-bold shadow-card"
+          >{{ rank }}{{ suit }}</span>
+        {% endfor %}
+      </p>
       <p class="mb-4">{{ question }}</p>
       {% if deal %}
         <form
