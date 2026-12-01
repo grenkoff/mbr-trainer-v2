@@ -66,15 +66,15 @@ class Setup(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     hand = models.CharField(max_length=_NUMBER_LENGTH, unique=True)
-    players = models.PositiveSmallIntegerField()
-    stacks = models.JSONField()
-    forced = models.BooleanField()
     level = models.PositiveSmallIntegerField()
     small_blind = models.PositiveIntegerField()
     big_blind = models.PositiveIntegerField()
     ante = models.PositiveIntegerField()
+    players = models.PositiveSmallIntegerField()
+    stacks = models.JSONField()
+    forced = models.BooleanField()
 
     @override
     def __str__(self) -> str:
-        """Returns the hand of the set-up."""
+        """Returns the hand the set-up was taken from."""
         return self.hand
