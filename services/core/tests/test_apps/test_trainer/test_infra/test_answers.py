@@ -5,7 +5,7 @@ from typing import Final
 
 import pytest
 
-from server.apps.trainer.infra.answers import StoredAnswers
+from server.apps.trainer.infra.answers import RatedAnswers, StoredAnswers
 from server.apps.trainer.logic.answers import Record
 from server.apps.trainer.logic.rating import Standing
 
@@ -31,6 +31,18 @@ def _record(minutes: int, players: int) -> Record:
 @pytest.mark.django_db
 def test_no_answers_stand_at_the_start() -> None:
     assert StoredAnswers().standing(4) == Standing()
+
+
+@pytest.mark.django_db
+def test_answers_come_rated_until_cleared() -> None:
+    StoredAnswers().keep(_record(2, 4), 1540)
+    StoredAnswers().keep(_record(1, 4), 1520)
+
+    rated = RatedAnswers().rated()
+    RatedAnswers().clear()
+
+    assert [rating for _, rating in rated] == [1520, 1540]
+    assert not RatedAnswers().rated()
 
 
 @pytest.mark.django_db

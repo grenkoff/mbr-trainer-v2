@@ -76,6 +76,19 @@ class StoredAnswers:
 
 @final
 @attrs.define(slots=True, frozen=True)
+class RatedAnswers:
+    """Hero's answers in the table of answers, read with their ratings."""
+
+    def rated(self) -> tuple[tuple[Record, float], ...]:
+        """Returns every answer kept with the rating after it, in time order."""
+        return ()
+
+    def clear(self) -> None:
+        """Deletes every answer kept."""
+
+
+@final
+@attrs.define(slots=True, frozen=True)
 class WallClock:
     """Adapter: the current time of Django."""
 
