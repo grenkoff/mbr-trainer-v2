@@ -18,8 +18,11 @@ class ShowMistakes:
 
     def __call__(self, query: Query) -> Sheet:
         """Returns the page of the query of the decisions it keeps, in its order."""
-        kept = [one for one in self._decisions.scored() if query.keeps(one)]
-        return Listing(query.ordered(kept), Verdicts(())).sheet(query.page)
+        scored = self._decisions.scored()
+        every = attrs.evolve(query, every=True)
+        summed = Verdicts([one for one in scored if every.keeps(one)])
+        kept = [one for one in scored if query.keeps(one)]
+        return Listing(query.ordered(kept), summed).sheet(query.page)
 
 
 @final
