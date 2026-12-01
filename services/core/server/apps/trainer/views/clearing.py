@@ -3,7 +3,7 @@
 from typing import final
 
 from django import forms
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import redirect
 from django.views import View
 
@@ -15,7 +15,10 @@ from server.common.di import HasContainer
 class ClearForm(forms.Form):
     """Confirmation that every answer is to be deleted."""
 
-    confirm = forms.BooleanField(label='Да, удалить все ответы')
+    def __init__(self, sent: QueryDict | None = None) -> None:
+        """Takes what the form sent, if anything, and asks for the confirmation."""
+        super().__init__(sent)
+        self.fields['confirm'] = forms.BooleanField(label='Да, удалить все ответы')
 
 
 @final
