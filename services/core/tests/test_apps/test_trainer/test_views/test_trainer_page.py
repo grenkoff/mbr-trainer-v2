@@ -50,6 +50,7 @@ def _answered(client: Client, choice: str) -> str:
         'Все сбросили до вас. Пуш или фолд?',
         'name="choice" value="play"',
         'name="players"',
+        '<option value="history">Из истории</option>',
     ],
 )
 def test_page_shows_the_table_and_the_buttons(client: Client, text: str) -> None:
@@ -69,10 +70,25 @@ def test_answer_shows_the_verdict_with_the_evs(client: Client) -> None:
 
 
 @pytest.mark.django_db
-def test_settings_no_seat_can_face_are_explained(client: Client) -> None:
-    page = _page(client, {**_QUERY, 'position': 'BB'})
-
-    assert 'Ни одно место за столом не встречает такое решение.' in page
+@pytest.mark.parametrize(
+    ('changed', 'problem'),
+    [
+        (
+            {'position': 'BB'},
+            'Ни одно место за столом не встречает такое решение.',
+        ),
+        (
+            {'stacks': 'history'},
+            'В истории нет финального стола с вашим стеком в этих пределах.',
+        ),
+    ],
+)
+def test_settings_that_deal_nothing_are_explained(
+    client: Client,
+    changed: dict[str, str],
+    problem: str,
+) -> None:
+    assert problem in _page(client, {**_QUERY, **changed})
 
 
 @pytest.mark.django_db
