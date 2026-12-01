@@ -1,6 +1,6 @@
 //! Push/fold at a final table with overcalls: up to three players all-in, solved by fictitious play.
 
-use crate::domain::board::{Showdown, Step};
+use crate::domain::board::{Showdown, Step, Walk};
 use crate::domain::cards::CLASSES;
 use crate::domain::game::{Decision, Equilibrium, Spot};
 use crate::domain::outcomes::ORDERS;
@@ -628,42 +628,29 @@ impl Field<'_> {
 
     /// Returns the values when it is folded to every player in turn.
     fn nodes(&self, lines: &Lines, called: &[(f64, Vec<f64>)]) -> Vec<Vec<f64>> {
-        let total: f64 = self.deck.combos.iter().sum();
-        let mut nodes = vec![self.steals[self.players - 1].clone()];
-        for opener in (0..self.players - 1).rev() {
-            let shoves = lines.pushes[opener]
-                .iter()
-                .zip(&self.deck.combos)
-                .map(|(play, count)| play * count)
-                .sum::<f64>()
-                / total;
-            let pushed = self.after(opener, opener + 1, called);
-            let node = pushed
-                .iter()
-                .zip(&nodes[0])
-                .map(|(shoved, folded)| shoves.mul_add(*shoved, (1.0 - shoves) * folded))
-                .collect();
-            nodes.insert(0, node);
-        }
-        nodes
+        let walk = Walk::new(&self.steals, &self.deck.combos);
+        walk.nodes(&lines.pushes, &|opener, caller| {
+            self.answer(called, opener, caller)
+        })
     }
 
     /// Returns the values after the opener shoves and the players before `from` fold.
     fn after(&self, opener: usize, from: usize, called: &[(f64, Vec<f64>)]) -> Vec<f64> {
-        let mut values = vec![0.0; self.players];
-        let mut folded = 1.0;
-        for caller in from..self.players {
-            let (chance, ended) = &called[self.pair(opener, caller)];
-            for (value, end) in values.iter_mut().zip(ended) {
-                *value = (folded * chance).mul_add(*end, *value);
-            }
-            folded *= 1.0 - chance;
-        }
-        values
-            .iter()
-            .zip(&self.steals[opener])
-            .map(|(value, stolen)| folded.mul_add(*stolen, *value))
-            .collect()
+        let walk = Walk::new(&self.steals, &self.deck.combos);
+        walk.after((opener, from), &|shover, caller| {
+            self.answer(called, shover, caller)
+        })
+    }
+
+    /// Returns the chance that a player calls the opener's shove, and the values once he has.
+    fn answer<'called>(
+        &self,
+        answers: &'called [(f64, Vec<f64>)],
+        opener: usize,
+        caller: usize,
+    ) -> (f64, &'called [f64]) {
+        let (chance, values) = &answers[self.pair(opener, caller)];
+        (*chance, values)
     }
 
     /// Returns the value of shoving every class for the opener.
@@ -815,6 +802,10 @@ mod tests {
     }
 
     fn spot(stacks: &[f64], posted: &[f64]) -> Spot {
+        dealt(stacks, posted, false)
+    }
+
+    fn dealt(stacks: &[f64], posted: &[f64], forced: bool) -> Spot {
         let table = Table::new(
             stacks.to_vec(),
             posted.to_vec(),
@@ -829,7 +820,7 @@ mod tests {
             Embedded.ties(),
             Grid.combos(),
         );
-        Spot::new(table, deck, false)
+        Spot::new(table, deck, forced)
     }
 
     fn three() -> Spot {
@@ -920,21 +911,8 @@ mod tests {
 
     #[test]
     fn first_player_all_in_from_posting_always_shoves_with_overcalls() {
-        let table = Table::new(
-            vec![800.0, 20000.0, 9000.0],
-            vec![800.0, 175.0, 1575.0],
-            Box::new(Prized::new(
-                Prizes::new(vec![4.0, 3.0, 2.0]),
-                Bounties::new(0.945, true),
-            )),
-        );
-        let deck = Deck::new(
-            Grid.pairs(),
-            Embedded.wins(),
-            Embedded.ties(),
-            Grid.combos(),
-        );
-        let decisions = Overcalls::new(Spot::new(table, deck, true), &even()).solve();
+        let forced = dealt(&[800.0, 20000.0, 9000.0], &[800.0, 175.0, 1575.0], true);
+        let decisions = Overcalls::new(forced, &even()).solve();
         let opener = decisions.iter().find(|decision| decision.key() == [0]);
         assert!(opener.is_some_and(|decision| {
             decision

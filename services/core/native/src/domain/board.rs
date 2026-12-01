@@ -296,38 +296,29 @@ impl Board {
 
     /// Returns the values when it is folded to every player in turn.
     fn nodes(&self, ranges: &Ranges, stats: &[Called]) -> Vec<Vec<f64>> {
-        let players = self.steals.len();
-        let total: f64 = self.combos.iter().sum();
-        let mut nodes = vec![self.steals[players - 1].clone()];
-        for opener in (0..players - 1).rev() {
-            let shoves = Dot::new(&ranges.pushes[opener]).with(&self.combos) / total;
-            let pushed = self.after(opener, opener + 1, stats);
-            let node = pushed
-                .iter()
-                .zip(&nodes[0])
-                .map(|(shoved, folded)| shoves.mul_add(*shoved, (1.0 - shoves) * folded))
-                .collect();
-            nodes.insert(0, node);
-        }
-        nodes
+        let walk = Walk::new(&self.steals, &self.combos);
+        walk.nodes(&ranges.pushes, &|opener, caller| {
+            self.answer(stats, opener, caller)
+        })
     }
 
     /// Returns the values after the opener shoves and the players before `from` fold.
     fn after(&self, opener: usize, from: usize, stats: &[Called]) -> Vec<f64> {
-        let mut values = vec![0.0; self.steals.len()];
-        let mut folded = 1.0;
-        for caller in from..self.steals.len() {
-            let called = &stats[self.pair(opener, caller)];
-            for (value, end) in values.iter_mut().zip(&called.values) {
-                *value = (folded * called.chance).mul_add(*end, *value);
-            }
-            folded *= 1.0 - called.chance;
-        }
-        values
-            .iter()
-            .zip(&self.steals[opener])
-            .map(|(value, stolen)| folded.mul_add(*stolen, *value))
-            .collect()
+        let walk = Walk::new(&self.steals, &self.combos);
+        walk.after((opener, from), &|shover, caller| {
+            self.answer(stats, shover, caller)
+        })
+    }
+
+    /// Returns the chance that a player calls the opener's shove, and the values once he has.
+    fn answer<'stats>(
+        &self,
+        stats: &'stats [Called],
+        opener: usize,
+        caller: usize,
+    ) -> (f64, &'stats [f64]) {
+        let found = &stats[self.pair(opener, caller)];
+        (found.chance, &found.values)
     }
 
     /// Returns the value of shoving every class for the opener.
@@ -369,6 +360,61 @@ impl Board {
             .iter()
             .position(|&pair| pair == (opener, caller))
             .unwrap_or_default()
+    }
+}
+
+/// Players asked in turn whether they call a shove, until one does or all fold.
+pub struct Walk<'table> {
+    /// Values of the players when everybody folds to one of them.
+    steals: &'table [Vec<f64>],
+    /// Combos of every class.
+    combos: &'table [f64],
+}
+
+/// Chance that a player calls the shove of an opener, and the values once he has.
+type Calling<'values> = dyn Fn(usize, usize) -> (f64, &'values [f64]) + 'values;
+
+impl<'table> Walk<'table> {
+    /// Creates the walk of a table by its steals and the combos of the classes.
+    #[must_use]
+    pub const fn new(steals: &'table [Vec<f64>], combos: &'table [f64]) -> Self {
+        Self { steals, combos }
+    }
+
+    /// Returns the values when it is folded to every player in turn.
+    pub(crate) fn nodes(&self, pushes: &[Vec<f64>], calls: &Calling<'_>) -> Vec<Vec<f64>> {
+        let players = self.steals.len();
+        let total: f64 = self.combos.iter().sum();
+        let mut nodes = vec![self.steals[players - 1].clone()];
+        for opener in (0..players - 1).rev() {
+            let shoves = Dot::new(&pushes[opener]).with(self.combos) / total;
+            let behind = self.after((opener, opener + 1), calls);
+            let node = behind
+                .iter()
+                .zip(&nodes[0])
+                .map(|(shoved, folded)| shoves.mul_add(*shoved, (1.0 - shoves) * folded))
+                .collect();
+            nodes.insert(0, node);
+        }
+        nodes
+    }
+
+    /// Returns the values after the opener shoves and the players before `from` fold.
+    pub(crate) fn after(&self, (opener, from): (usize, usize), calls: &Calling<'_>) -> Vec<f64> {
+        let mut values = vec![0.0; self.steals.len()];
+        let mut folded = 1.0;
+        for caller in from..self.steals.len() {
+            let (chance, ends) = calls(opener, caller);
+            for (value, end) in values.iter_mut().zip(ends) {
+                *value = (folded * chance).mul_add(*end, *value);
+            }
+            folded *= 1.0 - chance;
+        }
+        values
+            .iter()
+            .zip(&self.steals[opener])
+            .map(|(value, stolen)| folded.mul_add(*stolen, *value))
+            .collect()
     }
 }
 
