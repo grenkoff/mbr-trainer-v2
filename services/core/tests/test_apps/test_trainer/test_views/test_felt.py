@@ -7,7 +7,7 @@ import pytest
 from server.apps.trainer.logic.solving import Decision
 from server.apps.trainer.logic.spots import CALL, OPEN, Seat, Spot
 from server.apps.trainer.logic.stacks import Table
-from server.apps.trainer.views.felt import Felt, Place
+from server.apps.trainer.views.felt import Felt
 from tests.test_apps.test_trainer.doubles import TABLE
 
 _HANDS: Final = range(169)
@@ -28,39 +28,37 @@ _HEADS_UP: Final = Spot(
 )
 
 
-def _places(spot: Spot) -> list[Place]:
-    """Returns the seats of the spot around the felt."""
-    return Felt(spot).facts()['places']
+def _seat(
+    where: str,
+    position: str,
+    depth: float,
+    state: str,
+    *,
+    button: bool,
+) -> dict[str, object]:
+    """Returns a seat at the felt as the felt lays it out."""
+    return {
+        'where': where,
+        'position': position,
+        'depth': depth,
+        'state': state,
+        'button': button,
+    }
 
 
 def test_seats_go_around_the_felt_from_hero() -> None:
-    places = _places(_CALLED)
-
-    assert [place['where'] for place in places] == [
-        'row-start-1 col-start-1',
-        'row-start-1 col-start-5',
-        'row-start-3 col-start-3',
+    assert Felt(_CALLED).facts()['places'] == [
+        _seat('row-start-1 col-start-1', 'BTN', 15, 'all-in', button=True),
+        _seat('row-start-1 col-start-5', 'SB', 20, 'folded', button=False),
+        _seat('row-start-3 col-start-3', 'BB', 25, 'hero', button=False),
     ]
-    assert [(place['position'], place['state']) for place in places] == [
-        ('BTN', 'all-in'),
-        ('SB', 'folded'),
-        ('BB', 'hero'),
-    ]
-
-
-def test_seats_show_their_stacks_in_big_blinds() -> None:
-    assert [place['depth'] for place in _places(_CALLED)] == [15, 20, 25]
-
-
-def test_button_sits_at_the_button() -> None:
-    assert [place['button'] for place in _places(_CALLED)] == [True, False, False]
 
 
 def test_small_blind_holds_the_button_heads_up() -> None:
-    places = _places(_HEADS_UP)
-
-    assert [place['button'] for place in places] == [True, False]
-    assert [place['state'] for place in places] == ['hero', '']
+    assert Felt(_HEADS_UP).facts()['places'] == [
+        _seat('row-start-3 col-start-3', 'SB', 15, 'hero', button=True),
+        _seat('row-start-1 col-start-3', 'BB', 20, '', button=False),
+    ]
 
 
 @pytest.mark.parametrize(
