@@ -13,6 +13,7 @@ from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.showing import Showing
 from server.apps.statistics.logic.stages import Stage
 from server.apps.statistics.logic.swings import Swings
+from server.apps.statistics.logic.yields import Finals, Returns
 
 
 @final
@@ -61,6 +62,8 @@ class Stats:
     stages: tuple[Stage, ...]
     buyins: tuple[Decimal, ...]
     swings: Swings = attrs.field(factory=Swings)
+    returns: Returns = attrs.field(factory=Returns)
+    finals: Finals = attrs.field(factory=Finals)
 
 
 @final
