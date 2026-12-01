@@ -57,6 +57,7 @@ class Felt:
             'position': name,
             'stack': self._amount(table.stacks[index]),
             'state': self._state(index),
+            'cover': '',
             'button': index == max(players - _BUTTON, 0),
         }
 

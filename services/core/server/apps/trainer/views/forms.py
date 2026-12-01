@@ -24,6 +24,7 @@ DEFAULTS: Final = MappingProxyType({
     'difficulty': 'medium',
     'model': 'bounty',
     'stacks': RANDOM,
+    'covers': 'on',
 })
 _COUNTS: Final = tuple(map(str, range(2, 10)))
 _PLAYERS: Final = tuple(zip(_COUNTS, _COUNTS, strict=True))
@@ -67,6 +68,7 @@ class SettingsForm(forms.Form):
     difficulty = forms.ChoiceField(label='Сложность', choices=_DIFFICULTIES)
     model = forms.ChoiceField(label='Модель', choices=_MODELS)
     stacks = forms.ChoiceField(label='Стеки', choices=_STACKS, required=False)
+    covers = forms.BooleanField(label='Кто кого покрывает', required=False)
 
     def settings(self) -> Settings:
         """Returns the settings of a valid form."""
@@ -81,6 +83,10 @@ class SettingsForm(forms.Form):
             model=cleaned['model'],
             stacks=cleaned['stacks'] or RANDOM,
         )
+
+    def covers_shown(self) -> bool:
+        """Tells whether the felt marks who covers whom."""
+        return False
 
     def missing(self) -> str:
         """Returns what the page says when the settings of a valid form deal nothing."""

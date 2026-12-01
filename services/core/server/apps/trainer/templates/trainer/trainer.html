@@ -61,6 +61,9 @@
               {% if place.state == 'all-in' %}
                 <strong>ALL-IN</strong>
               {% endif %}
+              {% if covers and place.cover %}
+                <span class="text-xs">{{ place.cover }}</span>
+              {% endif %}
             </div>
           {% endfor %}
           <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
