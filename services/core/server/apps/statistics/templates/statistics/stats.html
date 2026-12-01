@@ -29,6 +29,19 @@
       {% endfor %}
     </dl>
   </section>
+  <section class="ds-card mb-8">
+    <h2 class="ds-subheading mb-4">Без удачи</h2>
+    <table class="w-full text-left text-sm">
+      <tbody>
+        {% for label, value in luck %}
+          <tr>
+            <th scope="row" class="ds-muted font-normal">{{ label }}</th>
+            <td>{{ value }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
   {% if places %}
     <section class="ds-card mb-8">
       <h2 class="ds-subheading mb-4">Места</h2>
