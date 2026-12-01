@@ -196,7 +196,8 @@ ty: env
 
 .PHONY: up
 up: env
-	$(COMPOSE) up --build --detach --wait --wait-timeout 300
+	COMPOSE_BAKE=false $(COMPOSE) --parallel 1 build
+	$(COMPOSE) up --detach --wait --wait-timeout 300
 
 .PHONY: down
 down:
