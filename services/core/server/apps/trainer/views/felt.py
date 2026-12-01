@@ -58,7 +58,7 @@ class Felt:
             'position': name,
             'stack': self._amount(table.stacks[index]),
             'state': self._state(index),
-            'cover': self._cover(index),
+            'cover': Cover(table.stacks, self._spot.seat.index).mark(index),
             'button': index == max(players - _BUTTON, 0),
         }
 
@@ -70,14 +70,6 @@ class Felt:
         if index in self._spot.shover:
             return 'all-in'
         return 'folded' if index < hero else ''
-
-    def _cover(self, index: int) -> str:
-        """Returns who covers whom of the seat and Hero, or nothing at Hero's seat."""
-        stacks = self._spot.table.stacks
-        hero = self._spot.seat.index
-        if index == hero:
-            return ''
-        return _COVERS[stacks[hero] >= stacks[index]]
 
     def _pot(self) -> int:
         """Returns the chips of the antes, the blinds and the shoves in the middle."""
@@ -114,3 +106,18 @@ class Hole:
             (rank.replace('T', '10'), *_SUITS[suit])
             for rank, suit in map(tuple, self._text.split())
         ]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Cover:
+    """Who covers whom of Hero and each other seat."""
+
+    _stacks: tuple[int, ...]
+    _hero: int
+
+    def mark(self, index: int) -> str:
+        """Returns who covers whom of the seat and Hero, or nothing at Hero's seat."""
+        if index == self._hero:
+            return ''
+        return _COVERS[self._stacks[self._hero] >= self._stacks[index]]
