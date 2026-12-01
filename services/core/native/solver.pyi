@@ -51,3 +51,13 @@ class Showdown:
 
     def __call__(self) -> list[Outcome]:
         """Returns how many players beat each one, with the probability, per outcome."""
+
+@final
+class Outcomes:
+    """Adapter: the outcome tables of 3-way all-ins that Python writes down."""
+
+    def __init__(self, samples: int, seed: int, threads: int) -> None:
+        """Keeps the run-outs of every three classes, the seed and the threads."""
+
+    def __call__(self) -> tuple[bytes, bytes]:
+        """Returns the orders and the ties as float64 numbers in bytes."""

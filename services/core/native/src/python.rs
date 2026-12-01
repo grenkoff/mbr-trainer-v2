@@ -1,13 +1,18 @@
 //! Python extension module `solver`: push/fold at a final table for core.
 
+use std::num::{NonZeroU32, NonZeroUsize};
+
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 
 use crate::domain::card::{Card, Numbered};
+use crate::domain::cards::CLASSES;
 use crate::domain::cards::{Classes, Grid};
 use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
 use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
+use crate::domain::outcomes::{Tables, Tabulated};
 use crate::domain::seating::Blinds;
 use crate::domain::showdown::{Outcome, Runouts, Showdown as Deal};
 use crate::domain::table::{Bounties, Prized, Table};
@@ -183,9 +188,56 @@ impl Showdown {
     }
 }
 
-/// Python module `solver` that exports the final tables and the showdowns.
+/// Adapter: the outcome tables of 3-way all-ins that Python writes down.
+#[pyclass(frozen)]
+struct Outcomes {
+    /// Run-outs of every three classes.
+    samples: u32,
+    /// Seed of the run-outs.
+    seed: u64,
+    /// Threads that build the tables.
+    threads: usize,
+}
+
+#[pymethods]
+impl Outcomes {
+    /// Keeps the run-outs, the seed and the threads.
+    #[new]
+    const fn new(samples: u32, seed: u64, threads: usize) -> Self {
+        Self {
+            samples,
+            seed,
+            threads,
+        }
+    }
+
+    /// Returns the orders and the ties as float64 numbers in bytes, the first class slowest.
+    fn __call__<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        let samples = NonZeroU32::new(self.samples)
+            .ok_or_else(|| PyValueError::new_err("samples must be positive"))?;
+        let threads = NonZeroUsize::new(self.threads)
+            .ok_or_else(|| PyValueError::new_err("threads must be positive"))?;
+        let tables = Tables::new(CLASSES, samples, self.seed, threads);
+        let (orders, ties) = py.detach(|| tables.tables());
+        let bytes = |numbers: &[f64]| -> Vec<u8> {
+            numbers
+                .iter()
+                .flat_map(|number| number.to_le_bytes())
+                .collect()
+        };
+        Ok((
+            PyBytes::new(py, &bytes(&orders)),
+            PyBytes::new(py, &bytes(&ties)),
+        ))
+    }
+}
+
+/// Python module `solver` that exports the final tables, the showdowns and the outcome tables.
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::{FinalTable, HrcTable, Showdown};
+    use super::{FinalTable, HrcTable, Outcomes, Showdown};
 }
