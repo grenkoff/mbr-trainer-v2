@@ -42,6 +42,16 @@
       </tbody>
     </table>
   </section>
+  {% if money %}
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Результат, BI нарастающим итогом</h2>
+      {% include "statistics/chart.html" with chart=money label="Результат турниров нарастающим итогом" %}
+    </section>
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Rush: фишки нарастающим итогом</h2>
+      {% include "statistics/chart.html" with chart=rush label="Фишки Rush нарастающим итогом" %}
+    </section>
+  {% endif %}
   {% if places %}
     <section class="ds-card mb-8">
       <h2 class="ds-subheading mb-4">Места</h2>
