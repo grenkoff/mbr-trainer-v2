@@ -23,7 +23,9 @@ class SwingNext:
         """Computes and keeps the swings of a tournament waiting; tells if one was."""
         for tournament in self._waiting.stale():
             hands = self._deals.dealt(tournament)
-            swings = Adjusted(hands, self._runouts, self._money).swings()
+            bounties = self._deals.bounties(tournament)
+            adjusted = Adjusted(hands, self._runouts, self._money, bounties)
+            swings = adjusted.swings()
             self._waiting.keep(tournament, swings)
             return True
         return False

@@ -26,16 +26,11 @@ class StoredSwings:
 
     def kept(self) -> dict[str, Swings]:
         """Returns the swings kept of every tournament, by its number."""
+        names = [field.name for field in attrs.fields(Swings)]
+        rows = models.Swing.objects.values('tournament', *names)
         return {
-            swing.tournament: Swings(
-                rush=swing.rush,
-                rush_ev=swing.rush_ev,
-                final=swing.final,
-                final_ev=swing.final_ev,
-                final_mine=swing.final_mine,
-                final_others=swing.final_others,
-            )
-            for swing in models.Swing.objects.all()
+            row['tournament']: Swings(**{name: row[name] for name in names})
+            for row in rows
         }
 
     def keep(self, tournament: str, swings: Swings) -> None:
