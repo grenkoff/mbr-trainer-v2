@@ -5,31 +5,23 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.decisions import Choice, Scored
+from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.mistakes import Query
 from server.apps.statistics.logic.usecases.show_mistakes import (
     ShowMistake,
     ShowMistakes,
 )
-
-_START: Final = dt.datetime(2026, 10, 18, 20, tzinfo=dt.UTC)
-_HANDS: Final = range(169)
+from tests.test_apps.test_statistics.decisions import SCORED, START, choice
 
 
 def _scored(minutes: int, fold: float, *, players: int = 3) -> Scored:
     """Returns Hero's fold of ace-king suited in the cutoff, its play worth 3.5."""
-    gains = tuple(3.5 for _ in _HANDS)
-    choice = Choice((0,), tuple(0.5 for _ in _HANDS), gains, fold)
-    return Scored(
+    return attrs.evolve(
+        SCORED,
         hand=f'BR{minutes}',
-        played_at=_START + dt.timedelta(minutes=minutes),
+        played_at=START + dt.timedelta(minutes=minutes),
         players=players,
-        position='CO',
-        kind='open',
-        depth=10,
-        answer='fold',
-        cards=('Ah', 'Kh'),
-        choice=choice,
+        choice=choice(fold),
     )
 
 
