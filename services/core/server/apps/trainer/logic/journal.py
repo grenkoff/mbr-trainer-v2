@@ -3,7 +3,7 @@
 import datetime as dt
 import math
 from collections.abc import Callable, Sequence
-from typing import Final, final
+from typing import Final, Protocol, final
 
 import attrs
 
@@ -15,6 +15,16 @@ type Split = tuple[tuple[str, 'Tally'], ...]
 
 _CURVE: Final = 300
 _LATEST: Final = 50
+
+
+class Answered(Protocol):
+    """Hero's answers kept with the rating after each."""
+
+    def rated(self) -> tuple[Rated, ...]:
+        """Returns every answer kept with the rating after it, in time order."""
+
+    def clear(self) -> None:
+        """Deletes every answer kept."""
 
 
 @final
