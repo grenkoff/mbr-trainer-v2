@@ -5,33 +5,11 @@ from collections.abc import Iterator
 from typing import Final
 
 import pytest
-from playwright.sync_api import Browser, Page, Playwright, expect, sync_playwright
+from playwright.sync_api import Browser, Page, expect
 
-_CORE: Final = os.environ.get('CORE_URL', 'http://localhost:8000')
+from conftest import CORE
+
 _STAFF: Final = os.environ.get('STAFF', 'browser-staff')
-
-
-@pytest.fixture(scope='module')
-def playwright() -> Iterator[Playwright]:
-    """Starts Playwright for the tests of the module."""
-    with sync_playwright() as started:
-        yield started
-
-
-@pytest.fixture(scope='module')
-def browser(playwright: Playwright) -> Iterator[Browser]:
-    """Launches Chromium without a window."""
-    launched = playwright.chromium.launch()
-    yield launched
-    launched.close()
-
-
-@pytest.fixture
-def page(browser: Browser) -> Iterator[Page]:
-    """Opens a page in a fresh context, with empty storage."""
-    context = browser.new_context(base_url=_CORE)
-    yield context.new_page()
-    context.close()
 
 
 @pytest.fixture
@@ -60,7 +38,7 @@ def test_visitors_see_the_theme_staff_chose(staff: Page, browser: Browser) -> No
     staff.goto('/')
     staff.get_by_label('Тема').select_option('warm')
     expect(staff.locator('html')).to_have_attribute('data-theme', 'warm')
-    visitor = browser.new_context(base_url=_CORE)
+    visitor = browser.new_context(base_url=CORE)
 
     page = visitor.new_page()
     page.goto('/')
