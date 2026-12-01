@@ -251,12 +251,29 @@ impl ThreeWay {
     /// Reads the orders and the ties, float32 numbers in bytes, the first class slowest.
     #[new]
     fn new(orders: &[u8], ties: &[u8]) -> PyResult<Self> {
+        Bytes { orders, ties }
+            .tables()
+            .map(|tables| Self { tables })
+    }
+}
+
+/// Outcome tables as float32 numbers in bytes: the orders, then the three ties one after another.
+struct Bytes<'bytes> {
+    /// Orders of the three hands.
+    orders: &'bytes [u8],
+    /// Ties for best, for last and of all three.
+    ties: &'bytes [u8],
+}
+
+impl Bytes<'_> {
+    /// Returns the tables read from the bytes, or an error if they do not hold every three classes.
+    fn tables(&self) -> PyResult<Triples> {
         let floats = |bytes: &[u8]| -> Vec<f32> {
             let (fours, _) = bytes.as_chunks::<4>();
             fours.iter().map(|four| f32::from_le_bytes(*four)).collect()
         };
         let cells = CLASSES * CLASSES * CLASSES;
-        let (orders, ties) = (floats(orders), floats(ties));
+        let (orders, ties) = (floats(self.orders), floats(self.ties));
         if orders.len() != cells || ties.len() != 3 * cells {
             return Err(PyValueError::new_err(
                 "the tables do not have every three classes",
@@ -265,9 +282,7 @@ impl ThreeWay {
         let blocks: Vec<Vec<f32>> = ties.chunks(cells).map(<[f32]>::to_vec).collect();
         let [best, last, all] = <[Vec<f32>; 3]>::try_from(blocks)
             .map_err(|_| PyValueError::new_err("the ties are not three tables"))?;
-        Ok(Self {
-            tables: Triples::new([orders, best, last, all]),
-        })
+        Ok(Triples::new([orders, best, last, all]))
     }
 }
 
