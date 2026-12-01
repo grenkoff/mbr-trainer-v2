@@ -5,7 +5,15 @@ from typing import Final, final
 
 from django import forms
 
-from server.apps.trainer.logic.spots import ANY, CALL, OPEN, POSITIONS, Settings
+from server.apps.trainer.logic.spots import (
+    ANY,
+    CALL,
+    HISTORY,
+    OPEN,
+    POSITIONS,
+    RANDOM,
+    Settings,
+)
 
 DEFAULTS: Final = MappingProxyType({
     'players': '5',
@@ -15,6 +23,7 @@ DEFAULTS: Final = MappingProxyType({
     'high': '20',
     'difficulty': 'medium',
     'model': 'bounty',
+    'stacks': RANDOM,
 })
 _COUNTS: Final = tuple(map(str, range(2, 10)))
 _PLAYERS: Final = tuple(zip(_COUNTS, _COUNTS, strict=True))
@@ -32,6 +41,11 @@ _MODELS: Final = (
     ('bounty-now', 'Баунти без будущих'),
     ('icm', 'ICM без баунти'),
 )
+_STACKS: Final = ((RANDOM, 'Случайные'), (HISTORY, 'Из истории'))
+_MISSING: Final = MappingProxyType({
+    RANDOM: 'Раздача такой сложности не нашлась. Попробуйте ещё раз.',
+    HISTORY: 'В истории нет финального стола с вашим стеком в этих пределах.',
+})
 _SHALLOWEST: Final = 1
 _DEEPEST: Final = 60
 _CHOICES: Final = (('play', 'play'), ('fold', 'fold'))
@@ -52,6 +66,7 @@ class SettingsForm(forms.Form):
     high = forms.FloatField(label='до, bb', min_value=_SHALLOWEST, max_value=_DEEPEST)
     difficulty = forms.ChoiceField(label='Сложность', choices=_DIFFICULTIES)
     model = forms.ChoiceField(label='Модель', choices=_MODELS)
+    stacks = forms.ChoiceField(label='Стеки', choices=_STACKS, required=False)
 
     def settings(self) -> Settings:
         """Returns the settings of a valid form."""
@@ -64,7 +79,12 @@ class SettingsForm(forms.Form):
             depths=(low, high),
             difficulty=cleaned['difficulty'],
             model=cleaned['model'],
+            stacks=cleaned['stacks'] or RANDOM,
         )
+
+    def missing(self) -> str:
+        """Returns what the page says when the settings of a valid form deal nothing."""
+        return _MISSING[self.settings().stacks]
 
 
 @final

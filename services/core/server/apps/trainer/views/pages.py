@@ -23,7 +23,6 @@ from server.common.di import HasContainer
 _TEMPLATE: Final = 'trainer/trainer.html'
 _PROBLEM: Final = 'problem'
 _UNFIT: Final = 'Ни одно место за столом не встречает такое решение.'
-_NONE: Final = 'Раздача такой сложности не нашлась. Попробуйте ещё раз.'
 
 
 @final
@@ -40,7 +39,7 @@ class TrainerPage(HasContainer, View):
         except UnfitSettingsError:
             return self._page(request, form, {_PROBLEM: _UNFIT})
         except NoSpotError:
-            return self._page(request, form, {_PROBLEM: _NONE})
+            return self._page(request, form, {_PROBLEM: form.missing()})
         context = {'deal': dealt.deal, **Shown(dealt.spot).facts()}
         return self._page(request, form, context)
 
