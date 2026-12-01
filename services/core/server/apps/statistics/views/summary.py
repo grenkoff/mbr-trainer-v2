@@ -1,10 +1,15 @@
 """Decisions against HRC summed up and worded for the page of mistakes."""
 
-from typing import final
+from itertools import starmap
+from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.verdicts import Verdicts
+from server.apps.statistics.logic.verdicts import Tally, Verdicts
+
+_OVERALL: Final = 'Все'
+_MILLI: Final = 1000
+_SHARE: Final = '.0%'
 
 
 @final
@@ -16,4 +21,26 @@ class Summary:
 
     def facts(self) -> dict[str, object]:
         """Returns the row of every decision and the rows by position and stack."""
-        return {}
+        verdicts = self._verdicts
+        total = verdicts.total()
+        if not total.decisions:
+            return {}
+        return {
+            'overall': self._row(_OVERALL, total),
+            'positions': list(starmap(self._row, verdicts.positions())),
+            'stacks': list(starmap(self._row, verdicts.stacks())),
+        }
+
+    def _row(self, label: str, tally: Tally) -> list[str]:
+        """Returns a row: label, decisions, mistakes, loss, loss each, plays."""
+        count = tally.decisions
+        each = tally.loss / count * _MILLI
+        return [
+            label,
+            str(count),
+            format(tally.mistakes / count, _SHARE),
+            format(tally.loss, '.2f'),
+            format(each, '.1f'),
+            format(tally.plays / count, _SHARE),
+            format(tally.best_plays / count, _SHARE),
+        ]

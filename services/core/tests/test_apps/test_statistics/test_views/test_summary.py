@@ -18,12 +18,12 @@ def test_decisions_are_worded_for_the_page() -> None:
     summary = Summary(Verdicts((SCORED, _PLAYED)))
 
     assert summary.facts() == {
-        'overall': ('Все', *_HALF),
+        'overall': ['Все', *_HALF],
         'positions': [
-            ('CO', '1', _ALL, '0.10', '100.0', '0%', _ALL),
-            ('BTN', '1', '0%', '0.00', '0.0', _ALL, _ALL),
+            ['CO', '1', _ALL, '0.10', '100.0', '0%', _ALL],
+            ['BTN', '1', '0%', '0.00', '0.0', _ALL, _ALL],
         ],
-        'stacks': [(bucket(10), *_HALF)],
+        'stacks': [[bucket(10), *_HALF]],
     }
 
 
