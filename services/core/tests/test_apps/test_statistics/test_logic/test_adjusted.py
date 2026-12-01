@@ -18,6 +18,8 @@ _KINGS: Final = ('Kh', 'Kd')
 _QUEENS: Final = ('Qh', 'Qd')
 _JACKS: Final = ('Jh', 'Jd')
 _SECOND_WINS: Final = ((1, 0), 1.0)
+_FIRST_WINS: Final = ((0, 1), 1.0)
+_TENS: Final = ('Th', 'Td')
 _PREFLOP: Final = 'PRE'
 
 type Ranked = tuple[tuple[tuple[int, ...], float], ...]
@@ -59,6 +61,8 @@ _BOARDS: Final = _Boards(
         ('Ah', 5): (_SECOND_WINS,),
         ('Kh', 0): _EVEN,
         ('Kh', 5): (_SECOND_WINS,),
+        ('Th', 0): _LIKELY,
+        ('Th', 5): (_FIRST_WINS,),
     }),
 )
 
@@ -97,4 +101,28 @@ def test_rush_chips_and_final_money_are_adjusted() -> None:
 
     swings = Adjusted(hands, _BOARDS, _Chips()).swings()
 
-    assert swings == Swings(-1000, 500, 0, 1.75, 1.25, 0.5)
+    assert swings == Swings(
+        rush=-1000,
+        rush_ev=500,
+        final=0,
+        final_ev=1.75,
+        final_mine=1.25,
+        final_others=0.5,
+        start=-1,
+        luck_mine=-2.25,
+        luck_others=0.5,
+    )
+
+
+def test_final_table_tells_knockouts_and_luck() -> None:
+    hand = _allin(
+        {_HERO: 5000, _FIRST: 1000, _SECOND: 4000},
+        {_HERO: 1000, _FIRST: 1000},
+        {_HERO: _TENS, _FIRST: _JACKS},
+    )
+    dealt = (Dealt(hand, final=True),)
+
+    swings = Adjusted(dealt, _BOARDS, _Chips()).swings()
+
+    assert (swings.start, swings.knockouts) == (2, 1)
+    assert (swings.luck_mine, swings.luck_others) == (0.75, 0)

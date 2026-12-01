@@ -46,6 +46,10 @@ class Swings:
     final_ev: float = 0
     final_mine: float = 0
     final_others: float = 0
+    start: float = 0
+    knockouts: float = 0
+    luck_mine: float = 0
+    luck_others: float = 0
 
     def __add__(self, other: Swings) -> Swings:
         """Returns the swings of two tournaments added up."""
