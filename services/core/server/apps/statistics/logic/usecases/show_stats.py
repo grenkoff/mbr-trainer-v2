@@ -5,6 +5,7 @@ from typing import final
 import attrs
 
 from server.apps.statistics.logic.results import Ledger
+from server.apps.statistics.logic.returns import Yield
 from server.apps.statistics.logic.stages import Preflop
 from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.tournaments import Filter, Stats, Tournaments
@@ -26,4 +27,6 @@ class ShowStats:
             stages=Preflop([seen for one in kept for seen in one.seen]).stages(),
             buyins=tuple(sorted({buyin for one in played for buyin in one.buyin})),
             swings=sum((one.swings for one in kept), Swings()),
+            returns=Yield(kept).returns(),
+            finals=Yield(kept).finals(),
         )

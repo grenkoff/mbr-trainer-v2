@@ -25,6 +25,7 @@ _SHARES: Final = (
 NONE: Final = '—'
 _CHIPS: Final = '+,.0f'
 _MONEY: Final = '+.2f'
+_KNOCKOUTS: Final = '.1f'
 
 
 @final
@@ -38,6 +39,7 @@ class Report:
         """Returns the tiles, the places and the preflop tables, by name."""
         return {
             'tiles': self._tiles(),
+            'luck': self._luck(),
             'places': self._stats.totals.places,
             'stages': staged(self._stats.stages),
         }
@@ -49,32 +51,60 @@ class Report:
             ('Турниров', str(totals.tournaments)),
             ('Финальных столов', str(totals.final_tables)),
             ('В деньгах, 1-3', str(totals.paid)),
-            ('ROI', self._roi()),
+            ('ROI', _spread(totals.roi)),
             ('Баунти, BI', format(totals.bounties, '.2f')),
-            *self._swings(),
         ]
 
-    def _swings(self) -> list[tuple[str, str]]:
-        """Returns the Rush chips and the final-table money, adjusted for all-ins."""
-        swings = self._stats.swings
+    def _luck(self) -> list[tuple[str, str]]:
+        """Returns the returns without luck and the swings of chips, money, bounties."""
+        stats = self._stats
+        returns = stats.returns
+        swings = stats.swings
+        finals = stats.finals
         return [
-            ('Фишки Rush', format(swings.rush, _CHIPS)),
-            ('Фишки Rush, олл-ин EV', format(swings.rush_ev, _CHIPS)),
-            ('Деньги ФТ, BI', format(swings.final, _MONEY)),
-            ('Деньги ФТ, олл-ин EV', format(swings.final_ev, _MONEY)),
-            ('EV в раздачах Hero', format(swings.final_mine, _MONEY)),
-            ('EV в чужих раздачах', format(swings.final_others, _MONEY)),
+            ('ROI со средними баунти', _spread(returns.mean)),
+            ('ROI с олл-инами ФТ по EV', _spread(returns.expected)),
+            ('ROI без удачи', _spread(returns.luckless)),
+            (
+                'Фишки Rush: факт / олл-ин EV',
+                _pair(swings.rush, swings.rush_ev, _CHIPS),
+            ),
+            (
+                'Деньги ФТ, BI: факт / олл-ин EV',
+                _pair(swings.final, swings.final_ev, _MONEY),
+            ),
+            ('Стоимость на входе в ФТ, BI', format(finals.start, '.3f')),
+            (
+                'Удача в олл-инах ФТ: свои / чужие',
+                _pair(finals.luck_mine, finals.luck_others, _MONEY),
+            ),
+            (
+                'Нокаутов: ФТ / конец Rush',
+                _pair(swings.knockouts, swings.knockouts_rush, _KNOCKOUTS),
+            ),
+            ('Баунти на нокаут, BI', self._per_knockout()),
         ]
 
-    def _roi(self) -> str:
-        """Returns the mean return with its standard error, or a dash."""
-        roi = self._stats.totals.roi
-        if not roi:
+    def _per_knockout(self) -> str:
+        """Returns the bounties received per knockout, or a dash without any."""
+        swings = self._stats.swings
+        knockouts = swings.knockouts + swings.knockouts_rush
+        if not knockouts:
             return NONE
-        mean, error = roi
-        shown = format(mean, '+.1%')
-        spread = format(error, '.1%')
-        return f'{shown} ± {spread}'
+        return format(self._stats.totals.bounties / knockouts, '.3f')
+
+
+def _spread(spread: Sequence[float]) -> str:
+    """Returns a mean return with its standard error, or a dash without one."""
+    if not spread:
+        return NONE
+    mean, error = spread
+    return f'{format(mean, "+.1%")} ± {format(error, ".1%")}'
+
+
+def _pair(first: float, second: float, shape: str) -> str:
+    """Returns two numbers in one shape, the first one first."""
+    return f'{format(first, shape)} / {format(second, shape)}'
 
 
 def staged(stages: Sequence[Stage]) -> list[Table]:
