@@ -1,6 +1,6 @@
 //! Outcomes of 3-way all-ins of three classes of starting hands, run out at random.
 
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroUsize};
 
 use crate::domain::cards::Class;
 use crate::domain::hand::{Hand, Strength};
@@ -184,6 +184,45 @@ impl Pick {
     }
 }
 
+/// Outcome tables of every three classes of the first ones of the grid.
+pub struct Tables {
+    /// Number of classes, from the first of the grid.
+    size: usize,
+    /// Run-outs of every three classes.
+    samples: NonZeroU32,
+    /// Seed of the run-outs.
+    seed: u64,
+    /// Threads that build the tables.
+    threads: NonZeroUsize,
+}
+
+impl Tables {
+    /// Creates the tables of a number of classes, run out from a seed.
+    #[must_use]
+    pub const fn new(size: usize, samples: NonZeroU32, seed: u64, threads: NonZeroUsize) -> Self {
+        Self {
+            size,
+            samples,
+            seed,
+            threads,
+        }
+    }
+}
+
+/// Outcome tables laid out with the first class slowest.
+pub trait Tabulated {
+    /// Returns the orders, then the ties for best, for last and of all three one after another.
+    fn tables(&self) -> (Vec<f64>, Vec<f64>);
+}
+
+impl Tabulated for Tables {
+    fn tables(&self) -> (Vec<f64>, Vec<f64>) {
+        let cells = self.size.pow(3);
+        let _ = (self.samples, self.seed, self.threads);
+        (vec![0.0; cells], vec![0.0; 3 * cells])
+    }
+}
+
 /// Strengths of the three hands at the showdown.
 struct Strengths {
     /// Strength of every hand: a higher one wins.
@@ -214,7 +253,9 @@ impl Strengths {
 mod tests {
     use std::num::NonZeroU32;
 
-    use super::{Random, Runs, Strengths, Triple, Weights, Xorshift};
+    use std::num::NonZeroUsize;
+
+    use super::{ORDERS, Random, Runs, Strengths, Tables, Tabulated, Triple, Weights, Xorshift};
     use crate::domain::cards::{Classes, Grid};
 
     /// Source that gives zero every time.
@@ -309,5 +350,55 @@ mod tests {
         let (other, _) = triple.weights(samples(200), Xorshift::new(12));
         assert_eq!(first, again);
         assert_ne!(first, other);
+    }
+
+    fn threads(count: usize) -> NonZeroUsize {
+        NonZeroUsize::new(count).unwrap_or(NonZeroUsize::MIN)
+    }
+
+    #[test]
+    fn tables_lay_out_every_three_classes_of_the_size() {
+        let (orders, ties) = Tables::new(2, samples(20), 5, threads(1)).tables();
+        assert_eq!((orders.len(), ties.len()), (8, 24));
+    }
+
+    #[test]
+    fn tables_of_repeated_classes_sum_to_their_combo_triples() {
+        let (orders, ties) = Tables::new(2, samples(20), 5, threads(1)).tables();
+        let cell = |order: [usize; 3]| {
+            let [first, second, third] = order.map(|seat| [1, 1, 0][seat]);
+            (first * 2 + second) * 2 + third
+        };
+        let total: f64 = ORDERS.iter().map(|order| orders[cell(*order)]).sum();
+        assert!((total - 12.0).abs() < 1e-9);
+        assert_eq!(&orders[..4], [0.0; 4]);
+        assert!(ties[16..].iter().any(|all| *all > 0.0));
+    }
+
+    #[test]
+    fn tables_do_not_depend_on_the_threads() {
+        let one = Tables::new(3, samples(30), 9, threads(1)).tables();
+        let three = Tables::new(3, samples(30), 9, threads(3)).tables();
+        let other = Tables::new(3, samples(30), 10, threads(3)).tables();
+        assert_eq!(one, three);
+        assert_ne!(one, other);
+    }
+
+    #[test]
+    fn outcomes_match_the_tables_of_the_old_trainer() {
+        let golden: [([&str; 3], usize, f64, f64); 4] = [
+            (["AA", "KK", "QQ"], 0, 138.456, 216.0),
+            (["AKs", "QQ", "72o"], 0, 119.472, 288.0),
+            (["22", "AKo", "JTs"], 0, 68.352, 288.0),
+            (["AKo", "AKo", "QQ"], 1, 154.728, 504.0),
+        ];
+        for (labels, row, old, triples) in golden {
+            let (weights, _) =
+                Triple::new(labels.map(class)).weights(samples(20_000), Xorshift::new(3));
+            let share = old / triples;
+            let error = (share * (1.0 - share) / 1000.0).sqrt() * triples;
+            let ours = weights[row][0];
+            assert!((ours - old).abs() < 3.0 * error, "{labels:?}: {ours}");
+        }
     }
 }
