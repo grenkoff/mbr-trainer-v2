@@ -1,6 +1,6 @@
 //! Push/fold at a final table with overcalls: up to three players all-in, solved by fictitious play.
 
-use crate::domain::board::{Showdown, Step, Walk};
+use crate::domain::board::{Shoves, Showdown, Step, Walk};
 use crate::domain::cards::CLASSES;
 use crate::domain::game::{Decision, Equilibrium, Spot};
 use crate::domain::outcomes::ORDERS;
@@ -183,7 +183,7 @@ impl Support<'_> {
         self.shares
             .iter()
             .enumerate()
-            .filter(|(_, share)| **share > 0.0)
+            .filter(|(_, share)| share.is_normal())
             .map(|(at, share)| (at, *share))
             .collect()
     }
@@ -244,12 +244,11 @@ impl Overcalls<'_> {
     fn field(&self) -> Field<'_> {
         let table = self.spot.table();
         let players = table.seats();
-        let pairs: Vec<(usize, usize)> = (0..players - 1)
+        let pairs: Vec<(usize, usize)> = (0..players)
             .flat_map(|opener| (opener + 1..players).map(move |caller| (opener, caller)))
             .collect();
         let triples: Vec<[usize; 3]> = pairs
             .iter()
-            .filter(|&&(_, caller)| caller + 1 < players)
             .flat_map(|&(opener, caller)| {
                 (caller + 1..players).map(move |third| [opener, caller, third])
             })
@@ -281,10 +280,11 @@ impl Overcalls<'_> {
             ranges
                 .into_iter()
                 .map(|range| {
-                    range
-                        .into_iter()
-                        .map(|play| if play < STARTING { 0.0 } else { play })
-                        .collect()
+                    Floor {
+                        range: &range,
+                        floor: STARTING,
+                    }
+                    .kept()
                 })
                 .collect()
         };
@@ -482,18 +482,20 @@ struct Chain {
     chances: Vec<Vec<f64>>,
 }
 
-/// Range with the hands played rarely left out.
-struct Rare<'range> {
+/// Range with the hands played less often than a floor left out.
+struct Floor<'range> {
     /// How often every class plays.
     range: &'range [f64],
+    /// Least share of a hand that is kept.
+    floor: f64,
 }
 
-impl Rare<'_> {
-    /// Returns the range with the hands played less often than the rare ones at zero.
+impl Floor<'_> {
+    /// Returns the range with the hands played less often than the floor at zero.
     fn kept(&self) -> Vec<f64> {
         self.range
             .iter()
-            .map(|&play| if play < RARE { 0.0 } else { play })
+            .map(|&play| if play < self.floor { 0.0 } else { play })
             .collect()
     }
 }
@@ -542,8 +544,9 @@ impl Field<'_> {
         let mut chances = Vec::new();
         for third in (caller + 1..self.players).rev() {
             let triple = self.triple([opener, caller, third]);
-            let over = Rare {
+            let over = Floor {
                 range: &lines.overs[triple],
+                floor: RARE,
             }
             .kept();
             let (value, chance) = self.overcalled(triple, &over, &values[0]);
@@ -601,7 +604,7 @@ impl Field<'_> {
         let (opener, _) = self.pairs[pair];
         let (push, call) = (&lines.pushes[opener], &lines.calls[pair]);
         let reached = self.deck.pairs.times(call);
-        let pushed: Vec<f64> = push.iter().map(|play| play + SMALLEST).collect();
+        let pushed = Shoves::new(push).weights();
         let dot = |one: &[f64], two: &[f64]| {
             one.iter()
                 .zip(two)
@@ -686,16 +689,12 @@ impl Field<'_> {
     /// Returns the value of calling with every class for the caller of a pair.
     fn call(&self, lines: &Lines, pair: usize, chain: &Chain) -> Vec<f64> {
         let (opener, caller) = self.pairs[pair];
-        let push = &lines.pushes[opener];
+        let push = Shoves::new(&lines.pushes[opener]).weights();
         let first = &chain.values[0][caller * CLASSES * CLASSES..];
         (0..CLASSES)
             .map(|hand| {
-                let column = (0..CLASSES).map(|shover| {
-                    (
-                        self.deck.pairs.at(shover, hand) * (push[shover] + SMALLEST),
-                        shover,
-                    )
-                });
+                let column = (0..CLASSES)
+                    .map(|shover| (self.deck.pairs.at(shover, hand) * push[shover], shover));
                 let (reach, worth) =
                     column.fold((0.0_f64, 0.0_f64), |(reach, worth), (weight, shover)| {
                         (
@@ -713,12 +712,14 @@ impl Field<'_> {
         let [opener, caller, third] = self.triples[triple];
         let pair = self.pair(opener, caller);
         let chain = &chains[pair];
-        let push = Rare {
+        let push = Floor {
             range: &lines.pushes[opener],
+            floor: RARE,
         }
         .kept();
-        let call = Rare {
+        let call = Floor {
             range: &lines.calls[pair],
+            floor: RARE,
         }
         .kept();
         let matrix: Vec<f64> = (0..CLASSES * CLASSES)
@@ -740,7 +741,7 @@ impl Field<'_> {
                 let worth: f64 = (0..ENTRIES)
                     .map(|entry| threes[entry][third] * sum[entry])
                     .sum();
-                if total > EMPTY {
+                if total > 0.0 {
                     worth / total
                 } else {
                     fold - 1.0
@@ -783,11 +784,11 @@ impl Field<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Overcalls, ThreeWay, Triples};
+    use super::{Floor, Overcalls, ThreeWay, Threes, Triples};
     use crate::domain::cards::{CLASSES, Classes, Grid};
     use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
     use crate::domain::icm::Prizes;
-    use crate::domain::table::{Bounties, Prized, Table};
+    use crate::domain::table::{Bounties, Outcomes, Prized, Table};
     use crate::domain::tables::{Embedded, Showdowns};
 
     /// Outcome tables where every strict order weighs one and nobody ties.
@@ -911,7 +912,11 @@ mod tests {
 
     #[test]
     fn first_player_all_in_from_posting_always_shoves_with_overcalls() {
-        let forced = dealt(&[800.0, 20000.0, 9000.0], &[800.0, 175.0, 1575.0], true);
+        let forced = dealt(
+            &[800.0, 20000.0, 6000.0, 9000.0],
+            &[800.0, 175.0, 175.0, 1575.0],
+            true,
+        );
         let decisions = Overcalls::new(forced, &even()).solve();
         let opener = decisions.iter().find(|decision| decision.key() == [0]);
         assert!(opener.is_some_and(|decision| {
@@ -986,19 +991,77 @@ mod tests {
     }
 
     #[test]
-    fn players_between_the_caller_and_an_overcaller_may_overcall_first() {
+    fn floor_keeps_the_hands_played_at_least_as_often() {
+        let range = [0.01, 0.02, 0.5];
+        assert_eq!(
+            Floor {
+                range: &range,
+                floor: 0.02
+            }
+            .kept(),
+            [0.0, 0.02, 0.5]
+        );
+    }
+
+    #[test]
+    fn ties_are_valued_less_the_mean_of_the_orders_they_fit() {
+        let table = Table::new(
+            vec![12000.0, 8000.0, 7000.0],
+            vec![150.0, 750.0, 1350.0],
+            Box::new(Prized::new(
+                Prizes::new(vec![4.0, 3.0, 2.0]),
+                Bounties::new(0.945, true),
+            )),
+        );
+        let values = Threes::new([0, 1, 2]).values(&table);
+        let order = |ranking: &[&[usize]]| {
+            table.allin(
+                &ranking
+                    .iter()
+                    .map(|group| group.to_vec())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let best = order(&[&[0, 1], &[2]]);
+        let fitting = [order(&[&[0], &[1], &[2]]), order(&[&[1], &[0], &[2]])];
+        let expected: Vec<f64> = (0..3)
+            .map(|player| best[player] - f64::midpoint(fitting[0][player], fitting[1][player]))
+            .collect();
+        let close =
+            |one: &[f64], other: &[f64]| one.iter().zip(other).all(|(a, b)| (a - b).abs() < 1e-12);
+        assert!(close(&values[6], &expected));
+        assert!(close(&values[0], &fitting[0]));
+    }
+
+    /// Value of folding and of playing aces at every decision of four players with strong aces.
+    const FOUR_STRONG_ACES: [(&[usize], f64, f64); 13] = [
+        (&[0], 3.287_321_178_668_427_5, 3.822_042_145_283_034),
+        (&[1], 3.983_860_502_271_511, 4.685_905_351_225_818),
+        (&[2], 2.494_144_029_705_102_3, 3.662_315_758_704_379),
+        (&[0, 1], 4.018_857_136_816_138_5, 5.355_937_468_249_425),
+        (&[0, 2], 2.615_690_370_231_522_6, 3.745_792_943_239_649),
+        (&[0, 3], 1.579_024_132_764_025_8, 2.852_387_757_519_873),
+        (&[1, 2], 2.638_531_674_898_352, 3.660_813_720_638_824),
+        (&[1, 3], 1.602_197_233_594_320_2, 2.777_931_111_152_877),
+        (&[2, 3], 1.541_073_844_669_734_5, 2.866_593_747_754_541_3),
+        (&[0, 1, 2], 3.036_465_730_662_818, 2.957_265_119_717_713),
+        (&[0, 1, 3], 2.323_104_926_571_06, 2.391_155_725_469_868_5),
+        (&[0, 2, 3], 2.141_564_636_845_191_5, 2.341_153_100_490_759_5),
+        (&[1, 2, 3], 1.923_365_513_809_582_6, 2.352_274_390_872_445_5),
+    ];
+
+    #[test]
+    fn four_handed_strong_aces_settle_on_known_values() {
         let four = spot(
             &[12500.0, 18000.0, 9350.0, 6150.0],
             &[150.0, 150.0, 750.0, 1350.0],
         );
         let decisions = Overcalls::new(four, &strong_aces()).solve();
-        let last = decisions
-            .iter()
-            .find(|decision| decision.key() == [0, 1, 3]);
         let close = |one: f64, other: f64| (one - other).abs() < 1e-9;
-        assert!(
-            last.is_some_and(|decision| close(decision.fold(), 2.323_104_926_571_06)
-                && close(decision.gain()[0], 2.391_155_725_469_868_5))
-        );
+        for (decision, (key, fold, aces)) in decisions.iter().zip(FOUR_STRONG_ACES) {
+            assert_eq!(decision.key(), key);
+            assert!(close(decision.fold(), fold), "{key:?}");
+            assert!(close(decision.gain()[0], aces), "{key:?}");
+        }
     }
 }
