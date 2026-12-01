@@ -11,6 +11,7 @@ from server.apps.histories.public.tournaments import Tournaments as Kept
 from server.apps.statistics.infra.tables import cards
 from server.apps.statistics.logic.allin import Deal
 from server.apps.statistics.logic.pots import Bet, Pot
+from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.swings import Dealt
 
 _FOLD: Final = 'fold'
@@ -35,7 +36,19 @@ class HistoryDeals:
 
     def bounties(self, tournament: str) -> tuple[float, ...]:
         """Returns the bounties received in a tournament in buy-ins, if summed up."""
-        return ()
+        return tuple(
+            Finish(
+                tournament=tournament,
+                started=played.hands[0].played_at,
+                buyin=summary.buyin,
+                place=summary.place,
+                received=summary.received,
+                final=False,
+            ).bounties()
+            for played in self._kept.tournament(tournament)
+            if played.hands
+            for summary in played.summary
+        )
 
 
 def _deal(hand: Hand) -> Deal:
