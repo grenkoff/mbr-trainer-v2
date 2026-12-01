@@ -38,16 +38,20 @@ class _Scripted:
         self.asked.append((alpha, beta))
         return self.shares.pop(0)
 
+    def uniform(self, low: float, high: float) -> float:
+        """Takes the high end."""
+        return high
+
     def dealt(self, players: int, depth: float) -> stacks.Table:
         """Deals stacks of the players with Hero in the first seat."""
-        return stacks.RandomStacks(self, _LEVELS).deal(players, 0, depth)
+        return stacks.RandomStacks(self, _LEVELS).deal(players, 0, (depth, depth))
 
 
 def test_stacks_add_up_to_the_chips_of_the_table() -> None:
     chance = _Scripted([0], [1, 2, 4])
     dealing = stacks.RandomStacks(chance, _LEVELS)
 
-    table = dealing.deal(4, 2, 12)
+    table = dealing.deal(4, 2, (2, 12))
 
     assert (table.level, table.small_blind, table.ante) == (9, 150, 60)
     assert table.big_blind == 300
