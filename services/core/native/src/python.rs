@@ -9,10 +9,11 @@ use pyo3::types::PyBytes;
 use crate::domain::card::{Card, Numbered};
 use crate::domain::cards::CLASSES;
 use crate::domain::cards::{Classes, Grid};
-use crate::domain::game::{Choice, Deck, Equilibrium, Spot};
+use crate::domain::game::{Choice, Decision, Deck, Equilibrium, Spot};
 use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
 use crate::domain::outcomes::{Tables, Tabulated};
+use crate::domain::overcalls::{Overcalls, ThreeWay as Triples};
 use crate::domain::seating::Blinds;
 use crate::domain::showdown::{Outcome, Runouts, Showdown as Deal};
 use crate::domain::table::{Bounties, Prized, Table};
@@ -54,6 +55,14 @@ impl FinalTable {
 
     /// Returns the shoves, then the calls; the first player all-in from posting always plays.
     fn __call__(&self, py: Python<'_>) -> Vec<Answer> {
+        let spot = self.spot();
+        Answers::new(py.detach(|| spot.solve())).tuples()
+    }
+}
+
+impl FinalTable {
+    /// Returns the spot of the table, the first player forced to play when all-in from posting.
+    fn spot(&self) -> Spot {
         let table = Table::new(
             self.stacks.clone(),
             self.posted.clone(),
@@ -69,8 +78,25 @@ impl FinalTable {
             Grid.combos(),
         );
         let forced = self.posted.first() >= self.stacks.first();
-        let spot = Spot::new(table, deck, forced);
-        py.detach(|| spot.solve())
+        Spot::new(table, deck, forced)
+    }
+}
+
+/// Decisions of a solution, as Python sees them.
+struct Answers {
+    /// Decisions in the order of the solution.
+    decisions: Vec<Decision>,
+}
+
+impl Answers {
+    /// Keeps the decisions.
+    const fn new(decisions: Vec<Decision>) -> Self {
+        Self { decisions }
+    }
+
+    /// Returns every decision as its key, plays, gains and the value of folding.
+    fn tuples(self) -> Vec<Answer> {
+        self.decisions
             .into_iter()
             .map(|decision| {
                 (
@@ -81,6 +107,31 @@ impl FinalTable {
                 )
             })
             .collect()
+    }
+}
+
+/// Adapter: a final table where the players behind a call may overcall, by the outcome tables.
+#[pyclass(frozen)]
+struct OvercallTable {
+    /// Spot of the table.
+    table: Py<FinalTable>,
+    /// Outcome tables of 3-way all-ins.
+    tables: Py<ThreeWay>,
+}
+
+#[pymethods]
+impl OvercallTable {
+    /// Keeps the table and the outcome tables.
+    #[new]
+    const fn new(table: Py<FinalTable>, tables: Py<ThreeWay>) -> Self {
+        Self { table, tables }
+    }
+
+    /// Returns the shoves, the calls, then the overcalls, each with its values.
+    fn __call__(&self, py: Python<'_>) -> Vec<Answer> {
+        let spot = self.table.get().spot();
+        let tables = &self.tables.get().tables;
+        Answers::new(py.detach(|| Overcalls::new(spot, tables).solve())).tuples()
     }
 }
 
@@ -188,6 +239,38 @@ impl Showdown {
     }
 }
 
+/// Adapter: the outcome tables of 3-way all-ins that Python reads from their files.
+#[pyclass(frozen)]
+struct ThreeWay {
+    /// Tables of the orders and of the ties.
+    tables: Triples,
+}
+
+#[pymethods]
+impl ThreeWay {
+    /// Reads the orders and the ties, float32 numbers in bytes, the first class slowest.
+    #[new]
+    fn new(orders: &[u8], ties: &[u8]) -> PyResult<Self> {
+        let floats = |bytes: &[u8]| -> Vec<f32> {
+            let (fours, _) = bytes.as_chunks::<4>();
+            fours.iter().map(|four| f32::from_le_bytes(*four)).collect()
+        };
+        let cells = CLASSES * CLASSES * CLASSES;
+        let (orders, ties) = (floats(orders), floats(ties));
+        if orders.len() != cells || ties.len() != 3 * cells {
+            return Err(PyValueError::new_err(
+                "the tables do not have every three classes",
+            ));
+        }
+        let blocks: Vec<Vec<f32>> = ties.chunks(cells).map(<[f32]>::to_vec).collect();
+        let [best, last, all] = <[Vec<f32>; 3]>::try_from(blocks)
+            .map_err(|_| PyValueError::new_err("the ties are not three tables"))?;
+        Ok(Self {
+            tables: Triples::new([orders, best, last, all]),
+        })
+    }
+}
+
 /// Adapter: the outcome tables of 3-way all-ins that Python writes down.
 #[pyclass(frozen)]
 struct Outcomes {
@@ -239,5 +322,5 @@ impl Outcomes {
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::{FinalTable, HrcTable, Outcomes, Showdown};
+    use super::{FinalTable, HrcTable, Outcomes, OvercallTable, Showdown, ThreeWay};
 }

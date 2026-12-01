@@ -20,7 +20,7 @@ class FinalTable:
         """Keeps the chips, the posts, the prizes and the bounty of a table."""
 
     def __call__(self) -> list[Decision]:
-        """Returns the shoves, then the calls, each with its values."""
+        """Returns the shoves, the calls, then the overcalls, each with its values."""
 
 @final
 class HrcTable:
@@ -61,3 +61,20 @@ class Outcomes:
 
     def __call__(self) -> tuple[bytes, bytes]:
         """Returns the orders and the ties as float64 numbers in bytes."""
+
+@final
+class ThreeWay:
+    """Adapter: the outcome tables of 3-way all-ins that Python reads from files."""
+
+    def __init__(self, orders: bytes, ties: bytes) -> None:
+        """Reads the orders and the ties, float32 numbers in bytes."""
+
+@final
+class OvercallTable:
+    """Adapter: a final table where the players behind a call may overcall."""
+
+    def __init__(self, table: FinalTable, tables: ThreeWay) -> None:
+        """Keeps the table and the outcome tables of 3-way all-ins."""
+
+    def __call__(self) -> list[Decision]:
+        """Returns the shoves, the calls, then the overcalls, each with its values."""

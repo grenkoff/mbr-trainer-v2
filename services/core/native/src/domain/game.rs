@@ -182,9 +182,35 @@ impl Spot {
             .collect()
     }
 
-    /// Returns the board of the spot: its tables and the values of every way the hand ends.
-    fn board(&self, pairs: &[(usize, usize)]) -> Board {
-        let showdowns = pairs
+    /// Returns the table of the spot.
+    pub(crate) const fn table(&self) -> &Table {
+        &self.table
+    }
+
+    /// Tells whether the first player is all-in from posting and so always plays.
+    pub(crate) const fn forced(&self) -> bool {
+        self.forced
+    }
+
+    /// Returns the pairs of combos, the equities, the ties and the combos of the deck.
+    pub(crate) fn deck_tables(&self) -> (Square, Square, Square, Vec<f64>) {
+        let deck = &self.deck;
+        (
+            deck.pairs.clone(),
+            deck.wins.clone(),
+            deck.ties.clone(),
+            deck.combos.clone(),
+        )
+    }
+
+    /// Returns the shoves and the calls of the equilibrium.
+    pub(crate) fn ranges(&self) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
+        self.settle().2.lines()
+    }
+
+    /// Returns the values after the showdown of every pair of an opener and a player behind.
+    pub(crate) fn showdowns(&self) -> Vec<Showdown> {
+        self.pairs(&self.openers())
             .iter()
             .map(|&(opener, caller)| {
                 let win = self.table.allin(&[vec![opener], vec![caller]]);
@@ -197,7 +223,12 @@ impl Spot {
                     .collect();
                 Showdown::new(win, lose, tie)
             })
-            .collect();
+            .collect()
+    }
+
+    /// Returns the board of the spot: its tables and the values of every way the hand ends.
+    fn board(&self, pairs: &[(usize, usize)]) -> Board {
+        let showdowns = self.showdowns();
         let pairs_of = &self.deck.pairs;
         let weights = Weights::new(
             pairs_of.clone(),
