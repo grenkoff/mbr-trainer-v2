@@ -1,7 +1,9 @@
 """Returns of the tournaments told without the luck of bounties and all-ins."""
 
 import statistics
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from itertools import accumulate
+from operator import attrgetter
 from typing import Final, final
 
 import attrs
@@ -9,7 +11,7 @@ import attrs
 from server.apps.statistics.logic.results import spread
 from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.tournaments import Tournament
-from server.apps.statistics.logic.yields import Curves, Finals, Returns
+from server.apps.statistics.logic.yields import Curve, Curves, Finals, Returns
 
 _BOUNTY: Final = 0.945
 _CHIPS: Final = 1000
@@ -34,7 +36,11 @@ class Yield:
 
     def curves(self) -> Curves:
         """Returns the money won so far four ways and the Rush chips two ways."""
-        return Curves()
+        summed = [one for one in self._tournaments if one.finish]
+        played = sorted(summed, key=attrgetter('started'))
+        money = [_ways(one) for one in played]
+        rush = [(one.swings.rush, one.swings.rush_ev) for one in played]
+        return Curves(_running(money), _running(rush))
 
     def finals(self) -> Finals:
         """Returns the mean money at the start of a final table and the luck there."""
@@ -48,6 +54,19 @@ class Yield:
             luck_mine=_average([swings.luck_mine for swings in reached]),
             luck_others=_average([swings.luck_others for swings in reached]),
         )
+
+
+def _ways(tournament: Tournament) -> tuple[float, ...]:
+    """Returns the return as it was, with mean bounties, all-ins at EV, no luck."""
+    swings = tournament.swings
+    actual = sum(finish.roi() for finish in tournament.finish)
+    return (actual, _mean(swings), _expected(swings), _luckless(swings))
+
+
+def _running(rows: Iterable[Sequence[float]]) -> tuple[Curve, ...]:
+    """Returns each column of the rows summed so far, from zero."""
+    columns = zip(*rows, strict=True)
+    return tuple(tuple(accumulate(column, initial=0)) for column in columns)
 
 
 def _mean(swings: Swings) -> float:
