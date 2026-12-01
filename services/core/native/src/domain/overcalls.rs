@@ -262,7 +262,11 @@ impl Overcalls<'_> {
             players,
             pairs,
             triples,
-            deck: Hands::new(self.spot.deck_tables(), self.tables),
+            deck: Kit {
+                deck: self.spot.deck_tables(),
+                tables: self.tables,
+            }
+            .hands(),
             steals: (0..players).map(|taker| table.steal(taker)).collect(),
             showdowns: self.spot.showdowns(),
             threes,
@@ -420,17 +424,26 @@ struct Hands {
     mass: Vec<f64>,
 }
 
-impl Hands {
-    /// Creates the hands from the tables of the deck and the outcome tables.
-    fn new(deck: (Square, Square, Square, Vec<f64>), tables: &dyn Triples) -> Self {
-        let (pairs, wins, ties, combos) = deck;
+/// Tables of the deck and the outcome tables, from which the hands are made.
+struct Kit<'tables> {
+    /// Pairs of combos, heads-up equities, ties and combos of every class.
+    deck: (Square, Square, Square, Vec<f64>),
+    /// Outcome tables of 3-way all-ins.
+    tables: &'tables dyn Triples,
+}
+
+impl Kit<'_> {
+    /// Returns the hands: what the cards do, the triples of every two hands weighed.
+    fn hands(&self) -> Hands {
+        let (pairs, wins, ties, combos) = self.deck.clone();
+        let tables = self.tables;
         let sums = pairs.times(&vec![1.0; CLASSES]);
         let mass = tables
             .against(&vec![1.0; CLASSES])
             .iter()
             .map(|cell| cell[..STRICT].iter().sum::<f64>().max(EMPTY))
             .collect();
-        Self {
+        Hands {
             pairs,
             wins,
             ties,
@@ -876,5 +889,121 @@ mod tests {
                 .zip(&plain)
                 .any(|(with, without)| (with - without).abs() > 1e-6)
         );
+    }
+
+    /// Even tables where no triple holds aces: an overcaller of aces never meets a shover and a caller.
+    fn without_aces() -> ThreeWay {
+        let cells = CLASSES * CLASSES * CLASSES;
+        let orders = (0..cells)
+            .map(|cell| {
+                let hands = [
+                    cell / (CLASSES * CLASSES),
+                    cell / CLASSES % CLASSES,
+                    cell % CLASSES,
+                ];
+                if hands.contains(&0) { 0.0 } else { 1.0 }
+            })
+            .collect();
+        ThreeWay::new([orders, vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]])
+    }
+
+    #[test]
+    fn overcaller_who_meets_nobody_values_the_fold_less_one() {
+        let decisions = Overcalls::new(three(), &without_aces()).solve();
+        let over = decisions
+            .iter()
+            .find(|decision| decision.key() == [0, 1, 2]);
+        assert!(
+            over.is_some_and(|decision| (decision.gain()[0] - decision.fold() + 1.0).abs() < 1e-12)
+        );
+    }
+
+    #[test]
+    fn first_player_all_in_from_posting_always_shoves_with_overcalls() {
+        let table = Table::new(
+            vec![800.0, 20000.0, 9000.0],
+            vec![800.0, 175.0, 1575.0],
+            Box::new(Prized::new(
+                Prizes::new(vec![4.0, 3.0, 2.0]),
+                Bounties::new(0.945, true),
+            )),
+        );
+        let deck = Deck::new(
+            Grid.pairs(),
+            Embedded.wins(),
+            Embedded.ties(),
+            Grid.combos(),
+        );
+        let decisions = Overcalls::new(Spot::new(table, deck, true), &even()).solve();
+        let opener = decisions.iter().find(|decision| decision.key() == [0]);
+        assert!(opener.is_some_and(|decision| {
+            decision
+                .play()
+                .iter()
+                .all(|play| (play - 1.0).abs() < 1e-12)
+        }));
+    }
+
+    /// Tables where aces end best three times as often as any other hand.
+    fn strong_aces() -> ThreeWay {
+        let cells = CLASSES * CLASSES * CLASSES;
+        let orders = (0..cells)
+            .map(|cell| if cell < CLASSES * CLASSES { 3.0 } else { 1.0 })
+            .collect();
+        ThreeWay::new([orders, vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]])
+    }
+
+    /// Combos played, value of folding and value of playing aces at every decision of strong aces.
+    const STRONG_ACES: [(&[usize], f64, f64, f64); 6] = [
+        (
+            &[0],
+            803.662_344_187_099_4,
+            4.053_029_514_905_555,
+            4.691_570_788_253_841,
+        ),
+        (
+            &[1],
+            1_181.600_916_760_147_4,
+            3.365_629_006_617_939_3,
+            4.247_154_553_099,
+        ),
+        (
+            &[0, 1],
+            322.833_834_021_332_34,
+            3.431_666_956_989_702_5,
+            4.349_669_142_000_645_5,
+        ),
+        (
+            &[0, 2],
+            522.706_039_591_133_4,
+            3.119_560_445_491_12,
+            4.073_243_815_751_098,
+        ),
+        (
+            &[1, 2],
+            804.977_406_459_419_6,
+            3.091_294_436_586_516,
+            4.097_706_767_912_391,
+        ),
+        (
+            &[0, 1, 2],
+            6.0,
+            3.293_621_509_079_762_3,
+            3.700_085_770_811_964,
+        ),
+    ];
+
+    #[test]
+    fn strong_aces_settle_on_known_values() {
+        let decisions = Overcalls::new(three(), &strong_aces()).solve();
+        let close = |one: f64, other: f64| (one - other).abs() < 1e-9;
+        for (decision, (key, combos, fold, aces)) in decisions.iter().zip(STRONG_ACES) {
+            let played = decision.play().iter().zip(Grid.combos());
+            let share = played.map(|(play, count)| play * count).sum::<f64>();
+            assert_eq!(decision.key(), key);
+            assert!(close(share, combos), "{key:?} {share}");
+            assert!(close(decision.fold(), fold), "{key:?}");
+            assert!(close(decision.gain()[0], aces), "{key:?}");
+        }
     }
 }
