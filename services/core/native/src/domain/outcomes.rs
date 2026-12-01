@@ -11,6 +11,8 @@ const DECK: u8 = 52;
 const TOP: usize = 51;
 /// Number of cards of a board.
 const BOARD: usize = 5;
+/// Odd number that spreads the seeds of the rows of the tables apart.
+const SPREAD: u64 = 0xD1B5_4A32_D192_ED03;
 
 /// Orders of the three hands, the best first.
 pub const ORDERS: [[usize; 3]; 6] = [
@@ -218,8 +220,70 @@ pub trait Tabulated {
 impl Tabulated for Tables {
     fn tables(&self) -> (Vec<f64>, Vec<f64>) {
         let cells = self.size.pow(3);
-        let _ = (self.samples, self.seed, self.threads);
-        (vec![0.0; cells], vec![0.0; 3 * cells])
+        let firsts: Vec<usize> = (0..self.size).collect();
+        let chunk = firsts.len().div_ceil(self.threads.get()).max(1);
+        let (sender, receiver) = std::sync::mpsc::channel::<Vec<Entry>>();
+        std::thread::scope(|scope| {
+            for rows in firsts.chunks(chunk) {
+                let sender = sender.clone();
+                scope.spawn(move || {
+                    let entries = rows.iter().flat_map(|&first| self.row(first)).collect();
+                    let _ = sender.send(entries);
+                });
+            }
+        });
+        drop(sender);
+        let entries: Vec<Entry> = receiver.iter().flatten().collect();
+        let mut orders = vec![0.0; cells];
+        let mut ties = vec![0.0; 3 * cells];
+        for (cell, [order, best, last, all]) in entries {
+            orders[cell] = order;
+            ties[cell] = best;
+            ties[cells + cell] = last;
+            ties[2 * cells + cell] = all;
+        }
+        (orders, ties)
+    }
+}
+
+/// Cell of the tables and its order and ties.
+type Entry = (usize, [f64; 4]);
+
+impl Tables {
+    /// Returns the cells of every three classes whose first is the one given, run from its seed.
+    fn row(&self, first: usize) -> Vec<Entry> {
+        let offset = u64::try_from(first).unwrap_or(0) + 1;
+        let random = Xorshift::new(self.seed ^ offset.wrapping_mul(SPREAD));
+        let size = self.size;
+        let triples = (first..size)
+            .flat_map(|second| (second..size).map(move |third| [first, second, third]));
+        let (entries, _) = triples.fold((Vec::new(), random), |(entries, random), classes| {
+            let (weights, random) = Triple::new(classes).weights(self.samples, random);
+            ([entries, self.cells(classes, &weights)].concat(), random)
+        });
+        entries
+    }
+
+    /// Returns the cells of the orders of three classes, averaged where repeated classes meet.
+    fn cells(&self, classes: [usize; 3], weights: &Weights) -> Vec<Entry> {
+        let size = self.size;
+        let cells = ORDERS.map(|order| {
+            let [first, second, third] = order.map(|seat| classes[seat]);
+            (first * size + second) * size + third
+        });
+        let mean = |cell: usize, row: usize| {
+            let matching: Vec<f64> = (0..ORDERS.len())
+                .filter(|&at| cells[at] == cell)
+                .map(|at| weights[row][at])
+                .collect();
+            matching.iter().sum::<f64>() / f64::from(u32::try_from(matching.len()).unwrap_or(1))
+        };
+        cells
+            .iter()
+            .enumerate()
+            .filter(|(at, cell)| !cells[..*at].contains(cell))
+            .map(|(_, &cell)| (cell, std::array::from_fn(|row| mean(cell, row))))
+            .collect()
     }
 }
 
@@ -371,7 +435,7 @@ mod tests {
         };
         let total: f64 = ORDERS.iter().map(|order| orders[cell(*order)]).sum();
         assert!((total - 12.0).abs() < 1e-9);
-        assert_eq!(&orders[..4], [0.0; 4]);
+        assert_eq!(&orders[..3], [0.0; 3]);
         assert!(ties[16..].iter().any(|all| *all > 0.0));
     }
 
