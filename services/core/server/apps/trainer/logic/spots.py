@@ -11,6 +11,8 @@ POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 ANY: Final = 'any'
 OPEN: Final = 'open'
 CALL: Final = 'call'
+RANDOM: Final = 'random'
+HISTORY: Final = 'history'
 _SHORTEST: Final = 1.5
 
 
@@ -40,6 +42,7 @@ class Settings:
     depths: tuple[float, float]
     difficulty: str
     model: str
+    stacks: str = RANDOM
 
     def seats(self) -> tuple[Seat, ...]:
         """Returns the seats of Hero with the decisions they can face."""

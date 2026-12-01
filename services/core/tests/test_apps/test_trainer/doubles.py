@@ -73,7 +73,7 @@ class ThreeHanded:
 
     def dealer(self, odds: Odds) -> dealing.Dealer:
         """Returns a dealer of this table."""
-        return dealing.Dealer(odds, self, {MODEL: self}, DIFFICULTIES)
+        return dealing.Dealer(odds, {spots.RANDOM: self}, {MODEL: self}, DIFFICULTIES)
 
     def _decision(self, key: tuple[int, ...], play: float) -> Decision:
         """Returns a decision that plays every class alike and gains half a buy-in."""
@@ -82,6 +82,11 @@ class ThreeHanded:
         return Decision(key, plays, gains, 0.5)
 
 
-def settings(position: str, kind: str, difficulty: str = 'natural') -> spots.Settings:
+def settings(
+    position: str,
+    kind: str,
+    difficulty: str = 'natural',
+    stacks: str = spots.RANDOM,
+) -> spots.Settings:
     """Returns settings of three players at depths from 1 to 20 bb."""
-    return spots.Settings(3, position, kind, (1, 20), difficulty, MODEL)
+    return spots.Settings(3, position, kind, (1, 20), difficulty, MODEL, stacks)

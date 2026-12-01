@@ -9,7 +9,7 @@ from server.apps.trainer.logic.difficulty import Difficulty
 from server.apps.trainer.logic.hands import WEIGHTS, Hand
 from server.apps.trainer.logic.lines import Key, Lines
 from server.apps.trainer.logic.solving import Decision, Model, Solved
-from server.apps.trainer.logic.spots import OPEN, Seat, Settings, Spot
+from server.apps.trainer.logic.spots import OPEN, RANDOM, Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Bounds, Table
 
 _ATTEMPTS: Final = 8
@@ -54,7 +54,7 @@ class Dealer:
     """Deals spots that fit the settings, solved with their model."""
 
     _odds: Odds
-    _stacks: Stacks
+    _stacks: Mapping[str, Stacks]
     _models: Mapping[str, Model]
     _difficulties: Mapping[str, Difficulty]
 
@@ -72,7 +72,8 @@ class Dealer:
     def _attempt(self, settings: Settings, seats: Sequence[Seat]) -> tuple[Spot, ...]:
         """Deals and solves a table; returns its spot, or nothing without a hand."""
         seat = self._odds.choice(seats)
-        table = self._stacks.deal(settings.players, seat.index, settings.bounds())
+        stacks = self._stacks[RANDOM]
+        table = stacks.deal(settings.players, seat.index, settings.bounds())
         solved = self._models[settings.model].solve(table)
         return self._spots(table, seat, solved, self._difficulties[settings.difficulty])
 
