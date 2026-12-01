@@ -41,8 +41,4 @@ class Migration(migrations.Migration):
             name='start',
             field=models.FloatField(db_default=0, default=0),
         ),
-        migrations.RunSQL(
-            'UPDATE statistics_swing SET stale = true',
-            reverse_sql=migrations.RunSQL.noop,
-        ),
     ]
