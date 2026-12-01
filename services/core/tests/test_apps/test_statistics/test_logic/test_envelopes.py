@@ -9,6 +9,7 @@ from server.apps.statistics.logic.envelopes import Envelopes
 _HALF: Final = 0.3370446
 _QUARTER: Final = 0.2839108
 _THREE_QUARTERS: Final = 0.23
+_ONE: Final = (1,)
 
 
 def test_bounties_are_as_likely_as_envelopes() -> None:
@@ -20,6 +21,14 @@ def test_bounties_are_as_likely_as_envelopes() -> None:
     assert envelopes.likelihood(1, [1, 1]) == pytest.approx(
         _HALF**2 + 2 * _QUARTER * _THREE_QUARTERS,
     )
+
+
+@pytest.mark.parametrize(
+    ('bounties', 'chance'),
+    [(0.49, _HALF), (0.51, _HALF), (0.52, 0)],
+)
+def test_bounties_count_to_a_cent(bounties: float, chance: float) -> None:
+    assert Envelopes().likelihood(bounties, _ONE) == pytest.approx(chance)
 
 
 @pytest.mark.parametrize(
