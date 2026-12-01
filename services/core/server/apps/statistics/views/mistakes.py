@@ -14,6 +14,7 @@ from server.apps.statistics.logic.usecases.show_mistakes import (
     ShowMistakes,
 )
 from server.apps.statistics.views.errors import Errors, Shown
+from server.apps.statistics.views.summary import Summary
 from server.common.di import HasContainer
 
 _PAGE: Final = 'page'
@@ -80,7 +81,12 @@ class MistakesPage(HasContainer, View):
         sheet = self.resolve(ShowMistakes)(query)
         kept = request.GET.copy()
         kept.pop(_PAGE, None)
-        context = {'form': form, 'kept': kept.urlencode(), **Errors(sheet).facts()}
+        context = {
+            'form': form,
+            'kept': kept.urlencode(),
+            **Errors(sheet).facts(),
+            **Summary(sheet.verdicts).facts(),
+        }
         return render(request, 'statistics/mistakes.html', context)
 
 

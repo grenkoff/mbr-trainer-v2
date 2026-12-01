@@ -37,6 +37,7 @@ def test_mistakes_page_lists_the_decisions(client: Client) -> None:
     every = client.get(_LIST, {'every': 'on'}).content.decode()
 
     assert 'Ошибок нет' in mistakes
+    assert 'На решение, mBI' in mistakes
     assert HAND in every
     assert 'Ah Kd' in every
 
