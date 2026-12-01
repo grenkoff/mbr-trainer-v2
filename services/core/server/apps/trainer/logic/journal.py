@@ -30,7 +30,7 @@ class Answered(Protocol):
 @final
 @attrs.define(slots=True, frozen=True)
 class Tally:
-    """Answers counted: how many, how many right and the EV lost in buy-ins."""
+    """Count of the answers, of the right ones and of the EV lost in buy-ins."""
 
     answers: int = 0
     right: int = 0
