@@ -433,19 +433,19 @@ struct Called {
 }
 
 /// Range of an opener that every class shoves at least a little.
-struct Shoves<'range> {
+pub(crate) struct Shoves<'range> {
     /// How often every class shoves.
     range: &'range [f64],
 }
 
 impl<'range> Shoves<'range> {
     /// Creates the shoves of a range.
-    const fn new(range: &'range [f64]) -> Self {
+    pub(crate) const fn new(range: &'range [f64]) -> Self {
         Self { range }
     }
 
     /// Returns the weights of the classes, none of them zero.
-    fn weights(&self) -> Vec<f64> {
+    pub(crate) fn weights(&self) -> Vec<f64> {
         self.range.iter().map(|play| play + SMALLEST).collect()
     }
 }
