@@ -21,6 +21,13 @@ _GOOD_THEME: Final = """
   --ds-danger: #b91c1c;
   --ds-play: #bbf7d0;
   --ds-fold: #fecaca;
+  --ds-felt: #1d5a3c;
+  --ds-felt-ink: #f1f5f9;
+  --ds-card: #ffffff;
+  --ds-spade: #111827;
+  --ds-heart: #c81e1e;
+  --ds-diamond: #1d4ed8;
+  --ds-club: #15803d;
   --ds-font-body: system-ui, sans-serif;
   --ds-font-heading: Georgia, serif;
   --ds-radius-control: 0.375rem;
@@ -34,7 +41,7 @@ def test_complete_readable_theme_passes() -> None:
     assert not list(ThemeReport(_GOOD_THEME).problems())
 
 
-@pytest.mark.parametrize('token', ['danger', 'play'])
+@pytest.mark.parametrize('token', ['danger', 'play', 'felt', 'heart'])
 def test_theme_without_a_token_is_reported(token: str) -> None:
     lines = _GOOD_THEME.splitlines(keepends=True)
     theme = ''.join(line for line in lines if f'--ds-{token}:' not in line)
@@ -49,6 +56,9 @@ def test_theme_without_a_token_is_reported(token: str) -> None:
         ('ink-muted', '#cbd5e1', 'ink-muted on surface'),
         ('play', '#1f2937', 'ink on play'),
         ('fold', '#1f2937', 'ink on fold'),
+        ('felt-ink', '#2a6b49', 'felt-ink on felt'),
+        ('heart', '#fca5a5', 'heart on card'),
+        ('club', '#86efac', 'club on card'),
     ],
 )
 def test_theme_with_low_contrast_is_reported(
