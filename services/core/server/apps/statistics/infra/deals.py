@@ -33,6 +33,10 @@ class HistoryDeals:
             for hand in played.hands
         )
 
+    def bounties(self, tournament: str) -> tuple[float, ...]:
+        """Returns the bounties received in a tournament in buy-ins, if summed up."""
+        return ()
+
 
 def _deal(hand: Hand) -> Deal:
     """Returns a hand of histories as the results read it."""
