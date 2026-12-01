@@ -8,6 +8,7 @@ from typing import Final, Protocol, final
 import attrs
 
 from server.apps.statistics.logic.decisions import Scored
+from server.apps.statistics.logic.verdicts import Verdicts
 
 ANY: Final = 'any'
 _PAGE: Final = 100
@@ -58,6 +59,7 @@ class Sheet:
     page: int
     pages: int
     total: int
+    verdicts: Verdicts
 
 
 @final
@@ -66,6 +68,7 @@ class Listing:
     """Decisions of a query cut into pages."""
 
     _kept: Sequence[Scored]
+    _verdicts: Verdicts
 
     def sheet(self, page: int) -> Sheet:
         """Returns a page of the decisions, the last one for a page beyond it."""
@@ -73,4 +76,5 @@ class Listing:
         shown = min(max(page, 1), pages)
         start = (shown - 1) * _PAGE
         rows = tuple(self._kept[start : start + _PAGE])
-        return Sheet(rows=rows, page=shown, pages=pages, total=len(self._kept))
+        total = len(self._kept)
+        return Sheet(rows, shown, pages, total, self._verdicts)

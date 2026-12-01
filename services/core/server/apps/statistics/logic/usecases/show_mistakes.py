@@ -6,6 +6,7 @@ import attrs
 
 from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.mistakes import Decisions, Listing, Query, Sheet
+from server.apps.statistics.logic.verdicts import Verdicts
 
 
 @final
@@ -18,7 +19,7 @@ class ShowMistakes:
     def __call__(self, query: Query) -> Sheet:
         """Returns the page of the query of the decisions it keeps, in its order."""
         kept = [one for one in self._decisions.scored() if query.keeps(one)]
-        return Listing(query.ordered(kept)).sheet(query.page)
+        return Listing(query.ordered(kept), Verdicts(())).sheet(query.page)
 
 
 @final
