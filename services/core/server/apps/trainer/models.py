@@ -55,3 +55,26 @@ class Answer(models.Model):
         """Returns the hand and the time of the answer."""
         moment = self.answered_at.strftime('%Y-%m-%d %H:%M')
         return f'{self.hand} {moment}'
+
+
+_NUMBER_LENGTH: Final = 32
+
+
+@final
+class Setup(models.Model):
+    """Final-table set-up copied from histories: blinds and stacks before posting."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    hand = models.CharField(max_length=_NUMBER_LENGTH, unique=True)
+    players = models.PositiveSmallIntegerField()
+    stacks = models.JSONField()
+    forced = models.BooleanField()
+    level = models.PositiveSmallIntegerField()
+    small_blind = models.PositiveIntegerField()
+    big_blind = models.PositiveIntegerField()
+    ante = models.PositiveIntegerField()
+
+    @override
+    def __str__(self) -> str:
+        """Returns the hand of the set-up."""
+        return self.hand
