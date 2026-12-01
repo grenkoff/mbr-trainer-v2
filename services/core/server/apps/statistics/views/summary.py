@@ -32,7 +32,7 @@ class Summary:
         }
 
     def _row(self, label: str, tally: Tally) -> list[str]:
-        """Returns a row: label, decisions, mistakes, loss, loss each, plays."""
+        """Returns a row with the label, decisions, mistakes, losses and plays."""
         count = tally.decisions
         each = tally.loss / count * _MILLI
         return [
