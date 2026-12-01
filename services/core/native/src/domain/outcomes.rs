@@ -1,6 +1,16 @@
-﻿//! Outcomes of 3-way all-ins of three classes of starting hands, run out at random.
+//! Outcomes of 3-way all-ins of three classes of starting hands, run out at random.
 
 use std::num::NonZeroU32;
+
+use crate::domain::cards::Class;
+use crate::domain::hand::{Hand, Strength};
+
+/// Number of cards in the deck.
+const DECK: u8 = 52;
+/// Number of the last card: a card of the grid counts down from it.
+const TOP: usize = 51;
+/// Number of cards of a board.
+const BOARD: usize = 5;
 
 /// Orders of the three hands, the best first.
 pub const ORDERS: [[usize; 3]; 6] = [
@@ -14,6 +24,9 @@ pub const ORDERS: [[usize; 3]; 6] = [
 
 /// Per order: its weight, two hands tied for best, two tied for last, all three tied.
 pub type Weights = [[f64; 6]; 4];
+
+/// Hole cards of the three players, as numbers of the deck.
+type Deal = [[u8; 2]; 3];
 
 /// Source of random numbers that steps to its next state.
 pub trait Random: Copy {
@@ -38,7 +51,10 @@ impl Xorshift {
 
 impl Random for Xorshift {
     fn step(self) -> (u64, Self) {
-        (self.state, self)
+        let shifted = self.state ^ (self.state << 13);
+        let shifted = shifted ^ (shifted >> 7);
+        let state = shifted ^ (shifted << 17);
+        (state, Self { state })
     }
 }
 
@@ -63,9 +79,108 @@ pub trait Runs {
 }
 
 impl Runs for Triple {
-    fn weights<R: Random>(&self, _samples: NonZeroU32, random: R) -> (Weights, R) {
-        let values = [u32::try_from(self.classes[0]).unwrap_or(0); 3];
-        (Strengths { values }.tally(), random)
+    fn weights<R: Random>(&self, samples: NonZeroU32, random: R) -> (Weights, R) {
+        let deals = self.deals();
+        if deals.is_empty() {
+            return ([[0.0; 6]; 4], random);
+        }
+        let pool = Pool { deals: &deals };
+        let add = |totals: Weights, more: Weights| -> Weights {
+            std::array::from_fn(|row| std::array::from_fn(|at| totals[row][at] + more[row][at]))
+        };
+        let (totals, random) =
+            (0..samples.get()).fold(([[0.0; 6]; 4], random), |(totals, random), _| {
+                let (strengths, random) = pool.showdown(random);
+                (add(totals, strengths.tally()), random)
+            });
+        let count = f64::from(u32::try_from(deals.len()).unwrap_or(0));
+        let scale = count / f64::from(samples.get());
+        (totals.map(|row| row.map(|weight| weight * scale)), random)
+    }
+}
+
+impl Triple {
+    /// Returns every deal of the three classes whose hands share no card.
+    fn deals(&self) -> Vec<Deal> {
+        let number = |card: usize| u8::try_from(TOP - card).unwrap_or(0);
+        let cards = |class: usize| -> Vec<[u8; 2]> {
+            Class::new(class)
+                .cards()
+                .iter()
+                .map(|pair| pair.map(number))
+                .collect()
+        };
+        let apart = |deal: &Deal| {
+            let [one, two, three] =
+                deal.map(|hole| hole.iter().fold(0_u64, |mask, &card| mask | 1 << card));
+            one & two == 0 && one & three == 0 && two & three == 0
+        };
+        let [first, second, third] = self.classes.map(cards);
+        let (second, third) = (&second, &third);
+        first
+            .iter()
+            .flat_map(|one| {
+                second
+                    .iter()
+                    .flat_map(move |two| third.iter().map(move |three| [*one, *two, *three]))
+            })
+            .filter(apart)
+            .collect()
+    }
+}
+
+/// Deals of an all-in, shown down over boards drawn at random.
+struct Pool<'deals> {
+    /// Deals whose hands share no card.
+    deals: &'deals [Deal],
+}
+
+impl Pool<'_> {
+    /// Returns the strengths of a deal drawn at random over a board drawn at random.
+    fn showdown<R: Random>(&self, random: R) -> (Strengths, R) {
+        let (pick, random) = random.step();
+        let deal = self.deals[Pick(pick).among(self.deals.len())];
+        let (board, random) = Board { deal }.drawn(random);
+        let values = deal.map(|[first, second]| {
+            Hand::new([
+                first, second, board[0], board[1], board[2], board[3], board[4],
+            ])
+            .strength()
+        });
+        (Strengths { values }, random)
+    }
+}
+
+/// Board of an all-in, drawn from the deck its deal leaves.
+struct Board {
+    /// Hole cards of the players, out of the deck.
+    deal: Deal,
+}
+
+impl Board {
+    /// Returns five cards drawn from the deck left by the deal.
+    fn drawn<R: Random>(&self, random: R) -> ([u8; BOARD], R) {
+        let used: Vec<u8> = self.deal.iter().flatten().copied().collect();
+        let deck: Vec<u8> = (0..DECK).filter(|card| !used.contains(card)).collect();
+        let (_, board, random) = (0..BOARD).fold(
+            (deck, [0; BOARD], random),
+            |(mut deck, mut board, random), at| {
+                let (pick, random) = random.step();
+                board[at] = deck.remove(Pick(pick).among(deck.len()));
+                (deck, board, random)
+            },
+        );
+        (board, random)
+    }
+}
+
+/// Random number that picks one of a count of choices.
+struct Pick(u64);
+
+impl Pick {
+    /// Returns the place of the choice it picks among a count of them.
+    fn among(&self, count: usize) -> usize {
+        usize::try_from(self.0 % u64::try_from(count).unwrap_or(1)).unwrap_or(0)
     }
 }
 
@@ -78,7 +193,20 @@ struct Strengths {
 impl Strengths {
     /// Returns the outcome of one showdown as weights.
     fn tally(&self) -> Weights {
-        [[f64::from(self.values[0]) * 0.0; 6]; 4]
+        let ordered = ORDERS.map(|order| order.map(|seat| self.values[seat]));
+        let fits = ordered.map(|[best, middle, worst]| best >= middle && middle >= worst);
+        let count = fits.iter().filter(|fit| **fit).count();
+        let share = 1.0 / f64::from(u32::try_from(count).unwrap_or(1));
+        let [first, second, third] = self.values;
+        let all = f64::from(u8::from(first == second && second == third));
+        [
+            fits.map(|fit| if fit { share } else { 0.0 }),
+            ordered
+                .map(|[best, middle, worst]| f64::from(u8::from(best == middle && middle > worst))),
+            ordered
+                .map(|[best, middle, worst]| f64::from(u8::from(best > middle && middle == worst))),
+            [all; 6],
+        ]
     }
 }
 

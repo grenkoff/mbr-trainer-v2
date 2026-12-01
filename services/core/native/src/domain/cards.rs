@@ -80,19 +80,19 @@ impl Classes for Grid {
 }
 
 /// One class of the grid by its index.
-struct Class {
+pub(crate) struct Class {
     /// Index of the class: row times 13 plus column.
     index: usize,
 }
 
 impl Class {
     /// Creates the class of an index.
-    const fn new(index: usize) -> Self {
+    pub(crate) const fn new(index: usize) -> Self {
         Self { index }
     }
 
     /// Returns the two cards of every combo, a card being its rank times 4 plus its suit.
-    fn cards(&self) -> Vec<[usize; 2]> {
+    pub(crate) fn cards(&self) -> Vec<[usize; 2]> {
         let (row, column) = (self.index / SIDE, self.index % SIDE);
         let (high, low) = (row.min(column), row.max(column));
         (0..SUITS)
