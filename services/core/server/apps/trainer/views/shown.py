@@ -11,6 +11,7 @@ from server.apps.trainer.logic.hands import Hand
 from server.apps.trainer.logic.spots import CALL, OPEN, POSITIONS, Spot
 from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
 from server.apps.trainer.views.board import Marked
+from server.apps.trainer.views.felt import Felt
 
 _ALL_IN: Final = 'all-in'
 _FOLDED: Final = 'фолд'
@@ -32,6 +33,7 @@ class Shown:
             'seats': self._seats(),
             'blinds': f'{table.small_blind}/{table.big_blind}, анте {table.ante}',
             'cards': self._spot.cards,
+            'felt': Felt(self._spot).facts(),
             'play': _PLAYS[self._spot.seat.kind],
             'question': self._question(),
         }
