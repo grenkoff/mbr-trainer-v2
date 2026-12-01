@@ -14,7 +14,8 @@ from scripts.imports import FacadeImport, NetworkImport
 _PROBLEM = 'network call inside a transaction'
 _FACADE_PROBLEM = 'another module called inside a transaction'
 _MODULES = 'apps'
-_ATOMIC = frozenset(('atomic', 'transaction.atomic'))
+_MARK = 'atomic'
+_ATOMIC = frozenset((_MARK, f'transaction.{_MARK}'))
 
 
 class Report(Protocol):
@@ -94,6 +95,8 @@ class TransactionReport(Report):
     @override
     def problems(self) -> Iterator[str]:
         """Yields one line per forbidden call inside a transaction."""
+        if _MARK not in self._text:
+            return
         module = ast.parse(self._text)
         parts = self._path.parts
         owner = parts[1] if parts[0] == _MODULES else ''
