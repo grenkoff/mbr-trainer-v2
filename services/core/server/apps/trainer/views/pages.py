@@ -76,4 +76,5 @@ class TrainerPage(HasContainer, View):
             self.resolve(show_board.ShowBoard)(),
             self.resolve(show_journal.ShowJournal)(),
         ).facts()
-        return render(request, _TEMPLATE, {'form': form, **scores, **context})
+        shown = {'form': form, 'covers': form.covers_shown(), **scores}
+        return render(request, _TEMPLATE, {**shown, **context})
