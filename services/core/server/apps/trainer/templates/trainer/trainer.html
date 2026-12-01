@@ -178,13 +178,19 @@
           {% endfor %}
         </tbody>
       </table>
-      <form method="post" action="{% url 'trainer:clear' %}" class="flex flex-wrap items-center gap-4">
+      <form
+        method="post"
+        action="{% url 'trainer:clear' %}"
+        class="flex flex-wrap items-center gap-4"
+      >
         {% csrf_token %}
         <label class="ds-field">
           {{ clearing.confirm }}
           <span>{{ clearing.confirm.label }}</span>
         </label>
-        <button type="submit" class="ds-button-quiet">Сбросить статистику</button>
+        <button type="submit" class="ds-button-quiet">
+          Сбросить статистику
+        </button>
       </form>
     </section>
   {% endif %}
