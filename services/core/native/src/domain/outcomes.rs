@@ -363,7 +363,7 @@ mod tests {
         let weights = tally([3, 3, 1]);
         assert_eq!(weights[0], [0.5, 0.0, 0.5, 0.0, 0.0, 0.0]);
         assert_eq!(weights[1], [1.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
-        assert_eq!(weights[2], [0.0; 6]);
+        assert_eq!(weights[2..], [[0.0; 6]; 2]);
     }
 
     #[test]
@@ -372,6 +372,7 @@ mod tests {
         assert_eq!(weights[0], [0.5, 0.5, 0.0, 0.0, 0.0, 0.0]);
         assert_eq!(weights[2], [1.0, 1.0, 0.0, 0.0, 0.0, 0.0]);
         assert_eq!(weights[1], [0.0; 6]);
+        assert_eq!(weights[3], [0.0; 6]);
     }
 
     #[test]
@@ -380,7 +381,7 @@ mod tests {
         let weights = tally([2, 2, 2]);
         assert_eq!(weights[0], [sixth; 6]);
         assert_eq!(weights[3], [1.0; 6]);
-        assert_eq!(weights[1], [0.0; 6]);
+        assert_eq!(weights[1..3], [[0.0; 6]; 2]);
     }
 
     #[test]
@@ -464,5 +465,22 @@ mod tests {
             let ours = weights[row][0];
             assert!((ours - old).abs() < 3.0 * error, "{labels:?}: {ours}");
         }
+    }
+
+    #[test]
+    fn tables_of_distinct_classes_sum_to_their_combo_triples() {
+        let (orders, _) = Tables::new(3, samples(20), 5, threads(2)).tables();
+        let cell = |order: [usize; 3]| {
+            let [first, second, third] = order;
+            (first * 3 + second) * 3 + third
+        };
+        let total: f64 = ORDERS.iter().map(|order| orders[cell(*order)]).sum();
+        assert!((total - 12.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn tables_are_run_from_the_seed_of_every_row() {
+        let (orders, ties) = Tables::new(2, samples(20), 5, threads(1)).tables();
+        assert_eq!((orders[3], ties[11]), (4.8, 9.6));
     }
 }
