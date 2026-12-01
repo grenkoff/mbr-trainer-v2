@@ -6,13 +6,13 @@ from typing import Protocol, final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Swings
 from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
 from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.showing import Showing
 from server.apps.statistics.logic.stages import Stage
+from server.apps.statistics.logic.swings import Swings
 
 
 @final

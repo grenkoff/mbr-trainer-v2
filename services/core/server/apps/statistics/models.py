@@ -21,6 +21,12 @@ class Swing(models.Model):
     final_ev = models.FloatField(default=0)
     final_mine = models.FloatField(default=0)
     final_others = models.FloatField(default=0)
+    start = models.FloatField(default=0)
+    knockouts = models.FloatField(default=0)
+    luck_mine = models.FloatField(default=0)
+    luck_others = models.FloatField(default=0)
+    knockouts_rush = models.FloatField(default=0)
+    knockouts_rush_ev = models.FloatField(default=0)
 
     @override
     def __str__(self) -> str:

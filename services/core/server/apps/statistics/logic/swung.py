@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from server.apps.statistics.logic.adjusted import Swings
+from server.apps.statistics.logic.swings import Swings
 
 
 class Swung(Protocol):

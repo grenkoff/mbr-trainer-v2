@@ -7,8 +7,9 @@ from typing import Final, final
 import attrs
 import pytest
 
-from server.apps.statistics.logic.adjusted import Adjusted, Dealt, Swings
+from server.apps.statistics.logic.adjusted import Adjusted
 from server.apps.statistics.logic.allin import Deal, Outcome
+from server.apps.statistics.logic.swings import Dealt, Swings
 
 _HERO: Final = 'Hero'
 _FIRST: Final = 'v1'

@@ -8,7 +8,7 @@ import pytest
 
 from server.apps.histories.public.events import HistoriesImported
 from server.apps.statistics.infra.swings import StaleSwings, StoredSwings
-from server.apps.statistics.logic.adjusted import Swings
+from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.models import Swing
 from server.common.outbox.relay import Envelope
 

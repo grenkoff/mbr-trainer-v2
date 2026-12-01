@@ -4,9 +4,9 @@ from typing import final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Swings
 from server.apps.statistics.logic.results import Ledger
 from server.apps.statistics.logic.stages import Preflop
+from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.tournaments import Filter, Stats, Tournaments
 
 
