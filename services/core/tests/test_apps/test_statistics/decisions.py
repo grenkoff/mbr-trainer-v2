@@ -1,7 +1,9 @@
 """Hero's decisions scored against HRC, for the tests of the statistics."""
 
 import datetime as dt
-from typing import Final
+from typing import Final, final
+
+import attrs
 
 from server.apps.statistics.logic.decisions import Choice, Scored
 
@@ -26,3 +28,15 @@ SCORED: Final = Scored(
     cards=('Ah', 'Kh'),
     choice=choice(3.4),
 )
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Kept:
+    """Decisions scored before."""
+
+    decisions: tuple[Scored, ...]
+
+    def scored(self) -> tuple[Scored, ...]:
+        """Returns the decisions."""
+        return self.decisions
