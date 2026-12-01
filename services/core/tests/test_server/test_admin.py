@@ -32,6 +32,7 @@ _RESTRICTED_ADMIN_ADD_MODELS = frozenset((
     statistics.Swing,
     trainer.Answer,
     trainer.Deal,
+    trainer.Setup,
 ))
 
 # Creates a list of tuples containing all registered admin sites,
