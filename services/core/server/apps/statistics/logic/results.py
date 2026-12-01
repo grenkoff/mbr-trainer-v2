@@ -70,10 +70,14 @@ class Ledger:
 
     def _roi(self) -> tuple[float, ...]:
         """Returns the mean return and its standard error, or nothing without one."""
-        returns = [finish.roi() for finish in self._finishes]
-        if not returns:
-            return ()
-        if len(returns) == 1:
-            return (returns[0], 0)
-        error = statistics.stdev(returns) / len(returns) ** 0.5
-        return (statistics.mean(returns), error)
+        return spread([finish.roi() for finish in self._finishes])
+
+
+def spread(numbers: Sequence[float]) -> tuple[float, ...]:
+    """Returns the mean of numbers and its standard error, or nothing without any."""
+    if not numbers:
+        return ()
+    if len(numbers) == 1:
+        return (numbers[0], 0)
+    error = statistics.stdev(numbers) / len(numbers) ** 0.5
+    return (statistics.mean(numbers), error)
