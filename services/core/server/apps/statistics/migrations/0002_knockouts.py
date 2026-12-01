@@ -14,32 +14,32 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name=_SWING,
             name='knockouts',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.AddField(
             model_name=_SWING,
             name='knockouts_rush',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.AddField(
             model_name=_SWING,
             name='knockouts_rush_ev',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.AddField(
             model_name=_SWING,
             name='luck_mine',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.AddField(
             model_name=_SWING,
             name='luck_others',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.AddField(
             model_name=_SWING,
             name='start',
-            field=models.FloatField(default=0),
+            field=models.FloatField(db_default=0, default=0),
         ),
         migrations.RunSQL(
             'UPDATE statistics_swing SET stale = true',
