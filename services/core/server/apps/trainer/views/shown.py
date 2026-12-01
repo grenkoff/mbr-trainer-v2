@@ -20,7 +20,7 @@ _MANY: Final = 5
 @final
 @attrs.define(slots=True, frozen=True)
 class Shown:
-    """Spot as the page shows it: the felt, blinds, question."""
+    """Spot as the page shows it with the felt, the blinds and the question."""
 
     _spot: Spot
 
