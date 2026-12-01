@@ -47,4 +47,4 @@ def test_no_table_within_the_bounds_is_refused() -> None:
     kept = _Kept(_TABLES)
 
     with pytest.raises(UnfitStacksError):
-        HistoryStacks(kept, kept).deal(3, 1, (5, 20))
+        HistoryStacks(kept, kept).deal(3, 0, (6, 19))
