@@ -73,6 +73,10 @@ class Report:
                 'Деньги ФТ, BI: факт / олл-ин EV',
                 _pair(swings.final, swings.final_ev, _MONEY),
             ),
+            (
+                'EV олл-инов ФТ: свои / чужие',
+                _pair(swings.final_mine, swings.final_others, _MONEY),
+            ),
             ('Стоимость на входе в ФТ, BI', format(finals.start, '.3f')),
             (
                 'Удача в олл-инах ФТ: свои / чужие',
