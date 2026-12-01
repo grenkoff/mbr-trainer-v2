@@ -9,8 +9,8 @@ from server.apps.trainer.logic.difficulty import Difficulty
 from server.apps.trainer.logic.hands import WEIGHTS, Hand
 from server.apps.trainer.logic.lines import Key, Lines
 from server.apps.trainer.logic.solving import Decision, Model, Solved
-from server.apps.trainer.logic.spots import OPEN, RANDOM, Seat, Settings, Spot
-from server.apps.trainer.logic.stacks import Bounds, Table
+from server.apps.trainer.logic.spots import OPEN, Seat, Settings, Spot
+from server.apps.trainer.logic.stacks import Bounds, Table, UnfitStacksError
 
 _ATTEMPTS: Final = 8
 
@@ -70,10 +70,13 @@ class Dealer:
         raise NoSpotError(settings)
 
     def _attempt(self, settings: Settings, seats: Sequence[Seat]) -> tuple[Spot, ...]:
-        """Deals and solves a table; returns its spot, or nothing without a hand."""
+        """Deals and solves a table; returns its spot, or nothing that fits."""
         seat = self._odds.choice(seats)
-        stacks = self._stacks[RANDOM]
-        table = stacks.deal(settings.players, seat.index, settings.bounds())
+        stacks = self._stacks[settings.stacks]
+        try:
+            table = stacks.deal(settings.players, seat.index, settings.bounds())
+        except UnfitStacksError:
+            return ()
         solved = self._models[settings.model].solve(table)
         return self._spots(table, seat, solved, self._difficulties[settings.difficulty])
 
