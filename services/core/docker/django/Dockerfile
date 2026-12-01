@@ -12,7 +12,7 @@ SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 
 RUN apt-get update \
   && apt-get install --no-install-recommends -y build-essential curl \
-  && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+  && curl --proto '=https' --tlsv1.2 --retry 5 --retry-all-errors -sSf https://sh.rustup.rs \
     | sh -s -- -y --profile minimal --default-toolchain stable \
   && pip install --no-cache-dir "maturin==${MATURIN_VERSION}" \
   && rm -rf /var/lib/apt/lists/*
@@ -71,11 +71,11 @@ RUN apt-get update && apt-get upgrade -y \
   # Get architecture to download appropriate tini release:
   # See https://github.com/wemake-services/wemake-django-template/issues/1725
   && dpkgArch="$(dpkg --print-architecture | awk -F- '{ print $NF }')" \
-  && curl -o /usr/local/bin/tini -sSLO "https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini-${dpkgArch}" \
+  && curl --retry 5 --retry-all-errors -fsSL -o /usr/local/bin/tini "https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini-${dpkgArch}" \
   && chmod +x /usr/local/bin/tini && tini --version \
   # Installing `poetry` package manager:
   # https://github.com/python-poetry/poetry
-  && curl -sSL 'https://install.python-poetry.org' | python - \
+  && curl --retry 5 --retry-all-errors -fsSL 'https://install.python-poetry.org' | python - \
   && poetry --version \
   # Cleaning cache:
   && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
@@ -90,8 +90,8 @@ RUN dpkgArch="$(dpkg --print-architecture | awk -F- '{ print $NF }')" \
     *) echo "no Tailwind CLI for $dpkgArch" && exit 1 ;; \
   esac \
   && base="https://github.com/tailwindlabs/tailwindcss/releases/download/v${TAILWIND_VERSION}" \
-  && curl -sSfL -o "/tmp/$asset" "$base/$asset" \
-  && curl -sSfL "$base/sha256sums.txt" | grep " ./$asset$" \
+  && curl --retry 5 --retry-all-errors -sSfL -o "/tmp/$asset" "$base/$asset" \
+  && curl --retry 5 --retry-all-errors -sSfL "$base/sha256sums.txt" | grep " ./$asset$" \
     | sed "s# ./# /tmp/#" | sha256sum --check \
   && install -m 0755 "/tmp/$asset" /usr/local/bin/tailwindcss \
   && rm "/tmp/$asset"
