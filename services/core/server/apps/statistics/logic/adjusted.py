@@ -25,6 +25,9 @@ class Deals(Protocol):
     def dealt(self, tournament: str) -> tuple[Dealt, ...]:
         """Returns the hands of a tournament in the order played."""
 
+    def bounties(self, tournament: str) -> tuple[float, ...]:
+        """Returns the bounties received in a tournament in buy-ins, if summed up."""
+
 
 @final
 @attrs.define(slots=True, frozen=True)

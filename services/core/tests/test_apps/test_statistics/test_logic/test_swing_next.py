@@ -1,26 +1,12 @@
 """Tests of the use case that computes the swings of the tournaments waiting."""
 
-from collections.abc import Mapping, Sequence
-from typing import Final, final
+from typing import final
 
 import attrs
 
-from server.apps.statistics.logic.allin import Deal, Outcome, Ranked
 from server.apps.statistics.logic.swings import Dealt, Swings
 from server.apps.statistics.logic.usecases.swing_next import SwingNext
-
-_HERO: Final = 'Hero'
-_VILLAIN: Final = 'v1'
-_FOLD: Final = Swings(rush=-100, rush_ev=-100)
-_FOLDED: Final = Deal(
-    stacks={_HERO: 1000, _VILLAIN: 1000},
-    put={_HERO: 100, _VILLAIN: 200},
-    live=(_VILLAIN,),
-    shown={},
-    board=(),
-    last='PRE',
-    collected={_VILLAIN: 300},
-)
+from tests.test_apps.test_statistics import fixed
 
 
 @final
@@ -42,42 +28,22 @@ class _Waiting:
 @final
 @attrs.define(slots=True, frozen=True)
 class _Deals:
-    """Tournament of one Rush hand Hero folded."""
+    """Tournament where Hero busts a player at the end of the Rush, and its bounty."""
 
     def dealt(self, tournament: str) -> tuple[Dealt, ...]:
-        """Returns the hand."""
-        return (Dealt(_FOLDED, final=False),)
+        """Returns the hands."""
+        return fixed.ending()
 
-
-@final
-@attrs.define(slots=True, frozen=True)
-class _Boards:
-    """Run-outs that never come, as nothing is shown."""
-
-    def outcomes(
-        self,
-        holes: Sequence[tuple[str, ...]],
-        board: Sequence[str],
-    ) -> Ranked:
-        """Returns no outcome."""
-        return ()
-
-
-@final
-@attrs.define(slots=True, frozen=True)
-class _Money:
-    """Money of nobody."""
-
-    def money(self, name: str, before: Mapping[str, int], outcome: Outcome) -> float:
-        """Returns nothing."""
-        return 0
+    def bounties(self, tournament: str) -> tuple[float, ...]:
+        """Returns the bounty of one envelope."""
+        return (1.0,)
 
 
 def test_tournament_waiting_is_swung_once() -> None:
     waiting = _Waiting([])
-    swinging = SwingNext(waiting, _Deals(), _Boards(), _Money())
+    swinging = SwingNext(waiting, _Deals(), fixed.BOARDS, fixed.Chips())
 
     delivered = [swinging.deliver(), swinging.deliver()]
 
     assert delivered == [True, False]
-    assert waiting.kept == [('7', _FOLD)]
+    assert [swings.knockouts_rush for _, swings in waiting.kept] == [1]
