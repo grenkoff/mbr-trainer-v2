@@ -114,7 +114,7 @@ impl Triple {
         };
         let apart = |deal: &Deal| {
             let [one, two, three] =
-                deal.map(|hole| hole.iter().fold(0_u64, |mask, &card| mask | 1 << card));
+                deal.map(|hole| hole.iter().map(|&card| 1_u64 << card).sum::<u64>());
             one & two == 0 && one & three == 0 && two & three == 0
         };
         let [first, second, third] = self.classes.map(cards);
@@ -234,15 +234,14 @@ impl Tabulated for Tables {
         });
         drop(sender);
         let entries: Vec<Entry> = receiver.iter().flatten().collect();
-        let mut orders = vec![0.0; cells];
-        let mut ties = vec![0.0; 3 * cells];
-        for (cell, [order, best, last, all]) in entries {
-            orders[cell] = order;
-            ties[cell] = best;
-            ties[cells + cell] = last;
-            ties[2 * cells + cell] = all;
+        let mut blocks = vec![vec![0.0; cells]; 4];
+        for (cell, weights) in entries {
+            for (block, weight) in blocks.iter_mut().zip(weights) {
+                block[cell] = weight;
+            }
         }
-        (orders, ties)
+        let orders = blocks.remove(0);
+        (orders, blocks.concat())
     }
 }
 
