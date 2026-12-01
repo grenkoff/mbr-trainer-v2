@@ -1,4 +1,5 @@
 {% extends "site/layout.html" %}
+{% load static %}
 {% block title %}Тренажёр{% endblock title %}
 {% block content %}
   <h1 class="ds-heading mb-6">Тренажёр пуш/фолд</h1>
@@ -25,10 +26,15 @@
   {% if problem %}
     <p class="ds-alert">{{ problem }}</p>
   {% endif %}
+  <script
+    type="module"
+    src="{% static 'components/site-trainer.js' %}"
+  ></script>
+  <site-trainer class="block">
   {% if felt %}
     <section class="ds-card mb-8">
       <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
-      <div class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink">
+      <div data-felt class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink">
         {% for place in felt.places %}
           <div class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
             <span>
@@ -44,7 +50,7 @@
                 >D</span>
               {% endif %}
             </span>
-            <span>{{ place.stack.bb }}</span>
+            <span data-bb="{{ place.stack.bb }}" data-chips="{{ place.stack.chips }}" class="cursor-pointer">{{ place.stack.bb }}</span>
             {% if place.state == 'all-in' %}
               <strong>ALL-IN</strong>
             {% endif %}
@@ -52,7 +58,7 @@
         {% endfor %}
         <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
           <span>Банк</span>
-          <strong>{{ felt.pot.bb }}</strong>
+          <strong data-bb="{{ felt.pot.bb }}" data-chips="{{ felt.pot.chips }}" class="cursor-pointer">{{ felt.pot.bb }}</strong>
         </div>
       </div>
       <p class="mb-4">
@@ -102,7 +108,7 @@
         <dt>Солвер играет</dt>
         <dd>{{ verdict.share }}</dd>
       </dl>
-      <a href="?{{ request.GET.urlencode }}" class="ds-button"
+      <a href="?{{ request.GET.urlencode }}" class="ds-button" data-next
       >Следующая раздача</a>
     </section>
     <section class="ds-card mt-8">
@@ -114,6 +120,7 @@
       </details>
     </section>
   {% endif %}
+  </site-trainer>
   {% if ratings %}
     <section class="ds-card mt-8">
       <h2 class="ds-subheading mb-4">Рейтинг</h2>

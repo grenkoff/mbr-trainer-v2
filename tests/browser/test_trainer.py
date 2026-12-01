@@ -64,7 +64,7 @@ def test_click_on_an_amount_shows_every_amount_in_chips(page: Page) -> None:
     page.get_by_text(_BIG_BLINDS).first.click()
 
     expect(page.get_by_text(_BIG_BLINDS)).to_have_count(0)
-    expect(page.get_by_text(_CHIPS).first).to_be_visible()
+    expect(page.locator('[data-felt]').get_by_text(_CHIPS).first).to_be_visible()
 
 
 def test_amounts_stay_in_chips_for_the_next_spots(page: Page) -> None:
