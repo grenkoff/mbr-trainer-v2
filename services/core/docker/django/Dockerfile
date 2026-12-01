@@ -22,6 +22,13 @@ COPY ./native /native
 RUN maturin build --release --locked \
   --manifest-path /native/Cargo.toml --out /wheels
 
+RUN pip install --no-cache-dir /wheels/*.whl \
+  && mkdir /outcomes \
+  && python -c "import array, os, pathlib, solver; \
+orders, ties = solver.Outcomes(1000, 1, os.cpu_count())(); \
+[pathlib.Path('/outcomes', name).write_bytes(array.array('f', array.array('d', data)).tobytes()) \
+for name, data in (('equity3.f32', orders), ('equity3_ties.f32', ties))]"
+
 FROM python:3.14.10-slim-bookworm AS development_build
 
 LABEL maintainer="example.com"
@@ -118,6 +125,7 @@ RUN --mount=type=cache,target="$POETRY_CACHE_DIR" \
     --no-interaction --no-ansi
 
 COPY --from=native_build /wheels /wheels
+COPY --from=native_build /outcomes /opt/solver
 
 RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
 
