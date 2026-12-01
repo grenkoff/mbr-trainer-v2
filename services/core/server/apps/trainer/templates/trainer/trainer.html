@@ -31,95 +31,106 @@
     src="{% static 'components/site-trainer.js' %}"
   ></script>
   <site-trainer class="block">
-  {% if felt %}
-    <section class="ds-card mb-8">
-      <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
-      <div data-felt class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink">
-        {% for place in felt.places %}
-          <div class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
-            <span>
-              {% if place.state == 'hero' %}
-                <strong>{{ place.position }} (вы)</strong>
-              {% else %}
-                {{ place.position }}
-              {% endif %}
-              {% if place.button %}
-                <span
-                  aria-label="Дилер"
-                  class="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-spade"
-                >D</span>
-              {% endif %}
-            </span>
-            <span data-bb="{{ place.stack.bb }}" data-chips="{{ place.stack.chips }}" class="cursor-pointer">{{ place.stack.bb }}</span>
-            {% if place.state == 'all-in' %}
-              <strong>ALL-IN</strong>
-            {% endif %}
-          </div>
-        {% endfor %}
-        <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
-          <span>Банк</span>
-          <strong data-bb="{{ felt.pot.bb }}" data-chips="{{ felt.pot.chips }}" class="cursor-pointer">{{ felt.pot.bb }}</strong>
-        </div>
-      </div>
-      <p class="mb-4">
-        Ваши карты:
-        {% for rank, suit, colour in felt.hole %}
-          <span
-            class="{{ colour }} inline-block rounded-control bg-card px-2 py-1 font-bold shadow-card"
-          >{{ rank }}{{ suit }}</span>
-        {% endfor %}
-      </p>
-      <p class="mb-4">{{ question }}</p>
-      {% if deal %}
-        <form
-          method="post"
-          action="{{ request.get_full_path }}"
-          class="flex gap-4"
+    {% if felt %}
+      <section class="ds-card mb-8">
+        <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
+        <div
+          data-felt
+          class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink"
         >
-          {% csrf_token %}
-          <input type="hidden" name="deal" value="{{ deal }}">
-          <button type="submit" name="choice" value="play" class="ds-button">
-            {{ play }}
-          </button>
-          <button
-            type="submit"
-            name="choice"
-            value="fold"
-            class="ds-button-quiet"
+          {% for place in felt.places %}
+            <div class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
+              <span>
+                {% if place.state == 'hero' %}
+                  <strong>{{ place.position }} (вы)</strong>
+                {% else %}
+                  {{ place.position }}
+                {% endif %}
+                {% if place.button %}
+                  <span
+                    aria-label="Дилер"
+                    class="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-spade"
+                  >D</span>
+                {% endif %}
+              </span>
+              <span
+                data-bb="{{ place.stack.bb }}"
+                data-chips="{{ place.stack.chips }}"
+                class="cursor-pointer"
+              >{{ place.stack.bb }}</span>
+              {% if place.state == 'all-in' %}
+                <strong>ALL-IN</strong>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
+            <span>Банк</span>
+            <strong
+              data-bb="{{ felt.pot.bb }}"
+              data-chips="{{ felt.pot.chips }}"
+              class="cursor-pointer"
+            >{{ felt.pot.bb }}</strong>
+          </div>
+        </div>
+        <p class="mb-4">
+          Ваши карты:
+          {% for rank, suit, colour in felt.hole %}
+            <span
+              class="{{ colour }} inline-block rounded-control bg-card px-2 py-1 font-bold shadow-card"
+            >{{ rank }}{{ suit }}</span>
+          {% endfor %}
+        </p>
+        <p class="mb-4">{{ question }}</p>
+        {% if deal %}
+          <form
+            method="post"
+            action="{{ request.get_full_path }}"
+            class="flex gap-4"
           >
-            Фолд
-          </button>
-        </form>
-      {% endif %}
-    </section>
-  {% endif %}
-  {% if verdict %}
-    <section class="ds-card">
-      <h2 class="ds-subheading mb-2">{{ verdict.title }}</h2>
-      <p class="ds-muted mb-2">{{ verdict.detail }}</p>
-      <p class="mb-4">{{ rating }}</p>
-      <dl class="mb-4 grid grid-cols-2 gap-2">
-        <dt>EV: {{ play|lower }}</dt>
-        <dd>{{ verdict.play }} BI</dd>
-        <dt>EV: фолд</dt>
-        <dd>{{ verdict.fold }} BI</dd>
-        <dt>Разница</dt>
-        <dd>{{ verdict.gap }} BI</dd>
-        <dt>Солвер играет</dt>
-        <dd>{{ verdict.share }}</dd>
-      </dl>
-      <a href="?{{ request.GET.urlencode }}" class="ds-button" data-next
-      >Следующая раздача</a>
-    </section>
-    <section class="ds-card mt-8">
-      <h2 class="ds-subheading mb-4">{{ range.name }}</h2>
-      {% include "trainer/grid.html" with rows=range.plays %}
-      <details>
-        <summary>EV: розыгрыш минус фолд</summary>
-        {% include "trainer/grid.html" with rows=range.gains %}
-      </details>
-    </section>
-  {% endif %}
+            {% csrf_token %}
+            <input type="hidden" name="deal" value="{{ deal }}">
+            <button type="submit" name="choice" value="play" class="ds-button">
+              {{ play }}
+            </button>
+            <button
+              type="submit"
+              name="choice"
+              value="fold"
+              class="ds-button-quiet"
+            >
+              Фолд
+            </button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if verdict %}
+      <section class="ds-card">
+        <h2 class="ds-subheading mb-2">{{ verdict.title }}</h2>
+        <p class="ds-muted mb-2">{{ verdict.detail }}</p>
+        <p class="mb-4">{{ rating }}</p>
+        <dl class="mb-4 grid grid-cols-2 gap-2">
+          <dt>EV: {{ play|lower }}</dt>
+          <dd>{{ verdict.play }} BI</dd>
+          <dt>EV: фолд</dt>
+          <dd>{{ verdict.fold }} BI</dd>
+          <dt>Разница</dt>
+          <dd>{{ verdict.gap }} BI</dd>
+          <dt>Солвер играет</dt>
+          <dd>{{ verdict.share }}</dd>
+        </dl>
+        <a href="?{{ request.GET.urlencode }}" class="ds-button" data-next
+        >Следующая раздача</a>
+      </section>
+      <section class="ds-card mt-8">
+        <h2 class="ds-subheading mb-4">{{ range.name }}</h2>
+        {% include "trainer/grid.html" with rows=range.plays %}
+        <details>
+          <summary>EV: розыгрыш минус фолд</summary>
+          {% include "trainer/grid.html" with rows=range.gains %}
+        </details>
+      </section>
+    {% endif %}
   </site-trainer>
   {% if ratings %}
     <section class="ds-card mt-8">
