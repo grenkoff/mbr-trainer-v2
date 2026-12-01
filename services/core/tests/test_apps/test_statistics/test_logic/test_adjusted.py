@@ -5,6 +5,7 @@ from types import MappingProxyType
 from typing import Final, final
 
 import attrs
+import pytest
 
 from server.apps.statistics.logic.adjusted import Adjusted, Dealt, Swings
 from server.apps.statistics.logic.allin import Deal, Outcome
@@ -112,6 +113,34 @@ def test_rush_chips_and_final_money_are_adjusted() -> None:
         luck_mine=-2.25,
         luck_others=0.5,
     )
+
+
+def _seated(players: int) -> Deal:
+    """Returns a hand of the final table where nobody bets."""
+    names = (_HERO, *(f'p{seat}' for seat in range(1, players)))
+    stacks = dict.fromkeys(names, 1000)
+    return Deal(stacks, {}, names, {}, _BOARD, _PREFLOP, MappingProxyType({}))
+
+
+@pytest.mark.parametrize(
+    ('bounties', 'paid'),
+    [(1.0, (1, 0.75)), (0, (0, 0))],
+)
+def test_rush_knockouts_are_paid_as_bounties_tell(
+    bounties: float,
+    paid: tuple[float, float],
+) -> None:
+    rush = _allin(
+        {_HERO: 5000, _FIRST: 1000},
+        {_HERO: 1000, _FIRST: 1000},
+        {_HERO: _TENS, _FIRST: _JACKS},
+    )
+    final = Dealt(_seated(8), final=True)
+    hands = (Dealt(rush, final=False), final)
+
+    swings = Adjusted(hands, _BOARDS, _Chips(), (bounties,)).swings()
+
+    assert (swings.knockouts_rush, swings.knockouts_rush_ev) == paid
 
 
 def test_final_table_tells_knockouts_and_luck() -> None:

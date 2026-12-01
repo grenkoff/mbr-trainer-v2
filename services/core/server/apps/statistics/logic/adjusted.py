@@ -50,6 +50,8 @@ class Swings:
     knockouts: float = 0
     luck_mine: float = 0
     luck_others: float = 0
+    knockouts_rush: float = 0
+    knockouts_rush_ev: float = 0
 
     def __add__(self, other: Swings) -> Swings:
         """Returns the swings of two tournaments added up."""
@@ -65,6 +67,7 @@ class Adjusted:
     _hands: Sequence[Dealt]
     _runouts: Runouts
     _money: Money
+    _bounties: tuple[float, ...] = ()
 
     def swings(self) -> Swings:
         """Returns the swings of Hero in the tournament."""
