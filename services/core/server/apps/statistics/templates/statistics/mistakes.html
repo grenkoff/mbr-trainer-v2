@@ -22,6 +22,17 @@
       Решений: {{ total }}. Пуши и коллы пуша Hero на финальном столе до 20 bb.
     </p>
   </section>
+  {% if overall %}
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Против HRC</h2>
+      <p class="ds-muted mb-4">
+        «Hero играет» и «HRC играет» — как часто пуш или колл у Hero и у HRC в
+        тех же раздачах: если у Hero меньше, он играет туже.
+      </p>
+      {% include "statistics/verdicts.html" with first="Позиция" rows=positions %}
+      {% include "statistics/verdicts.html" with first="Стек" rows=stacks %}
+    </section>
+  {% endif %}
   {% if rows %}
     <section class="ds-card mb-8">
       <table class="w-full text-left text-sm">
