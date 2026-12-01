@@ -37,6 +37,10 @@ _ACCENT_INK: Final = 'accent-ink'
 _DANGER: Final = 'danger'
 _PLAY: Final = 'play'
 _FOLD: Final = 'fold'
+_FELT: Final = 'felt'
+_FELT_INK: Final = 'felt-ink'
+_CARD: Final = 'card'
+_SUITS: Final = ('spade', 'heart', 'diamond', 'club')
 _TOKENS: Final = (
     _SURFACE,
     _RAISED,
@@ -48,6 +52,10 @@ _TOKENS: Final = (
     _DANGER,
     _PLAY,
     _FOLD,
+    _FELT,
+    _FELT_INK,
+    _CARD,
+    *_SUITS,
     'font-body',
     'font-heading',
     'radius-control',
@@ -64,6 +72,8 @@ _PAIRS: Final = (
     (_DANGER, _SURFACE),
     (_INK, _PLAY),
     (_INK, _FOLD),
+    (_FELT_INK, _FELT),
+    *((suit, _CARD) for suit in _SUITS),
 )
 _CHANNEL: Final = 255
 _LINEAR_EDGE: Final = 10
