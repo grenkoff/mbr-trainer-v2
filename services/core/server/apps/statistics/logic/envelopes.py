@@ -47,11 +47,10 @@ class Envelopes:
         candidates: Sequence[float],
     ) -> tuple[float, ...]:
         """Returns the first candidates most likely paid with the shares known."""
-        chances = [
-            self.likelihood(bounties, [*known, *candidates[:count]])
-            for count in range(len(candidates) + 1)
-        ]
-        return tuple(candidates[: chances.index(max(chances))])
+        prefixes = [candidates[:count] for count in range(len(candidates))]
+        prefixes.append(candidates)
+        chances = [self.likelihood(bounties, [*known, *one]) for one in prefixes]
+        return tuple(prefixes[chances.index(max(chances))])
 
 
 def _drawn(totals: Mapping[int, float], share: float) -> dict[int, float]:
