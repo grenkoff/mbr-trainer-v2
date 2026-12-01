@@ -72,7 +72,7 @@ class Chart:
         curve: Curve,
         colours: tuple[str, str],
     ) -> tuple[str, ...]:
-        """Returns a line: its name, last value, points and colours."""
+        """Returns a line with its name, last value, points and colours."""
         stroke, swatch = colours
         last = format(curve[-1], self._shape)
         return (name, last, self._box().points(curve), stroke, swatch)
