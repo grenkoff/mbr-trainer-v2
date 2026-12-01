@@ -33,3 +33,4 @@ def test_stats_page_shows_all_in_results(client: Client) -> None:
     assert 'ROI без удачи</th>' in page
     assert '<td>-1,000 / +500</td>' in page
     assert '<td>+0.25 / +1.75</td>' in page
+    assert '<td>+1.25 / +0.50</td>' in page
