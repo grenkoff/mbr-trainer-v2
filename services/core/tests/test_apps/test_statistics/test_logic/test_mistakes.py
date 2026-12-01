@@ -1,7 +1,7 @@
 """Tests of the listing of Hero's mistakes against HRC."""
 
 import datetime as dt
-from typing import Final, final
+from typing import Final
 
 import attrs
 
@@ -11,7 +11,7 @@ from server.apps.statistics.logic.usecases.show_mistakes import (
     ShowMistake,
     ShowMistakes,
 )
-from tests.test_apps.test_statistics.decisions import SCORED, START, choice
+from tests.test_apps.test_statistics.decisions import SCORED, START, Kept, choice
 
 
 def _scored(minutes: int, fold: float, *, players: int = 3) -> Scored:
@@ -25,19 +25,7 @@ def _scored(minutes: int, fold: float, *, players: int = 3) -> Scored:
     )
 
 
-@final
-@attrs.define(slots=True, frozen=True)
-class _Scored:
-    """Decisions scored before."""
-
-    decisions: tuple[Scored, ...]
-
-    def scored(self) -> tuple[Scored, ...]:
-        """Returns the decisions."""
-        return self.decisions
-
-
-_DECISIONS: Final = _Scored((
+_DECISIONS: Final = Kept((
     _scored(1, 3.4),
     _scored(2, 3.0, players=4),
     _scored(3, 3.6),
@@ -65,7 +53,7 @@ def test_filters_keep_the_table_size_asked_for() -> None:
 
 def test_decisions_come_a_hundred_a_page() -> None:
     decisions = tuple(_scored(minute, 3.0) for minute in range(150))
-    many = _Scored(decisions)
+    many = Kept(decisions)
 
     last = ShowMistakes(many)(Query(page=5))
 
