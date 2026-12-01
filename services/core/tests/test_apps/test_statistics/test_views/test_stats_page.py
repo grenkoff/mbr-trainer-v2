@@ -15,6 +15,7 @@ from server.apps.statistics.infra.tournaments import HistoriesTournaments
 from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import HISTORY_FILE, SUMMARY
 
+_UPLOADED: Final = 'uploaded'
 _PAGE: Final = reverse('statistics:stats')
 _STARTED: Final = dt.datetime(2026, 10, 18, 19, 20, tzinfo=dt.UTC)
 _TILE: Final = '<dt class="ds-muted">Турниров</dt> <dd class="font-heading text-xl'
@@ -28,7 +29,7 @@ def uploaded(db: None) -> None:
     imported('summary.txt', SUMMARY.encode())
 
 
-@pytest.mark.usefixtures('uploaded')
+@pytest.mark.usefixtures(_UPLOADED)
 def test_tournaments_are_read_through_histories() -> None:
     played = HistoriesTournaments(StoredTournaments()).played()
 
@@ -41,7 +42,7 @@ def test_tournaments_are_read_through_histories() -> None:
     assert shoves == [False, True, False, True]
 
 
-@pytest.mark.usefixtures('uploaded')
+@pytest.mark.usefixtures(_UPLOADED)
 def test_stats_page_shows_results_and_preflop(client: Client) -> None:
     response = client.get(_PAGE)
 
@@ -52,10 +53,19 @@ def test_stats_page_shows_results_and_preflop(client: Client) -> None:
     assert '<td>BTN</td> <td>1</td>' in page
 
 
-@pytest.mark.usefixtures('uploaded')
+@pytest.mark.usefixtures(_UPLOADED)
+def test_stats_page_charts_the_results(client: Client) -> None:
+    page = client.get(_PAGE).content.decode()
+
+    assert 'Результат, BI нарастающим итогом' in page
+    assert page.count('<polyline') == 6
+
+
+@pytest.mark.usefixtures(_UPLOADED)
 def test_stats_page_filters_by_dates_and_buyin(client: Client) -> None:
     before = client.get(_PAGE, {'last': '2026-10-17'}).content.decode()
     dear = client.get(_PAGE, {'buyin': '25.00'}).content.decode()
 
     assert 'Раздач нет' in before
+    assert 'нарастающим итогом' not in before
     assert 'Префлоп: Rush' in dear
