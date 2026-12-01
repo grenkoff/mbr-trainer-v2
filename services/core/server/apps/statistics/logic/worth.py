@@ -56,13 +56,8 @@ class Worth:
     ) -> float:
         """Returns the bounties to come by the chips held and those won in the hand."""
         share = alive.get(name, 0) / sum(alive.values())
-        won = sum(
-            part
-            for shares in outcome.knockouts.values()
-            for winner, part in shares
-            if winner == name
-        )
-        return ((len(alive) - 1) * share + won) * self._bounty
+        coming = (len(alive) - 1) * share
+        return (coming + outcome.won(name)) * self._bounty
 
 
 def _without(alive: Mapping[str, float], gone: str) -> dict[str, float]:

@@ -68,7 +68,16 @@ class Adjusted:
 
     def swings(self) -> Swings:
         """Returns the swings of Hero in the tournament."""
-        return sum(map(self._swing, self._hands), Swings())
+        swings = sum(map(self._swing, self._hands), Swings())
+        return attrs.evolve(swings, start=self._start())
+
+    def _start(self) -> float:
+        """Returns the money of Hero at the start of the final table, if reached."""
+        finals = [one.deal for one in self._hands if one.final][:1]
+        return sum(
+            self._money.money(HERO, deal.stacks, Outcome(1, deal.stacks, {}))
+            for deal in finals
+        )
 
     def _swing(self, dealt: Dealt) -> Swings:
         """Returns the swing of Hero in one hand."""
@@ -89,14 +98,22 @@ class Adjusted:
         """Returns how Hero's money went in a hand of the final table and would."""
         worth = functools.partial(self._money.money, HERO, deal.stacks)
         before = worth(Outcome(1, deal.stacks, {}))
+        actual = allin.actual()
+        change = worth(actual) - before
         expected = allin.expected(worth) - before
-        mine = HERO in deal.live
-        return Swings(
-            final=worth(allin.actual()) - before,
+        return _owned(deal, expected, change) + Swings(
+            final=change,
             final_ev=expected,
-            final_mine=expected if mine else 0,
-            final_others=0 if mine else expected,
+            knockouts=actual.won(HERO),
         )
+
+
+def _owned(deal: Deal, expected: float, change: float) -> Swings:
+    """Returns the expectation and the luck of a hand, as Hero's or the others'."""
+    luck = change - expected
+    if HERO in deal.live:
+        return Swings(final_mine=expected, luck_mine=luck)
+    return Swings(final_others=expected, luck_others=luck)
 
 
 def _chips(outcome: Outcome) -> float:

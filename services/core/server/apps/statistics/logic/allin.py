@@ -73,6 +73,15 @@ class Outcome:
         """Returns the players with chips after the hand."""
         return {name: chips for name, chips in self.stacks.items() if chips > 0}
 
+    def won(self, name: str) -> float:
+        """Returns the shares of the bounties a player won in the hand."""
+        return sum(
+            part
+            for shares in self.knockouts.values()
+            for winner, part in shares
+            if winner == name
+        )
+
 
 @final
 @attrs.define(slots=True, frozen=True)
