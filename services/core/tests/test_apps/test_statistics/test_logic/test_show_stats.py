@@ -6,8 +6,8 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Swings
 from server.apps.statistics.logic.results import Finish
+from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.tournaments import Filter, Tournament
 from server.apps.statistics.logic.usecases.show_stats import ShowStats
 from tests.test_apps.test_statistics import moves

@@ -8,7 +8,7 @@ from django.db import transaction
 
 from server.apps.histories.public.events import HistoriesImported
 from server.apps.statistics import models
-from server.apps.statistics.logic.adjusted import Swings
+from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.swung import Swung
 from server.apps.statistics.logic.tournaments import Tournament, Tournaments
 from server.common.outbox.relay import Envelope

@@ -9,7 +9,7 @@ from django.urls import reverse
 from server.apps.histories.infra.histories import StoredHistories
 from server.apps.histories.logic.usecases.import_upload import ImportUpload
 from server.apps.statistics.infra.swings import StoredSwings
-from server.apps.statistics.logic.adjusted import Swings
+from server.apps.statistics.logic.swings import Swings
 from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import HISTORY_FILE
 

@@ -9,9 +9,9 @@ import attrs
 from server.apps.histories.public.hands import Chips, Hand
 from server.apps.histories.public.tournaments import Tournaments as Kept
 from server.apps.statistics.infra.tables import cards
-from server.apps.statistics.logic.adjusted import Dealt
 from server.apps.statistics.logic.allin import Deal
 from server.apps.statistics.logic.pots import Bet, Pot
+from server.apps.statistics.logic.swings import Dealt
 
 _FOLD: Final = 'fold'
 _PREFLOP: Final = 'PRE'

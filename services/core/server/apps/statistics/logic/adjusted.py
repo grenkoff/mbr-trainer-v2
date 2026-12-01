@@ -1,15 +1,15 @@
 """Results of a tournament as its hands went and adjusted for the all-ins shown."""
 
 import functools
-import itertools
-import operator
 from collections.abc import Mapping, Sequence
 from typing import Protocol, final
 
 import attrs
 
 from server.apps.statistics.logic.allin import Allin, Deal, Outcome, Runouts
+from server.apps.statistics.logic.ending import Ending
 from server.apps.statistics.logic.preflop import HERO
+from server.apps.statistics.logic.swings import Dealt, Swings
 
 
 class Money(Protocol):
@@ -19,44 +19,11 @@ class Money(Protocol):
         """Returns the money of a player after an outcome, in buy-ins."""
 
 
-@final
-@attrs.define(slots=True, frozen=True)
-class Dealt:
-    """Hand of a tournament, of the Rush or of the final table."""
-
-    deal: Deal
-    final: bool
-
-
 class Deals(Protocol):
     """Hands of the tournaments as the results read them."""
 
     def dealt(self, tournament: str) -> tuple[Dealt, ...]:
         """Returns the hands of a tournament in the order played."""
-
-
-@final
-@attrs.define(slots=True, frozen=True)
-class Swings:
-    """Swings of Rush chips and final-table money, as they went and adjusted."""
-
-    rush: float = 0
-    rush_ev: float = 0
-    final: float = 0
-    final_ev: float = 0
-    final_mine: float = 0
-    final_others: float = 0
-    start: float = 0
-    knockouts: float = 0
-    luck_mine: float = 0
-    luck_others: float = 0
-    knockouts_rush: float = 0
-    knockouts_rush_ev: float = 0
-
-    def __add__(self, other: Swings) -> Swings:
-        """Returns the swings of two tournaments added up."""
-        pairs = zip(attrs.astuple(self), attrs.astuple(other), strict=True)
-        return Swings(*itertools.starmap(operator.add, pairs))
 
 
 @final
@@ -72,7 +39,8 @@ class Adjusted:
     def swings(self) -> Swings:
         """Returns the swings of Hero in the tournament."""
         swings = sum(map(self._swing, self._hands), Swings())
-        return attrs.evolve(swings, start=self._start())
+        ending = Ending(self._hands, self._bounties, self._runouts)
+        return attrs.evolve(swings, start=self._start()) + ending.swings()
 
     def _start(self) -> float:
         """Returns the money of Hero at the start of the final table, if reached."""

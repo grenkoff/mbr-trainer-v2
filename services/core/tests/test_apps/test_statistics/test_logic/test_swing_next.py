@@ -5,8 +5,8 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.adjusted import Dealt, Swings
 from server.apps.statistics.logic.allin import Deal, Outcome, Ranked
+from server.apps.statistics.logic.swings import Dealt, Swings
 from server.apps.statistics.logic.usecases.swing_next import SwingNext
 
 _HERO: Final = 'Hero'
