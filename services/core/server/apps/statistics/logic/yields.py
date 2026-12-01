@@ -15,6 +15,18 @@ class Returns:
     luckless: tuple[float, ...] = ()
 
 
+type Curve = tuple[float, ...]
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Curves:
+    """Buy-ins and Rush chips won so far, from zero, tournament by tournament."""
+
+    money: tuple[Curve, ...] = ()
+    rush: tuple[Curve, ...] = ()
+
+
 @final
 @attrs.define(slots=True, frozen=True)
 class Finals:

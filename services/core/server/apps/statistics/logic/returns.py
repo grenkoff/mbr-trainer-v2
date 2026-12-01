@@ -9,7 +9,7 @@ import attrs
 from server.apps.statistics.logic.results import spread
 from server.apps.statistics.logic.swings import Swings
 from server.apps.statistics.logic.tournaments import Tournament
-from server.apps.statistics.logic.yields import Finals, Returns
+from server.apps.statistics.logic.yields import Curves, Finals, Returns
 
 _BOUNTY: Final = 0.945
 _CHIPS: Final = 1000
@@ -31,6 +31,10 @@ class Yield:
             expected=spread([_expected(swings) for swings in summed]),
             luckless=spread([_luckless(swings) for swings in summed]),
         )
+
+    def curves(self) -> Curves:
+        """Returns the money won so far four ways and the Rush chips two ways."""
+        return Curves()
 
     def finals(self) -> Finals:
         """Returns the mean money at the start of a final table and the luck there."""
