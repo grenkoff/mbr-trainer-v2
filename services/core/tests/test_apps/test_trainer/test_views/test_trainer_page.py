@@ -41,13 +41,19 @@ def _answered(client: Client, choice: str) -> str:
 
 
 @pytest.mark.django_db
-def test_page_shows_the_table_and_the_buttons(client: Client) -> None:
-    page = _page(client)
-
-    assert 'SB (вы)' in page
-    assert 'Все сбросили до вас. Пуш или фолд?' in page
-    assert 'name="choice" value="play"' in page
-    assert 'name="players"' in page
+@pytest.mark.parametrize(
+    'text',
+    [
+        'SB (вы)',
+        'Банк',
+        'aria-label="Дилер"',
+        'Все сбросили до вас. Пуш или фолд?',
+        'name="choice" value="play"',
+        'name="players"',
+    ],
+)
+def test_page_shows_the_table_and_the_buttons(client: Client, text: str) -> None:
+    assert text in _page(client)
 
 
 @pytest.mark.django_db
