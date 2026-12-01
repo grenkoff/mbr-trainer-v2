@@ -984,4 +984,21 @@ mod tests {
             assert!(close(decision.gain()[0], aces), "{key:?}");
         }
     }
+
+    #[test]
+    fn players_between_the_caller_and_an_overcaller_may_overcall_first() {
+        let four = spot(
+            &[12500.0, 18000.0, 9350.0, 6150.0],
+            &[150.0, 150.0, 750.0, 1350.0],
+        );
+        let decisions = Overcalls::new(four, &strong_aces()).solve();
+        let last = decisions
+            .iter()
+            .find(|decision| decision.key() == [0, 1, 3]);
+        let close = |one: f64, other: f64| (one - other).abs() < 1e-9;
+        assert!(
+            last.is_some_and(|decision| close(decision.fold(), 2.323_104_926_571_06)
+                && close(decision.gain()[0], 2.391_155_725_469_868_5))
+        );
+    }
 }
