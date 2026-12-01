@@ -5,7 +5,7 @@ import random
 import punq
 from django.conf import settings
 
-from server.apps.trainer.infra.answers import StoredAnswers, WallClock
+from server.apps.trainer.infra.answers import RatedAnswers, StoredAnswers, WallClock
 from server.apps.trainer.infra.deals import StoredDeals
 from server.apps.trainer.infra.models import Catalog
 from server.apps.trainer.logic.dealing import Dealer
@@ -17,6 +17,7 @@ from server.apps.trainer.logic.usecases import (
     deal_spot,
     import_answers,
     show_board,
+    show_journal,
 )
 
 
@@ -38,6 +39,14 @@ def inject(container: punq.Container) -> None:
     container.register(
         show_board.ShowBoard,
         instance=show_board.ShowBoard(answers),
+    )
+    container.register(
+        show_journal.ShowJournal,
+        instance=show_journal.ShowJournal(RatedAnswers(), WallClock()),
+    )
+    container.register(
+        show_journal.ClearAnswers,
+        instance=show_journal.ClearAnswers(RatedAnswers()),
     )
     container.register(
         import_answers.ImportAnswers,

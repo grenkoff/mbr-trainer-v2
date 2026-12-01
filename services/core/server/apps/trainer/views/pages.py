@@ -8,7 +8,12 @@ from django.views import View
 
 from server.apps.trainer.logic.dealing import NoSpotError, UnfitSettingsError
 from server.apps.trainer.logic.deals import Judged, UnknownDealError
-from server.apps.trainer.logic.usecases import answer_spot, deal_spot, show_board
+from server.apps.trainer.logic.usecases import (
+    answer_spot,
+    deal_spot,
+    show_board,
+    show_journal,
+)
 from server.apps.trainer.views.board import Scores
 from server.apps.trainer.views.forms import DEFAULTS, AnswerForm, SettingsForm
 from server.apps.trainer.views.grid import Grid
@@ -68,5 +73,8 @@ class TrainerPage(HasContainer, View):
         context: dict[str, object],
     ) -> HttpResponse:
         """Renders the page with the settings and what the request brought."""
-        scores = Scores(self.resolve(show_board.ShowBoard)()).facts()
+        scores = Scores(
+            self.resolve(show_board.ShowBoard)(),
+            self.resolve(show_journal.ShowJournal)(),
+        ).facts()
         return render(request, _TEMPLATE, {'form': form, **scores, **context})

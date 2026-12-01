@@ -127,5 +127,65 @@
       </table>
       <p class="ds-muted">{{ totals }}</p>
     </section>
+    <section class="ds-card mt-8">
+      <h2 class="ds-subheading mb-4">Рейтинг за {{ table }} игроков</h2>
+      {% if curve %}
+        <svg
+          viewBox="0 0 100 40"
+          preserveAspectRatio="none"
+          class="mb-4 h-16 w-full fill-none stroke-accent"
+          role="img"
+          aria-label="Рейтинг за последние ответы"
+        >
+          <polyline points="{{ curve }}" vector-effect="non-scaling-stroke" />
+        </svg>
+      {% endif %}
+      <dl class="mb-4 grid grid-cols-2 gap-2">
+        <dt class="ds-muted">Лучший</dt>
+        <dd>{{ peak }}</dd>
+        <dt class="ds-muted">Сегодня</dt>
+        <dd>{{ today }}</dd>
+      </dl>
+      <table class="mb-4 w-full text-left text-sm">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Ответов</th>
+            <th>Верно</th>
+            <th>Потеря, BI</th>
+            <th>На ответ, mBI</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in tallies %}
+            <tr>
+              {% for cell in row %}
+                <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <h3 class="ds-subheading mb-2">Последние ответы</h3>
+      <table class="mb-4 w-full text-left text-sm">
+        <tbody>
+          {% for row in latest %}
+            <tr>
+              {% for cell in row %}
+                <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" action="{% url 'trainer:clear' %}" class="flex flex-wrap items-center gap-4">
+        {% csrf_token %}
+        <label class="ds-field">
+          {{ clearing.confirm }}
+          <span>{{ clearing.confirm.label }}</span>
+        </label>
+        <button type="submit" class="ds-button-quiet">Сбросить статистику</button>
+      </form>
+    </section>
   {% endif %}
 {% endblock content %}

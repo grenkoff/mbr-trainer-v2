@@ -2,11 +2,20 @@
 
 from typing import final
 
+from django import forms
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.views import View
 
+from server.apps.trainer.logic.usecases.show_journal import ClearAnswers
 from server.common.di import HasContainer
+
+
+@final
+class ClearForm(forms.Form):
+    """Confirmation that every answer is to be deleted."""
+
+    confirm = forms.BooleanField(label='Да, удалить все ответы')
 
 
 @final
@@ -15,4 +24,6 @@ class ClearPage(HasContainer, View):
 
     def post(self, request: HttpRequest) -> HttpResponse:
         """Clears the answers if confirmed and goes back to the trainer."""
-        return redirect('trainer:trainer', permanent=request.method is None)
+        if ClearForm(request.POST).is_valid():
+            self.resolve(ClearAnswers)()
+        return redirect('trainer:trainer')
