@@ -1,5 +1,6 @@
 """Forms of the trainer: the settings of a deal and the answer to a spot."""
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, final
 
@@ -68,7 +69,14 @@ class SettingsForm(forms.Form):
     difficulty = forms.ChoiceField(label='Сложность', choices=_DIFFICULTIES)
     model = forms.ChoiceField(label='Модель', choices=_MODELS)
     stacks = forms.ChoiceField(label='Стеки', choices=_STACKS, required=False)
-    covers = forms.BooleanField(label='Кто кого покрывает', required=False)
+
+    def __init__(self, sent: Mapping[str, str]) -> None:
+        """Takes the settings sent and offers the marks of who covers whom."""
+        super().__init__(sent)
+        self.fields['covers'] = forms.BooleanField(
+            label='Кто кого покрывает',
+            required=False,
+        )
 
     def settings(self) -> Settings:
         """Returns the settings of a valid form."""
