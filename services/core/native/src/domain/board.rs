@@ -57,6 +57,11 @@ impl Ranges {
         (ranges, largest)
     }
 
+    /// Returns the shoves and the calls.
+    pub(crate) fn lines(self) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
+        (self.pushes, self.calls)
+    }
+
     /// Returns the shoves, then the calls, each with its values.
     pub(crate) fn decisions(self, values: Values) -> Vec<Answer> {
         self.pushes
@@ -81,7 +86,7 @@ impl Step {
     }
 
     /// Returns a range moved toward playing the classes worth more played, and the largest move.
-    fn moved(&self, range: &[f64], value: &(Vec<f64>, f64)) -> (Vec<f64>, f64) {
+    pub(crate) fn moved(&self, range: &[f64], value: &(Vec<f64>, f64)) -> (Vec<f64>, f64) {
         let next: Vec<f64> = range
             .iter()
             .zip(&value.0)
@@ -167,7 +172,7 @@ impl Showdown {
     }
 
     /// Returns the value of a player when the opener has an equity and a chance to tie.
-    fn end(&self, player: usize, equity: f64, tie: f64) -> f64 {
+    pub(crate) fn end(&self, player: usize, equity: f64, tie: f64) -> f64 {
         tie.mul_add(
             self.tie[player],
             equity.mul_add(self.win[player], (1.0 - equity) * self.lose[player]),
