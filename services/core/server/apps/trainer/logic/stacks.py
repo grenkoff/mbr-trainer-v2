@@ -7,6 +7,7 @@ from typing import Final, Protocol, final
 import attrs
 
 type Level = tuple[int, int, int, int]
+type Bounds = tuple[float, float]
 
 FINAL_STAGE: Final[tuple[Level, ...]] = (
     (4, 40, 80, 16),
@@ -37,6 +38,9 @@ class Chance(Protocol):
     def gammavariate(self, shape: float, scale: float, /) -> float:
         """Returns a number of the gamma distribution of the shape and the scale."""
 
+    def uniform(self, low: float, high: float, /) -> float:
+        """Returns a number from the low to the high."""
+
 
 class UnfitStacksError(Exception):
     """No blind level gives stacks that fit the request."""
@@ -62,7 +66,11 @@ class RandomStacks:
     _chance: Chance
     _levels: tuple[Level, ...]
 
-    def deal(self, players: int, hero: int, depth: float) -> Table:
+    def deal(self, players: int, hero: int, bounds: Bounds) -> Table:
+        """Returns stacks of the players with Hero, at a seat, at a depth in bounds."""
+        return self._dealt(players, hero, self._chance.uniform(*bounds))
+
+    def _dealt(self, players: int, hero: int, depth: float) -> Table:
         """Returns stacks of the players with Hero, at a seat, near the depth in bb."""
         for _ in range(_ATTEMPTS):
             level, small, big, ante = self._chance.choice(self._levels)

@@ -18,8 +18,7 @@ def test_open_spot_asks_hero_to_shove() -> None:
     assert spot.seat == spots.Seat(0, spots.OPEN)
     assert (spot.shover, spot.hand, spot.cards) == ((), 168, '2s 2h')
     assert spot.decision.key == (0,)
-    assert table.deals == [(3, 0, 20)]
-    assert odds.asked[1] == (1.5, 20)
+    assert table.deals == [(3, 0, (1.5, 20))]
 
 
 def test_caller_faces_a_shove_by_its_line_weight() -> None:

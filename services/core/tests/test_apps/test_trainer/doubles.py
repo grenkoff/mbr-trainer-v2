@@ -9,7 +9,7 @@ import attrs
 from server.apps.trainer.logic import dealing, spots
 from server.apps.trainer.logic.difficulty import DIFFICULTIES
 from server.apps.trainer.logic.solving import Decision, Solved
-from server.apps.trainer.logic.stacks import Table
+from server.apps.trainer.logic.stacks import Bounds, Table
 
 TABLE: Final = Table(9, 150, 300, 60, (4500, 6000, 7500))
 MODEL: Final = 'hrc'
@@ -56,11 +56,11 @@ class ThreeHanded:
     """Stacks and a model that deal and solve one table, and remember the deals."""
 
     pushes: tuple[float, float]
-    deals: list[tuple[int, int, float]] = attrs.Factory(list)
+    deals: list[tuple[int, int, Bounds]] = attrs.Factory(list)
 
-    def deal(self, players: int, hero: int, depth: float) -> Table:
+    def deal(self, players: int, hero: int, bounds: Bounds) -> Table:
         """Writes the request down and returns the table."""
-        self.deals.append((players, hero, depth))
+        self.deals.append((players, hero, bounds))
         return TABLE
 
     def solve(self, table: Table) -> Solved:

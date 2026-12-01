@@ -10,7 +10,7 @@ from server.apps.trainer.logic.hands import WEIGHTS, Hand
 from server.apps.trainer.logic.lines import Key, Lines
 from server.apps.trainer.logic.solving import Decision, Model, Solved
 from server.apps.trainer.logic.spots import OPEN, Seat, Settings, Spot
-from server.apps.trainer.logic.stacks import Table
+from server.apps.trainer.logic.stacks import Bounds, Table
 
 _ATTEMPTS: Final = 8
 
@@ -44,8 +44,8 @@ class Odds(Protocol):
 class Stacks(Protocol):
     """Source of the stacks of a table."""
 
-    def deal(self, players: int, hero: int, depth: float) -> Table:
-        """Returns stacks of the players with Hero, at a seat, near the depth in bb."""
+    def deal(self, players: int, hero: int, bounds: Bounds) -> Table:
+        """Returns stacks of the players with Hero, at a seat, at a depth in bounds."""
 
 
 @final
@@ -72,8 +72,7 @@ class Dealer:
     def _attempt(self, settings: Settings, seats: Sequence[Seat]) -> tuple[Spot, ...]:
         """Deals and solves a table; returns its spot, or nothing without a hand."""
         seat = self._odds.choice(seats)
-        depth = self._odds.uniform(*settings.bounds())
-        table = self._stacks.deal(settings.players, seat.index, depth)
+        table = self._stacks.deal(settings.players, seat.index, settings.bounds())
         solved = self._models[settings.model].solve(table)
         return self._spots(table, seat, solved, self._difficulties[settings.difficulty])
 
