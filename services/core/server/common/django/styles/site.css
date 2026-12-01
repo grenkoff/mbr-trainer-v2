@@ -19,6 +19,13 @@
   --color-danger: var(--ds-danger);
   --color-play: var(--ds-play);
   --color-fold: var(--ds-fold);
+  --color-felt: var(--ds-felt);
+  --color-felt-ink: var(--ds-felt-ink);
+  --color-card: var(--ds-card);
+  --color-spade: var(--ds-spade);
+  --color-heart: var(--ds-heart);
+  --color-diamond: var(--ds-diamond);
+  --color-club: var(--ds-club);
   --font-body: var(--ds-font-body);
   --font-heading: var(--ds-font-heading);
   --radius-control: var(--ds-radius-control);
