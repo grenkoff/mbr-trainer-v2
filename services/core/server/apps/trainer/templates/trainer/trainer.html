@@ -28,13 +28,9 @@
   {% if felt %}
     <section class="ds-card mb-8">
       <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
-      <div
-        class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink"
-      >
+      <div class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink">
         {% for place in felt.places %}
-          <div
-            class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}"
-          >
+          <div class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
             <span>
               {% if place.state == 'hero' %}
                 <strong>{{ place.position }} (вы)</strong>
@@ -54,9 +50,7 @@
             {% endif %}
           </div>
         {% endfor %}
-        <div
-          class="col-start-3 row-start-2 flex flex-col items-center justify-center"
-        >
+        <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
           <span>Банк</span>
           <strong>{{ felt.pot }}</strong>
         </div>

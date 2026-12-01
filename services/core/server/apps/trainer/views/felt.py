@@ -2,7 +2,7 @@
 
 from itertools import starmap
 from types import MappingProxyType
-from typing import Final, TypedDict, final
+from typing import Final, final
 
 import attrs
 
@@ -29,24 +29,6 @@ _SUITS: Final = MappingProxyType({
 _BUTTON: Final = 3
 
 
-class Place(TypedDict):
-    """Seat at the felt with its grid place, position, stack, state and button."""
-
-    where: str
-    position: str
-    depth: float
-    state: str
-    button: bool
-
-
-class Laid(TypedDict):
-    """Felt of a spot with its seats, the pot and Hero's cards."""
-
-    places: list[Place]
-    pot: str
-    hole: list[tuple[str, str, str]]
-
-
 @final
 @attrs.define(slots=True, frozen=True)
 class Felt:
@@ -54,7 +36,7 @@ class Felt:
 
     _spot: Spot
 
-    def facts(self) -> Laid:
+    def facts(self) -> dict[str, object]:
         """Returns the seats around the felt, the pot and Hero's cards, by name."""
         names = POSITIONS[-len(self._spot.table.stacks) :]
         return {
@@ -63,7 +45,7 @@ class Felt:
             'hole': self._hole(),
         }
 
-    def _place(self, index: int, name: str) -> Place:
+    def _place(self, index: int, name: str) -> dict[str, object]:
         """Returns a seat with where it sits from Hero clockwise and what it did."""
         table = self._spot.table
         players = len(table.stacks)
