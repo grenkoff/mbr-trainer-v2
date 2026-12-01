@@ -6,6 +6,8 @@ import attrs
 
 from server.apps.trainer.logic.answers import Board
 from server.apps.trainer.logic.rating import Standing
+from server.apps.trainer.logic.usecases.show_journal import Diary
+from server.apps.trainer.views.journal import Notes
 
 
 @final
@@ -27,10 +29,15 @@ class Scores:
     """Board of the answers as the page shows it."""
 
     _board: Board
+    _diary: Diary
 
     def facts(self) -> dict[str, object]:
-        """Returns the ratings of every table size and the totals, by name."""
-        return {'ratings': self._ratings(), 'totals': self._totals()}
+        """Returns the ratings, the totals and the record of the answers, by name."""
+        return {
+            'ratings': self._ratings(),
+            'totals': self._totals(),
+            **Notes(self._diary).facts(),
+        }
 
     def _ratings(self) -> list[tuple[int, str, int]]:
         """Returns every table size with its rating and the number of answers."""
