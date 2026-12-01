@@ -1,4 +1,4 @@
-"""Spot dealt at a table: seats around the felt, the pot and Hero's cards."""
+"""Spot dealt at a table with the seats around the felt, the pot and the cards."""
 
 from itertools import starmap
 from types import MappingProxyType
@@ -30,7 +30,7 @@ _BUTTON: Final = 3
 
 
 class Place(TypedDict):
-    """Seat at the felt: grid place, position, stack in bb, state, button."""
+    """Seat at the felt with its grid place, position, stack, state and button."""
 
     where: str
     position: str
@@ -40,7 +40,7 @@ class Place(TypedDict):
 
 
 class Laid(TypedDict):
-    """Felt of a spot: its seats, the pot and Hero's cards."""
+    """Felt of a spot with its seats, the pot and Hero's cards."""
 
     places: list[Place]
     pot: str
@@ -64,7 +64,7 @@ class Felt:
         }
 
     def _place(self, index: int, name: str) -> Place:
-        """Returns a seat: where it sits from Hero clockwise and what it did."""
+        """Returns a seat with where it sits from Hero clockwise and what it did."""
         table = self._spot.table
         players = len(table.stacks)
         turn = (index - self._spot.seat.index) % players
@@ -79,7 +79,7 @@ class Felt:
         }
 
     def _state(self, index: int) -> str:
-        """Returns what the seat did: Hero, all-in, folded, or nothing yet."""
+        """Returns what the seat did, Hero aside: all-in, folded or nothing yet."""
         hero = self._spot.seat.index
         if index == hero:
             return 'hero'
@@ -101,14 +101,14 @@ class Felt:
         return (0,) * unposted + blinds
 
     def _paid(self, index: int, post: int) -> int:
-        """Returns the chips the seat put in: its stack on a shove, else its posts."""
+        """Returns the chips the seat put in, its stack on a shove or else its posts."""
         stack = self._spot.table.stacks[index]
         if index in self._spot.shover:
             return stack
         return min(stack, self._spot.table.ante + post)
 
     def _hole(self) -> list[tuple[str, str, str]]:
-        """Returns Hero's cards: rank, suit symbol and the colour of the suit."""
+        """Returns Hero's cards as rank, suit symbol and the colour of the suit."""
         return [
             (rank.replace('T', '10'), *_SUITS[suit])
             for rank, suit in map(tuple, self._spot.cards.split())
