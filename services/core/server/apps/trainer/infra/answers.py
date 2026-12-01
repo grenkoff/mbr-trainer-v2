@@ -13,6 +13,7 @@ from server.apps.trainer.logic.answers import Board, Record
 from server.apps.trainer.logic.rating import Standing
 
 _TIME: Final = 'answered_at'
+_RATING: Final = 'rating'
 _FIELDS: Final = tuple(field.name for field in attrs.fields(Record))
 
 
@@ -25,7 +26,7 @@ class StoredAnswers:
         """Returns the rating after the latest answer at a table size, and the count."""
         rated = models.Answer.objects.filter(players=players)
         ratings = list(
-            rated.order_by('-answered_at').values_list('rating', flat=True)[:1],
+            rated.order_by('-answered_at').values_list(_RATING, flat=True)[:1],
         )
         if not ratings:
             return Standing()
@@ -52,10 +53,10 @@ class StoredAnswers:
 
     def rate(self, ratings: Sequence[float]) -> None:
         """Rates every answer kept, in time order."""
-        kept = list(models.Answer.objects.order_by(_TIME).only('id', 'rating'))
+        kept = list(models.Answer.objects.order_by(_TIME).only('id', _RATING))
         for answer, rating in zip(kept, ratings, strict=True):
             answer.rating = rating
-        models.Answer.objects.bulk_update(kept, ['rating'])
+        models.Answer.objects.bulk_update(kept, [_RATING])
 
     def board(self) -> Board:
         """Returns the rating of every table size and the totals."""
@@ -81,10 +82,15 @@ class RatedAnswers:
 
     def rated(self) -> tuple[tuple[Record, float], ...]:
         """Returns every answer kept with the rating after it, in time order."""
-        return ()
+        rows = models.Answer.objects.order_by(_TIME).values(*_FIELDS, _RATING)
+        return tuple(
+            (Record(**{name: row[name] for name in _FIELDS}), row[_RATING])
+            for row in rows
+        )
 
     def clear(self) -> None:
         """Deletes every answer kept."""
+        models.Answer.objects.all().delete()
 
 
 @final
