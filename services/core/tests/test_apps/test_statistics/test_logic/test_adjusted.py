@@ -59,6 +59,18 @@ def test_rush_knockouts_are_paid_as_bounties_tell(
     assert (swings.knockouts_rush, swings.knockouts_rush_ev) == paid
 
 
+def test_deepest_knockouts_pay_first() -> None:
+    adjusted = Adjusted(fixed.crowded(), fixed.BOARDS, fixed.Chips(), (1.0,))
+
+    assert adjusted.swings().knockouts_rush == 1
+
+
+def test_final_knockouts_explain_bounties() -> None:
+    adjusted = Adjusted(fixed.explained(), fixed.BOARDS, fixed.Chips(), (0.5,))
+
+    assert adjusted.swings().knockouts_rush == 0
+
+
 def test_final_table_tells_knockouts_and_luck() -> None:
     hand = fixed.allin(
         {fixed.HERO: 5000, fixed.FIRST: 1000, fixed.SECOND: 4000},

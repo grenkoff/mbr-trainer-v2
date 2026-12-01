@@ -17,6 +17,9 @@ KINGS: Final = ('Kh', 'Kd')
 QUEENS: Final = ('Qh', 'Qd')
 JACKS: Final = ('Jh', 'Jd')
 TENS: Final = ('Th', 'Td')
+_NINES: Final = ('9h', '9d')
+_EIGHTS: Final = ('8h', '8d')
+_SPLIT: Final = (((0, 2, 3, 0), 1.0),)
 _BOARD: Final = ('2c', '7d', '9h', 'Js', '3s')
 _PREFLOP: Final = 'PRE'
 _SECOND_WINS: Final = ((1, 0), 1.0)
@@ -63,6 +66,10 @@ BOARDS: Final = Boards(
         ('Kh', 5): (_SECOND_WINS,),
         ('Th', 0): _LIKELY,
         ('Th', 5): (_FIRST_WINS,),
+        (_NINES[0], 0): _SPLIT,
+        (_NINES[0], 5): _SPLIT,
+        (_EIGHTS[0], 0): (_FIRST_WINS,),
+        (_EIGHTS[0], 5): (_FIRST_WINS,),
     }),
 )
 
@@ -92,3 +99,21 @@ def ending() -> tuple[Dealt, ...]:
         {HERO: TENS, FIRST: JACKS},
     )
     return (Dealt(rush, final=False), Dealt(seated(8), final=True))
+
+
+def crowded() -> tuple[Dealt, ...]:
+    """Returns a Rush hand where Hero busts two players, then a final table of eight."""
+    rush = allin(
+        {HERO: 5000, 'a': 3000, 'b': 1000, 'c': 2000},
+        {HERO: 3000, 'a': 3000, 'b': 1000, 'c': 2000},
+        {HERO: _NINES, 'a': KINGS, 'b': QUEENS, 'c': JACKS},
+    )
+    return (Dealt(rush, final=False), Dealt(seated(8), final=True))
+
+
+def explained() -> tuple[Dealt, ...]:
+    """Returns a Rush knockout of Hero, then one of his at a final table of eight."""
+    stacks = dict(seated(8).stacks) | {HERO: 5000}
+    put = {HERO: 1000, 'p1': 1000}
+    final = allin(stacks, put, {HERO: _EIGHTS, 'p1': JACKS})
+    return (ending()[0], Dealt(final, final=True))
