@@ -21,6 +21,53 @@ below come from the template.
 | Frontend | Django templates, [Tailwind CSS](https://tailwindcss.com) limited to the tokens of one [design system](docs/design-system.md) with three themes (`/design/` shows them), web components in plain JavaScript and browser Web APIs; no JavaScript framework, no Node.js |
 | Runtime | Docker Compose, PostgreSQL |
 
+## Parity with mbr-trainer
+
+Every page and feature of the old trainer, and what became of it: done, changed (how) or dropped (why).
+
+| Old page or feature | Status | Here |
+|---|---|---|
+| `/` and `/#trainer`: the trainer | done | `/` |
+| `/#upload`: upload of histories and summaries (.txt, .zip, files or a folder), totals, last uploads | done | `/upload/`; `/#upload` leads there |
+| HRC solve queue with the CPU guard (pause at 80 °C, resume at 75 °C) | done | `/library/`, the `core-solver` worker |
+| `/#stats`: filters, tiles, totals with standard errors, preflop by stage, position and stack | done | `/stats/`; `/#stats` leads there |
+| Cumulative result chart (4 lines) and Rush chips against chipEV | done | `/stats/`, inline SVG |
+| Chart of places 1–18 | changed | a table of places on `/stats/` |
+| Point tooltips of the charts (tournament, date, place) | dropped | the legend gives each curve's last value |
+| Push/fold against HRC by position and stack | changed | on `/mistakes/`, following its filters; the loss per tournament is left out |
+| The 50 costliest mistakes | changed | `/mistakes/` sorted by loss, 100 a page |
+| `/#mistakes`: Hero's decisions ≤ 20 bb against HRC, filters, sort, pages | done | `/mistakes/`; `/#mistakes` leads there |
+| A decision: EVs of play and fold, 13×13 range with Hero's hand | done | `/mistakes/<hand>/` |
+| The raw hand history of a decision and the EV view of its range | dropped | the page shows the values; the history stays in the uploads |
+| `/#trainer/<hand>`: a past hand dealt again | changed | leads to `/mistakes/<hand>/`, the decision with its values and range |
+| `/#opponents`: the average opponent, push/fold against HRC, heatmaps of shown hands | done | `/opponents/`; `/#opponents` leads there |
+| Trainer settings: position, decision, Hero's stack 1–60 bb, model (hrc, bounty, bounty-now, icm), difficulty natural/easy/medium/hard | done | the settings form of `/` |
+| Several player counts at once | changed | one count per deal |
+| Difficulty "mix" | dropped | the four difficulties cover it |
+| Settings kept in localStorage | changed | kept in the address of the page, so a link deals the same spots |
+| Stacks from the history | done | "Стеки: из истории" |
+| Spots with a player all-in from posting ("споты с автоолл-ином") | dropped | needs a decision kind of its own; may come with overcalls |
+| Overcalls and the 3-way all-in | dropped for now | deferred; HRC is solved without overcalls for every table |
+| Bunching of folded cards | dropped for now | deferred |
+| Table: felt, seats around it, 4-colour deck, ALL-IN, dealer button, pot | done | `/` |
+| Chip stacks drawn in front of the players | dropped | the stacks and the pot carry the numbers |
+| Who covers whom | done | marks on the felt, a checkbox in the settings |
+| Click on an amount: bb or chips | done | `site-trainer` |
+| Hotkeys F, A/C, Space/Enter with the Russian layout, right click to shove | done | `site-trainer` |
+| Verdict "Верно", "Почти без разницы", "Ошибка" with the EVs and the range | done | `/` |
+| Elo rating per player count, provisional "?" | done | the rating panel of `/` |
+| Rating sparkline, peak, today, breakdowns, last answers, reset | done | the rating panel of `/` |
+| Last answers that reopen their spot | changed | listed, not reopened |
+| Spot pool filled by background processes and `trainer.fill` | dropped | the Rust solver deals a spot on request |
+| Results and opponents worker | done | the `core-swings` worker |
+| Answers of the old trainer | done | `import_answers` imports them and re-rates them |
+| `import_history.py`, `build_library.py` | done | `import_histories`, `solve_library` |
+| `report.py`, `compare.py`, `leaks.py`, `ev_report.py` | dropped | the pages show the same |
+| Solver checks (`check_gs2008.py`, `exploitability.py`, the CFR+ reference) | changed | golden tests of the Rust solver against the old one |
+| `/index.html` | done | redirects to `/` |
+| The JSON API under `/api/` | dropped | it served only the old page |
+| Address `127.0.0.1:8765` | changed | `make up` serves http://localhost:8000 |
+
 ## Start a new project
 
 ```bash
