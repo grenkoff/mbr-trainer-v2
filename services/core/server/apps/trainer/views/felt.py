@@ -27,6 +27,7 @@ _SUITS: Final = MappingProxyType({
     'c': ('♣', 'text-club'),
 })
 _BUTTON: Final = 3
+_COVERS: Final = ('покрывает вас', 'покрываете')
 
 
 @final
@@ -42,7 +43,7 @@ class Felt:
         return {
             'places': list(starmap(self._place, enumerate(names))),
             'pot': self._amount(self._pot()),
-            'hole': self._hole(),
+            'hole': Hole(self._spot.cards).cards(),
         }
 
     def _place(self, index: int, name: str) -> dict[str, object]:
@@ -57,7 +58,7 @@ class Felt:
             'position': name,
             'stack': self._amount(table.stacks[index]),
             'state': self._state(index),
-            'cover': '',
+            'cover': self._cover(index),
             'button': index == max(players - _BUTTON, 0),
         }
 
@@ -69,6 +70,14 @@ class Felt:
         if index in self._spot.shover:
             return 'all-in'
         return 'folded' if index < hero else ''
+
+    def _cover(self, index: int) -> str:
+        """Returns who covers whom of the seat and Hero, or nothing at Hero's seat."""
+        stacks = self._spot.table.stacks
+        hero = self._spot.seat.index
+        if index == hero:
+            return ''
+        return _COVERS[stacks[hero] >= stacks[index]]
 
     def _pot(self) -> int:
         """Returns the chips of the antes, the blinds and the shoves in the middle."""
@@ -91,9 +100,17 @@ class Felt:
         grouped = format(chips, ',')
         return {'bb': f'{depth:.1f} bb', 'chips': grouped.replace(',', ' ')}
 
-    def _hole(self) -> list[tuple[str, str, str]]:
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Hole:
+    """Hero's two cards as the felt shows them."""
+
+    _text: str
+
+    def cards(self) -> list[tuple[str, str, str]]:
         """Returns Hero's cards as rank, suit symbol and the colour of the suit."""
         return [
             (rank.replace('T', '10'), *_SUITS[suit])
-            for rank, suit in map(tuple, self._spot.cards.split())
+            for rank, suit in map(tuple, self._text.split())
         ]

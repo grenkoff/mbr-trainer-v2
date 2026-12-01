@@ -86,7 +86,7 @@ class SettingsForm(forms.Form):
 
     def covers_shown(self) -> bool:
         """Tells whether the felt marks who covers whom."""
-        return False
+        return self.is_valid() and bool(self.cleaned_data['covers'])
 
     def missing(self) -> str:
         """Returns what the page says when the settings of a valid form deal nothing."""
