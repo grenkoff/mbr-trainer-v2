@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Final, final
 
 import attrs
+import pytest
 
 from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.swings import Swings
@@ -68,6 +69,12 @@ def test_swings_filtered_add_up() -> None:
 
     assert every.swings == Swings(rush=150, final_ev=0.5)
     assert november.swings == Swings(rush=50)
+
+
+def test_returns_filtered_are_told_without_luck() -> None:
+    stats = ShowStats(_Played())(Filter())
+
+    assert stats.returns.mean == pytest.approx((-1, 0))
 
 
 def test_filter_keeps_the_buyin_asked_for() -> None:
