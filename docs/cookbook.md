@@ -12,7 +12,7 @@ Every recipe starts and ends the same way:
 - **Each behaviour**: red (one failing test, its failure line in the
   chat), green (the least code), refactor; commits `test` → `feat|fix` →
   `refactor`.
-- **End**: `make patterns` when an object names a pattern, `make check`
+- **End**: `make patterns` when an object names a pattern, `make fast`
   green, the `pattern-reviewer` subagent, a pull request to `develop`, and
   the question who merges it.
 
@@ -840,4 +840,4 @@ Once the first real module exists, in its own pull request:
    endpoint `GET /api/v1/health/` (`server/common/health.py`) stays, so
    the HTTP API and its schema are never empty, and so do the outbox,
    `di.py` and `serializers.py`.
-6. `make patterns`, `make check`.
+6. `make patterns`, `make fast`.

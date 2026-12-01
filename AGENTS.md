@@ -804,7 +804,7 @@ Then, for every unit of behaviour:
 2. **Green**: write the minimum code that makes the test pass. Nothing
    "while I'm here": write it down and do it in a later cycle.
 3. **Refactor**: only on green. Clean names, duplication and Elegant
-   Objects rules; all checks of `make check` stay green.
+   Objects rules; all checks of `make fast` stay green.
 
 Each cycle is three commits: `test(<scope>): …` → `feat|fix(<scope>): …`
 → `refactor(<scope>): …` (skip the last one when nothing needed
@@ -899,7 +899,7 @@ Every task starts and ends the same way:
 - **Start**: Issue approved by the human → branch from `develop` (see
   "Issues, branches, worktrees") → acceptance criteria as a test list,
   human says "ok".
-- **End**: `make check` green → pull request to `develop` → ask the human
+- **End**: `make fast` green → pull request to `develop` → ask the human
   who merges it.
 
 Step-by-step recipes live in `docs/cookbook.md` (`/cookbook`); in short:
@@ -1092,7 +1092,7 @@ Updating:
 - Each update goes the usual way: a branch `chore/deps-<slug>` from
   `develop`, the change applied locally, one commit with the bot's pull
   request title and number as the only line
-  (`ci(deps): bump actions/checkout from 5 to 7 (#1)`), `make check`,
+  (`ci(deps): bump actions/checkout from 5 to 7 (#1)`), `make fast`,
   our own pull request to `develop`, ask the human who merges it. The bot
   closes its pull request once the change is in `develop`.
 - A major version is a task like any other: read the changelog, run the
@@ -1166,8 +1166,8 @@ merged (`git worktree remove`).
 - **One logical change per commit**; a TDD cycle is the commits
   `test` → `feat|fix` → `refactor` (see "Test-driven development").
 - **Every commit builds and passes linters**; tests may fail only in the
-  `test(...)` commit of a red step. The last commit of a branch passes the
-  whole `make check`.
+  `test(...)` commit of a red step. The last commit of a branch passes
+  `make fast`; CI runs the whole `make check` on it.
 - Stage files by name (`git add <paths>`), never `git add .` or `-A`, so
   nothing unrelated slips in.
 
@@ -1263,7 +1263,8 @@ A task is done only when all of these are true. Never call it done before.
    passes.
 2. The branch history shows the TDD cycles (`test` → `feat|fix` →
    `refactor`).
-3. `make check` is green locally on the last commit.
+3. `make fast` is green locally on the last commit; CI, which runs the
+   whole `make check`, is green as item 7 says.
 4. Contracts and generated code match (`make contracts` is green).
 5. Documentation follows the change: `README.md`, `docs/`, this file when
    a rule or a command changed, `config/.env.template` for every new
@@ -1303,7 +1304,7 @@ When CI is red:
    blindly.
 3. A test that fails only sometimes is a bug: find the cause (time, order,
    a shared resource) and fix it.
-4. When CI fails where a local `make check` passed, run it again in a
+4. When CI fails where a local `make fast` passed, run it again in a
    fresh worktree: files that git ignores (compiled translations, caches)
    stay from earlier runs and can hide a failure.
 5. A change to CI itself goes through a pull request like any code; a
@@ -1435,6 +1436,7 @@ so local runs match CI.
 | `make modes` | rejects a tracked shell script that is not executable in git |
 | `make changelog VERSION=<version>` | writes `CHANGELOG.md` with git-cliff for the next release |
 | `make release-notes` | prints the notes of the latest release tag for the GitHub Release |
+| `make fast` | every check of `make check` but `make e2e`, mutants only of what the branch changed: the local check before a pull request, CI runs the rest |
 | `make check` | everything CI runs, in the same order |
 
 A new routine action gets a target here and a line in this table in the
