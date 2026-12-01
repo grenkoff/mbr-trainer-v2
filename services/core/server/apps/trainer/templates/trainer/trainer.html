@@ -44,7 +44,7 @@
                 >D</span>
               {% endif %}
             </span>
-            <span>{{ place.depth|floatformat:1 }} bb</span>
+            <span>{{ place.stack.bb }}</span>
             {% if place.state == 'all-in' %}
               <strong>ALL-IN</strong>
             {% endif %}
@@ -52,7 +52,7 @@
         {% endfor %}
         <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
           <span>Банк</span>
-          <strong>{{ felt.pot }}</strong>
+          <strong>{{ felt.pot.bb }}</strong>
         </div>
       </div>
       <p class="mb-4">

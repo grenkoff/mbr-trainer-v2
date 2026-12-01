@@ -41,7 +41,7 @@ class Felt:
         names = POSITIONS[-len(self._spot.table.stacks) :]
         return {
             'places': list(starmap(self._place, enumerate(names))),
-            'pot': self._pot(),
+            'pot': self._amount(self._pot()),
             'hole': self._hole(),
         }
 
@@ -55,7 +55,7 @@ class Felt:
         return {
             'where': _SLOTS[slot],
             'position': name,
-            'depth': table.stacks[index] / table.big_blind,
+            'stack': self._amount(table.stacks[index]),
             'state': self._state(index),
             'button': index == max(players - _BUTTON, 0),
         }
@@ -69,18 +69,13 @@ class Felt:
             return 'all-in'
         return 'folded' if index < hero else ''
 
-    def _pot(self) -> str:
-        """Returns the antes, the blinds and the shoves in the middle, in bb."""
-        chips = sum(starmap(self._paid, enumerate(self._posts())))
-        depth = chips / self._spot.table.big_blind
-        return f'{depth:.1f} bb'
-
-    def _posts(self) -> tuple[int, ...]:
-        """Returns the blind each seat posts besides the ante, or nothing."""
+    def _pot(self) -> int:
+        """Returns the chips of the antes, the blinds and the shoves in the middle."""
         table = self._spot.table
         blinds = (table.small_blind, table.big_blind)
         unposted = len(table.stacks) - len(blinds)
-        return (0,) * unposted + blinds
+        posts = (0,) * unposted + blinds
+        return sum(starmap(self._paid, enumerate(posts)))
 
     def _paid(self, index: int, post: int) -> int:
         """Returns the chips the seat put in, its stack on a shove or else its posts."""
@@ -88,6 +83,12 @@ class Felt:
         if index in self._spot.shover:
             return stack
         return min(stack, self._spot.table.ante + post)
+
+    def _amount(self, chips: int) -> dict[str, str]:
+        """Returns an amount of chips in big blinds and in chips."""
+        depth = chips / self._spot.table.big_blind
+        grouped = format(chips, ',')
+        return {'bb': f'{depth:.1f} bb', 'chips': grouped.replace(',', ' ')}
 
     def _hole(self) -> list[tuple[str, str, str]]:
         """Returns Hero's cards as rank, suit symbol and the colour of the suit."""
