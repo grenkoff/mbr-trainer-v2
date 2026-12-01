@@ -9,6 +9,7 @@ import attrs
 
 from server.apps.statistics.logic.stages import Stage
 from server.apps.statistics.logic.tournaments import Stats
+from server.apps.statistics.views.chart import Chart
 
 type Line = tuple[str, ...]
 type Table = tuple[str, list[Line], list[Line]]
@@ -26,6 +27,13 @@ NONE: Final = '—'
 _CHIPS: Final = '+,.0f'
 _MONEY: Final = '+.2f'
 _KNOCKOUTS: Final = '.1f'
+_MONEY_CURVES: Final = (
+    'Фактически',
+    'Средние баунти',
+    '+ олл-ины ФТ по EV',
+    'Без удачи',
+)
+_RUSH_CURVES: Final = ('Фактически', 'chipEV')
 
 
 @final
@@ -36,9 +44,12 @@ class Report:
     _stats: Stats
 
     def facts(self) -> dict[str, object]:
-        """Returns the tiles, the places and the preflop tables, by name."""
+        """Returns the tiles, the charts, the places and the preflop tables, by name."""
+        curves = self._stats.curves
         return {
             'tiles': self._tiles(),
+            'money': Chart(_MONEY_CURVES, curves.money, _MONEY).facts(),
+            'rush': Chart(_RUSH_CURVES, curves.rush, _CHIPS).facts(),
             'luck': self._luck(),
             'places': self._stats.totals.places,
             'stages': staged(self._stats.stages),

@@ -1,0 +1,31 @@
+<svg
+  viewBox="0 0 100 40"
+  preserveAspectRatio="none"
+  class="mb-4 h-48 w-full fill-none"
+  role="img"
+  aria-label="{{ label }}"
+>
+  <line
+    x1="0"
+    x2="100"
+    y1="{{ chart.zero }}"
+    y2="{{ chart.zero }}"
+    class="stroke-line"
+    vector-effect="non-scaling-stroke"
+  />
+  {% for name, last, points, stroke, swatch in chart.lines %}
+    <polyline
+      points="{{ points }}"
+      class="{{ stroke }}"
+      vector-effect="non-scaling-stroke"
+    />
+  {% endfor %}
+</svg>
+<ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+  {% for name, last, points, stroke, swatch in chart.lines %}
+    <li>
+      <span class="{{ swatch }}" aria-hidden="true">●</span>
+      {{ name }}: {{ last }}
+    </li>
+  {% endfor %}
+</ul>

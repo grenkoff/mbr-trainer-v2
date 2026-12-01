@@ -29,4 +29,5 @@ class ShowStats:
             swings=sum((one.swings for one in kept), Swings()),
             returns=Yield(kept).returns(),
             finals=Yield(kept).finals(),
+            curves=Yield(kept).curves(),
         )
