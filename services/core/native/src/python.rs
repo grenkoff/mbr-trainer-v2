@@ -132,7 +132,7 @@ impl OvercallTable {
     /// Returns the shoves, the calls, then the overcalls, each with its values.
     fn __call__(&self, py: Python<'_>) -> Vec<Answer> {
         let spot = self.table.get().spot();
-        let tables = &self.tables.get().tables;
+        let tables = self.tables.get().tables.as_ref();
         Answers::new(py.detach(|| Overcalls::new(spot, tables).solve())).tuples()
     }
 }
@@ -203,6 +203,33 @@ impl HrcTable {
     }
 }
 
+/// Adapter: a table of the HRC model where players may overcall, in the hand and in the next ones.
+#[pyclass(frozen)]
+struct OvercallHrcTable {
+    /// Stacks, blinds, prizes and bounty of the table.
+    table: Py<HrcTable>,
+    /// Outcome tables of 3-way all-ins.
+    tables: Py<ThreeWay>,
+}
+
+#[pymethods]
+impl OvercallHrcTable {
+    /// Keeps the table and the outcome tables.
+    #[new]
+    const fn new(table: Py<HrcTable>, tables: Py<ThreeWay>) -> Self {
+        Self { table, tables }
+    }
+
+    /// Returns the preflop seat of every player in the order of the solver, and the decisions.
+    fn __call__(&self, py: Python<'_>) -> PyResult<(Vec<usize>, Vec<Answer>)> {
+        let tables = Arc::clone(&self.tables.get().tables);
+        self.table.get().solved(py, |deck| {
+            drop(tables);
+            Arc::new(PushFold::new(deck))
+        })
+    }
+}
+
 /// Adapter: shown hands that Python runs out over the boards still to come.
 #[pyclass(frozen)]
 struct Showdown {
@@ -247,8 +274,8 @@ impl Showdown {
 /// Adapter: the outcome tables of 3-way all-ins that Python reads from their files.
 #[pyclass(frozen)]
 struct ThreeWay {
-    /// Tables of the orders and of the ties.
-    tables: Triples,
+    /// Tables of the orders and of the ties, shared by the games that play with them.
+    tables: Arc<Triples>,
 }
 
 #[pymethods]
@@ -256,9 +283,9 @@ impl ThreeWay {
     /// Reads the orders and the ties, float32 numbers in bytes, the first class slowest.
     #[new]
     fn new(orders: &[u8], ties: &[u8]) -> PyResult<Self> {
-        Bytes { orders, ties }
-            .tables()
-            .map(|tables| Self { tables })
+        Bytes { orders, ties }.tables().map(|tables| Self {
+            tables: Arc::new(tables),
+        })
     }
 }
 
@@ -342,5 +369,7 @@ impl Outcomes {
 #[pymodule]
 mod solver {
     #[pymodule_export]
-    use super::{FinalTable, HrcTable, Outcomes, OvercallTable, Showdown, ThreeWay};
+    use super::{
+        FinalTable, HrcTable, Outcomes, OvercallHrcTable, OvercallTable, Showdown, ThreeWay,
+    };
 }
