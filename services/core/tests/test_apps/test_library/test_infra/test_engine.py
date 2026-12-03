@@ -36,7 +36,7 @@ def test_engine_solves_a_heads_up_set_up() -> None:
 
 
 @pytest.mark.timeout(60)
-def test_engine_with_overcalls_solves_three_players_with_overcalls() -> None:
+def test_engine_solves_overcalls_of_three_players() -> None:
     tables = OutcomeFiles(Path(settings.SOLVER_OUTCOMES)).tables()
     engine = HrcEngine((4, 3, 2), 0.945, Overcalling(tables))
     claim = Claim(

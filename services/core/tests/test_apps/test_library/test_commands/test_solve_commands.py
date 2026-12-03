@@ -36,7 +36,7 @@ def test_library_is_solved_until_nothing_waits() -> None:
 
 
 @pytest.mark.django_db
-def test_outcome_tables_are_read_when_the_library_is_solved(
+def test_tables_are_read_when_the_queue_is_solved(
     settings: LazySettings,
     tmp_path: Path,
 ) -> None:

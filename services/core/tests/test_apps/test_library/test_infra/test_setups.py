@@ -26,10 +26,10 @@ def test_set_ups_of_an_upload_are_kept_and_queued() -> None:
 
 
 @pytest.mark.django_db
-def test_set_ups_of_more_than_five_players_are_queued_without_overcalls() -> None:
+def test_six_players_are_queued_without_overcalls() -> None:
     stacks = (9000, 8000, 7000, 6000, 5000, 4000)
 
-    QueuedSetups().receive(imported('BR1', stacks=stacks))
+    QueuedSetups().receive(imported('BR3', stacks=stacks))
 
     assert list(SolveJob.objects.values_list('variant', flat=True)) == ['hrc-nooc']
 

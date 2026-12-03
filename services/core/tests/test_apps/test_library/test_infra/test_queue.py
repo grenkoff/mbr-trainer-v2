@@ -36,7 +36,7 @@ def test_smallest_tables_are_claimed_first() -> None:
 
 @pytest.mark.django_db
 def test_claim_carries_the_variant_of_its_job() -> None:
-    queued(_HAND, (9000, 6000), variant='hrc')
+    queued(_HAND, (8000, 7000), variant='hrc')
 
     claims = StoredQueue(StoredOutbox()).claim()
 
