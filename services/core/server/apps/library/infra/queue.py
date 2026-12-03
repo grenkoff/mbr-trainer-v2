@@ -9,7 +9,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from server.apps.library import models
-from server.apps.library.infra.setups import WITHOUT_OVERCALLS
 from server.apps.library.logic.queue import Claim, Solved
 from server.apps.library.public.events import SETUP_SOLVED, SetupSolved
 from server.common.outbox.outbox import Outbox
@@ -45,7 +44,7 @@ class StoredQueue:
                         job=str(job.id),
                         stacks=tuple(setup.stacks),
                         blinds=(setup.small_blind, setup.big_blind, setup.ante),
-                        variant=WITHOUT_OVERCALLS,
+                        variant=job.variant,
                     ),
                 )
         return tuple(claims)
