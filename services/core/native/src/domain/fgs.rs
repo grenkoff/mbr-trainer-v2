@@ -107,10 +107,11 @@ mod tests {
     use std::sync::Arc;
 
     use super::Next;
-    use crate::domain::cards::{Classes, Grid};
+    use crate::domain::cards::{CLASSES, Classes, Grid};
     use crate::domain::game::Deck;
     use crate::domain::icm::Prizes;
-    use crate::domain::play::PushFold;
+    use crate::domain::overcalls::ThreeWay;
+    use crate::domain::play::{Overcalling, PushFold};
     use crate::domain::seating::Blinds;
     use crate::domain::table::{Bounties, Ending, Prized, Worth};
     use crate::domain::tables::{Embedded, Showdowns};
@@ -176,6 +177,41 @@ mod tests {
                 "{after:?}"
             );
         }
+    }
+
+    #[test]
+    fn next_hand_is_played_in_the_game_of_the_model() {
+        let deck = Deck::new(
+            Grid.pairs(),
+            Embedded.wins(),
+            Embedded.ties(),
+            Grid.combos(),
+        );
+        let cells = CLASSES * CLASSES * CLASSES;
+        let tables = ThreeWay::new(std::array::from_fn(|block| {
+            vec![if block == 0 { 1.0 } else { 0.0 }; cells]
+        }));
+        let blinds = Blinds::new(600.0, 1200.0, 150.0);
+        let plain = Next::new(
+            prized(),
+            vec![0, 1, 2],
+            blinds,
+            Arc::new(PushFold::new(deck.clone())),
+        );
+        let overcalling = Next::new(
+            prized(),
+            vec![0, 1, 2],
+            blinds,
+            Arc::new(Overcalling::new(deck, Arc::new(tables))),
+        );
+        let after = [12000.0, 8000.0, 7000.0];
+        let ending = Ending::new(&after, &[], &[], false);
+        let values = overcalling.worth(&ending);
+        assert!(!close(&values, &plain.worth(&ending)), "{values:?}");
+        assert!(
+            close(&values, &[4.060_267, 3.550_579, 3.279_153]),
+            "{values:?}"
+        );
     }
 
     #[test]
