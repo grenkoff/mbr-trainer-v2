@@ -44,6 +44,16 @@ def test_claim_carries_the_variant_of_its_job() -> None:
 
 
 @pytest.mark.django_db
+def test_set_ups_without_overcalls_are_claimed_first() -> None:
+    queued('BR3', (8000, 7000), variant='hrc')
+    queued('BR4', (12500, 18000, 9350, 6150))
+
+    claims = StoredQueue(StoredOutbox()).claim()
+
+    assert [claim.variant for claim in claims] == ['hrc-nooc']
+
+
+@pytest.mark.django_db
 def test_nothing_is_claimed_when_nothing_waits() -> None:
     assert StoredQueue(StoredOutbox()).claim() == ()
 
