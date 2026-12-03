@@ -78,3 +78,13 @@ class OvercallTable:
 
     def __call__(self) -> list[Decision]:
         """Returns the shoves, the calls, then the overcalls, each with its values."""
+
+@final
+class OvercallHrcTable:
+    """Adapter: a table of the HRC model where players may overcall, now and next."""
+
+    def __init__(self, table: HrcTable, tables: ThreeWay) -> None:
+        """Keeps the table and the outcome tables of 3-way all-ins."""
+
+    def __call__(self) -> tuple[list[int], list[Decision]]:
+        """Returns the preflop seats in the order of the solver, and the decisions."""
