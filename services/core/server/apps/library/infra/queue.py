@@ -6,14 +6,20 @@ from uuid import uuid7
 
 import attrs
 from django.db import transaction
+from django.db.models import Case, Value, When
 from django.utils import timezone
 
 from server.apps.library import models
+from server.apps.library.infra.setups import WITH_OVERCALLS
 from server.apps.library.logic.queue import Claim, Solved
 from server.apps.library.public.events import SETUP_SOLVED, SetupSolved
 from server.common.outbox.outbox import Outbox
 
 _FLOATS: Final = 'f'
+_LATER: Final = Case(
+    When(variant=WITH_OVERCALLS, then=Value(1)),
+    default=Value(0),
+)
 
 
 @final
@@ -24,14 +30,14 @@ class StoredQueue:
     _outbox: Outbox
 
     def claim(self) -> tuple[Claim, ...]:
-        """Takes the oldest set-up waiting on the smallest table, or nothing."""
+        """Takes the oldest set-up on the smallest table, overcalls last, or nothing."""
         with transaction.atomic():
             waiting = (
                 models.SolveJob.objects
                 .select_for_update(skip_locked=True)
                 .select_related('setup')
                 .filter(status='queued')
-                .order_by('setup__players', 'id')
+                .order_by(_LATER, 'setup__players', 'id')
             )
             claims = []
             for job in waiting[:1]:
