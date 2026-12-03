@@ -32,7 +32,7 @@ def test_engine_solves_a_heads_up_set_up() -> None:
     assert solved.keys == ((0,), (0, 1))
     shove, call = solved.plays[0], solved.gains[1]
     assert len(shove) == len(call) == 169
-    assert solved.folds[0] > 0
+    assert solved.folds == pytest.approx((4.062539, 3.611647), abs=1e-3)
 
 
 @pytest.mark.timeout(60)
