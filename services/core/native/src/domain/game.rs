@@ -118,7 +118,7 @@ impl Choice for Decision {
 }
 
 /// Spot that has an equilibrium.
-pub trait Equilibrium {
+pub trait Equilibrium: Sync {
     /// Returns every decision of the equilibrium: the shoves, then the calls.
     fn solve(&self) -> Vec<Decision>;
     /// Returns the value of every player before the cards are dealt, when all play the equilibrium.

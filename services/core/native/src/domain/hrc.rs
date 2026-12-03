@@ -1,7 +1,10 @@
 //! Final table of the HRC model: push/fold with the next hand valuing the end of this one.
 
+use std::sync::Arc;
+
 use crate::domain::fgs::Next;
-use crate::domain::game::{Deck, Spot};
+use crate::domain::game::Equilibrium;
+use crate::domain::play::Game;
 use crate::domain::seating::{Arrangement, Blinds, Placed, Seating};
 use crate::domain::table::{Prized, Table};
 
@@ -13,19 +16,24 @@ pub struct Hrc {
     blinds: Blinds,
     /// Prizes and bounties of the table.
     prized: Prized,
-    /// Cards of the classes.
-    deck: Deck,
+    /// Game of this hand and of the next ones.
+    game: Arc<dyn Game>,
 }
 
 impl Hrc {
     /// Creates the hand of the model.
     #[must_use]
-    pub const fn new(stacks: Vec<f64>, blinds: Blinds, prized: Prized, deck: Deck) -> Self {
+    pub const fn new(
+        stacks: Vec<f64>,
+        blinds: Blinds,
+        prized: Prized,
+        game: Arc<dyn Game>,
+    ) -> Self {
         Self {
             stacks,
             blinds,
             prized,
-            deck,
+            game,
         }
     }
 }
@@ -33,38 +41,38 @@ impl Hrc {
 /// Hand that the solver can take as a spot.
 pub trait Model {
     /// Returns the spot with the preflop seat of every player in it, or nothing when two players are all-in from posting.
-    fn spot(&self) -> Option<(Spot, Vec<usize>)>;
+    fn spot(&self) -> Option<(Box<dyn Equilibrium + '_>, Vec<usize>)>;
 }
 
 impl Model for Hrc {
-    fn spot(&self) -> Option<(Spot, Vec<usize>)> {
+    fn spot(&self) -> Option<(Box<dyn Equilibrium + '_>, Vec<usize>)> {
         let arranged = Seating::new(self.stacks.clone(), self.blinds).arranged()?;
         let seats = arranged.order().to_vec();
         let next = Next::new(
             self.prized.clone(),
             seats.clone(),
             self.blinds,
-            self.deck.clone(),
+            Arc::clone(&self.game),
         );
         let table = Table::new(
             seats.iter().map(|&seat| self.stacks[seat]).collect(),
             arranged.posted().to_vec(),
             Box::new(next),
         );
-        Some((
-            Spot::new(table, self.deck.clone(), arranged.forced()),
-            seats,
-        ))
+        Some((self.game.equilibrium(table, arranged.forced()), seats))
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::{Hrc, Model};
     use crate::domain::cards::{Classes, Grid};
-    use crate::domain::game::{Deck, Equilibrium};
+    use crate::domain::game::Deck;
     use crate::domain::golden::{Expected, Golden};
     use crate::domain::icm::Prizes;
+    use crate::domain::play::PushFold;
     use crate::domain::seating::Blinds;
     use crate::domain::table::{Bounties, Prized};
     use crate::domain::tables::{Embedded, Showdowns};
@@ -77,7 +85,12 @@ mod tests {
             Grid.combos(),
         );
         let prized = Prized::new(Prizes::new(vec![4.0, 3.0, 2.0]), Bounties::new(0.945, true));
-        Hrc::new(stacks.to_vec(), blinds, prized, deck)
+        Hrc::new(
+            stacks.to_vec(),
+            blinds,
+            prized,
+            Arc::new(PushFold::new(deck)),
+        )
     }
 
     fn assert_matches(model: &Hrc, seats: &[usize], expected: &'static [Expected]) {
