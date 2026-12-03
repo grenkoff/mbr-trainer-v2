@@ -1,13 +1,20 @@
 """Tests of the HRC model of the Rust extension as library solves with it."""
 
+from pathlib import Path
 from typing import Final
 
 import pytest
+from django.conf import settings
 
-from server.apps.library.infra.engine import HrcEngine
+from server.apps.library.infra.engine import (
+    HrcEngine,
+    OutcomeFiles,
+    Overcalling,
+    PushFold,
+)
 from server.apps.library.logic.queue import Claim, UnsolvableSetupError
 
-_ENGINE: Final = HrcEngine((4, 3, 2), 0.945)
+_ENGINE: Final = HrcEngine((4, 3, 2), 0.945, PushFold())
 _LEVEL: Final = (600, 1200, 150)
 _HEADS_UP: Final = Claim(
     job='job',
@@ -26,6 +33,22 @@ def test_engine_solves_a_heads_up_set_up() -> None:
     shove, call = solved.plays[0], solved.gains[1]
     assert len(shove) == len(call) == 169
     assert solved.folds[0] > 0
+
+
+@pytest.mark.timeout(60)
+def test_engine_with_overcalls_solves_three_players_with_overcalls() -> None:
+    tables = OutcomeFiles(Path(settings.SOLVER_OUTCOMES)).tables()
+    engine = HrcEngine((4, 3, 2), 0.945, Overcalling(tables))
+    claim = Claim(
+        job='job',
+        stacks=(12000, 8000, 7000),
+        blinds=_LEVEL,
+        variant='hrc',
+    )
+
+    solved = engine.solve(claim)
+
+    assert solved.keys[-1] == (0, 1, 2)
 
 
 def test_two_forced_players_are_refused() -> None:
