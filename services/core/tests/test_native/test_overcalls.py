@@ -530,6 +530,7 @@ def test_overcalls_match_the_old_solver(name: str) -> None:
         _assert_node(found[node[0]], node)
 
 
+@pytest.mark.timeout(60)
 def test_hrc_model_with_overcalls_matches_the_old_solver() -> None:
     table = solver.HrcTable((12000, 8000, 7000), _LEVEL, _PAYOUTS, _BOUNTY)
 
