@@ -74,13 +74,14 @@ mod tests {
     use crate::domain::table::{Bounties, Prized, Table};
     use crate::domain::tables::{Embedded, Showdowns};
 
-    fn deck() -> Deck {
-        Deck::new(
+    fn games(tables: Arc<ThreeWay>) -> (PushFold, Overcalling) {
+        let deck = Deck::new(
             Grid.pairs(),
             Embedded.wins(),
             Embedded.ties(),
             Grid.combos(),
-        )
+        );
+        (PushFold::new(deck.clone()), Overcalling::new(deck, tables))
     }
 
     fn table(stacks: &[f64], posted: &[f64]) -> Table {
@@ -99,18 +100,21 @@ mod tests {
     fn three_players_play_with_overcalls() {
         let (stacks, posted) = ([12000.0, 8000.0, 7000.0], [150.0, 750.0, 1350.0]);
         let tables = strict();
-        let game = Overcalling::new(deck(), Arc::clone(&tables));
-        let start = game.equilibrium(table(&stacks, &posted), false).start();
-        let spot = Spot::new(table(&stacks, &posted), deck(), false);
+        let (plain, overcalling) = games(Arc::clone(&tables));
+        let start = overcalling
+            .equilibrium(table(&stacks, &posted), false)
+            .start();
+        let spot = Spot::new(table(&stacks, &posted), plain.deck, false);
         assert_eq!(start, Overcalls::new(spot, tables.as_ref()).start());
     }
 
     #[test]
     fn heads_up_is_played_as_push_fold() {
         let (stacks, posted) = ([9000.0, 6000.0], [750.0, 1350.0]);
-        let game = Overcalling::new(deck(), strict());
-        let start = game.equilibrium(table(&stacks, &posted), false).start();
-        let plain = PushFold::new(deck());
+        let (plain, overcalling) = games(strict());
+        let start = overcalling
+            .equilibrium(table(&stacks, &posted), false)
+            .start();
         assert_eq!(
             start,
             plain.equilibrium(table(&stacks, &posted), false).start()
