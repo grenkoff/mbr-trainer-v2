@@ -63,13 +63,13 @@ echo "OK: the facts of the upload went through the outbox and core-relay"
 for _ in $(seq 1 60); do
   solved="$(docker compose exec -T core python manage.py shell --no-imports -c \
     "from server.apps.library.models import Solution; print(Solution.objects.filter(setup__hand='$hand').count())")"
-  if [[ "$solved" == 1 ]]; then
-    echo "OK: core-solver solved the set-up of the upload"
+  if [[ "$solved" == 2 ]]; then
+    echo "OK: core-solver solved the set-up of the upload with and without overcalls"
     exit 0
   fi
   sleep 1
 done
 
-echo "FAIL: core-solver did not solve the set-up of the upload"
+echo "FAIL: core-solver did not solve the set-up of the upload in both variants"
 docker compose logs core-solver | tail -20
 exit 1
