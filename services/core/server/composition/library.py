@@ -5,7 +5,7 @@ from pathlib import Path
 import punq
 from django.conf import settings
 
-from server.apps.library.infra.engine import HrcEngine
+from server.apps.library.infra.engine import HrcEngine, PushFold
 from server.apps.library.infra.progress import StoredJobs
 from server.apps.library.infra.queue import StoredQueue
 from server.apps.library.infra.thermometer import CpuPackage
@@ -18,7 +18,7 @@ from server.common.outbox.outbox import StoredOutbox
 def inject(container: punq.Container) -> None:
     """Registers the queue of library and the loop that solves it."""
     queue = StoredQueue(StoredOutbox())
-    engine = HrcEngine(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY)
+    engine = HrcEngine(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY, PushFold())
     thermometer = CpuPackage(Path(settings.SOLVER_SENSORS))
     limits = (settings.SOLVER_HOTTEST, settings.SOLVER_RESUME)
     cooling = Cooling(
