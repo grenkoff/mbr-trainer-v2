@@ -4,7 +4,10 @@ use std::sync::Arc;
 
 use crate::domain::game::{Deck, Equilibrium, Spot};
 use crate::domain::overcalls::{Overcalls, ThreeWay};
-use crate::domain::table::Table;
+use crate::domain::table::{Outcomes, Table};
+
+/// Fewest players of a hand where somebody may overcall.
+const OVERCALLED: usize = 3;
 
 /// Factory: the equilibrium of a hand dealt at a table.
 pub trait Game: Send + Sync {
@@ -50,7 +53,11 @@ impl Overcalling {
 
 impl Game for Overcalling {
     fn equilibrium(&self, table: Table, forced: bool) -> Box<dyn Equilibrium + '_> {
+        let few = table.seats() < OVERCALLED;
         let spot = Spot::new(table, self.deck.clone(), forced);
+        if few {
+            return Box::new(spot);
+        }
         Box::new(Overcalls::new(spot, self.tables.as_ref()))
     }
 }
