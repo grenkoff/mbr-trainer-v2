@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 import attrs
-from solver import HrcTable, ThreeWay
+from solver import HrcTable, OvercallHrcTable, ThreeWay
 
 from server.apps.library.logic.queue import Claim, Solved, UnsolvableSetupError
 
@@ -41,7 +41,7 @@ class Overcalling:
 
     def __call__(self, table: HrcTable) -> tuple[list[int], list[Decision]]:
         """Returns the seats and the decisions with overcalls."""
-        return table()
+        return OvercallHrcTable(table, self._tables)()
 
 
 @final
