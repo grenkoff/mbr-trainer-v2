@@ -1,9 +1,11 @@
 """Tests of the commands that solve the queue of library."""
 
 import io
+from pathlib import Path
 from typing import Final
 
 import pytest
+from django.conf import LazySettings
 from django.core.management import call_command
 
 from server.apps.library.models import SolveJob
@@ -26,8 +28,19 @@ def test_worker_solves_the_queue_until_sigterm() -> None:
 @pytest.mark.django_db
 def test_library_is_solved_until_nothing_waits() -> None:
     queued('BR2', _HEADS_UP)
-    queued('BR3', (6000, 9000))
+    queued('BR3', (6000, 9000), variant='hrc')
 
     call_command('solve_library', stdout=io.StringIO())
 
     assert set(SolveJob.objects.values_list('status', flat=True)) == {'done'}
+
+
+@pytest.mark.django_db
+def test_outcome_tables_are_read_when_the_library_is_solved(
+    settings: LazySettings,
+    tmp_path: Path,
+) -> None:
+    settings.SOLVER_OUTCOMES = str(tmp_path)
+
+    with pytest.raises(FileNotFoundError):
+        call_command('solve_library', stdout=io.StringIO())
