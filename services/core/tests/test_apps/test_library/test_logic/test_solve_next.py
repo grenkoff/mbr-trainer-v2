@@ -8,7 +8,12 @@ from server.apps.library.logic.queue import Claim, Solved, UnsolvableSetupError
 from server.apps.library.logic.usecases.solve_next import SolveNext
 
 _BLINDS: Final = (600, 1200, 150)
-_CLAIM: Final = Claim(job='job', stacks=(9000, 6000), blinds=_BLINDS)
+_CLAIM: Final = Claim(
+    job='job',
+    stacks=(9000, 6000),
+    blinds=_BLINDS,
+    variant='hrc-nooc',
+)
 _SOLVED: Final = Solved(
     seats=(0, 1),
     keys=((0,),),

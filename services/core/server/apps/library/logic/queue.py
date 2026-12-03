@@ -15,11 +15,12 @@ class UnsolvableSetupError(ValueError):
 @final
 @attrs.define(slots=True, frozen=True)
 class Claim:
-    """Set-up taken from the queue to solve: its stacks in preflop order and blinds."""
+    """Set-up taken from the queue to solve: stacks in preflop order, blinds, variant."""
 
     job: str
     stacks: tuple[int, ...]
     blinds: tuple[int, int, int]
+    variant: str
 
 
 @final

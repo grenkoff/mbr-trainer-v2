@@ -9,7 +9,12 @@ from server.apps.library.logic.queue import Claim, UnsolvableSetupError
 
 _ENGINE: Final = HrcEngine((4, 3, 2), 0.945)
 _LEVEL: Final = (600, 1200, 150)
-_HEADS_UP: Final = Claim(job='job', stacks=(9000, 6000), blinds=_LEVEL)
+_HEADS_UP: Final = Claim(
+    job='job',
+    stacks=(9000, 6000),
+    blinds=_LEVEL,
+    variant='hrc-nooc',
+)
 _FORCED: Final = (20000, 100, 800, 9000)
 
 
@@ -24,7 +29,12 @@ def test_engine_solves_a_heads_up_set_up() -> None:
 
 
 def test_two_forced_players_are_refused() -> None:
-    claim = Claim(job='job', stacks=_FORCED, blinds=(700, 1400, 175))
+    claim = Claim(
+        job='job',
+        stacks=_FORCED,
+        blinds=(700, 1400, 175),
+        variant='hrc-nooc',
+    )
 
     with pytest.raises(UnsolvableSetupError):
         _ENGINE.solve(claim)

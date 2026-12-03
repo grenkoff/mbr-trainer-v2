@@ -3,7 +3,11 @@
 from server.apps.library.models import Setup, SolveJob
 
 
-def queued(hand: str, stacks: tuple[int, ...]) -> SolveJob:
+def queued(
+    hand: str,
+    stacks: tuple[int, ...],
+    variant: str = 'hrc-nooc',
+) -> SolveJob:
     """Queues a set-up of the hand at blinds 600/1200 with an ante of 150."""
     setup = Setup.objects.create(
         hand=hand,
@@ -16,4 +20,4 @@ def queued(hand: str, stacks: tuple[int, ...]) -> SolveJob:
         stacks=list(stacks),
         forced=False,
     )
-    return SolveJob.objects.create(setup=setup, variant='hrc-nooc')
+    return SolveJob.objects.create(setup=setup, variant=variant)
