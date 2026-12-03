@@ -5,7 +5,12 @@ from typing import final
 
 import attrs
 
-from server.apps.library.logic.queue import Claim, Engine, Solved
+from server.apps.library.logic.queue import (
+    Claim,
+    Engine,
+    Solved,
+    UnsolvableSetupError,
+)
 
 
 @final
@@ -17,4 +22,8 @@ class Variants:
 
     def solve(self, claim: Claim) -> Solved:
         """Returns the solution of the engine of the variant, or raises."""
-        return next(iter(self._engines.values())).solve(claim)
+        try:
+            engine = self._engines[claim.variant]
+        except KeyError as error:
+            raise UnsolvableSetupError(f'no engine solves {claim.variant}') from error
+        return engine.solve(claim)
