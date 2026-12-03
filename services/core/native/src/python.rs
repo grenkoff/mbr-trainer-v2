@@ -1,6 +1,7 @@
 //! Python extension module `solver`: push/fold at a final table for core.
 
 use std::num::{NonZeroU32, NonZeroUsize};
+use std::sync::Arc;
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -14,6 +15,7 @@ use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
 use crate::domain::outcomes::{Tables, Tabulated};
 use crate::domain::overcalls::{Overcalls, ThreeWay as Triples};
+use crate::domain::play::{Game, PushFold};
 use crate::domain::seating::Blinds;
 use crate::domain::showdown::{Outcome, Runouts, Showdown as Deal};
 use crate::domain::table::{Bounties, Prized, Table};
@@ -168,6 +170,17 @@ impl HrcTable {
 
     /// Returns the preflop seat of every player in the order of the solver, and the decisions.
     fn __call__(&self, py: Python<'_>) -> PyResult<(Vec<usize>, Vec<Answer>)> {
+        self.solved(py, |deck| Arc::new(PushFold::new(deck)))
+    }
+}
+
+impl HrcTable {
+    /// Returns the seats and the decisions of the hand played in the game made from the cards.
+    fn solved(
+        &self,
+        py: Python<'_>,
+        game: impl FnOnce(Deck) -> Arc<dyn Game>,
+    ) -> PyResult<(Vec<usize>, Vec<Answer>)> {
         let model = Hrc::new(
             self.stacks.clone(),
             Blinds::new(self.blinds.0, self.blinds.1, self.blinds.2),
@@ -175,26 +188,18 @@ impl HrcTable {
                 Prizes::new(self.payouts.clone()),
                 Bounties::new(self.bounty.0, self.bounty.1),
             ),
-            Deck::new(
+            game(Deck::new(
                 Grid.pairs(),
                 Embedded.wins(),
                 Embedded.ties(),
                 Grid.combos(),
-            ),
+            )),
         );
         let (spot, seats) = model
             .spot()
             .ok_or_else(|| PyValueError::new_err("two players are all-in from posting"))?;
         let decisions = py.detach(|| spot.solve());
-        let answers = decisions.iter().map(|decision| {
-            (
-                decision.key().to_vec(),
-                decision.play().to_vec(),
-                decision.gain().to_vec(),
-                decision.fold(),
-            )
-        });
-        Ok((seats, answers.collect()))
+        Ok((seats, Answers::new(decisions).tuples()))
     }
 }
 

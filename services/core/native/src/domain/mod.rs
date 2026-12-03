@@ -12,6 +12,7 @@ pub mod hrc;
 pub mod icm;
 pub mod outcomes;
 pub mod overcalls;
+pub mod play;
 pub mod seating;
 pub mod showdown;
 pub mod square;

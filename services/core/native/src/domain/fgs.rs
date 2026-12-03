@@ -1,10 +1,12 @@
 //! FGS of depth 1, as HRC values the end of a hand: by what the players hold at the start of the next one.
 
-use crate::domain::game::{Deck, Equilibrium, Spot};
+use std::sync::Arc;
+
+use crate::domain::play::Game;
 use crate::domain::seating::{Arrangement, Blinds, Placed, Seating};
 use crate::domain::table::{Ending, Prized, Table, Worth};
 
-/// Strategy: the end of a hand valued by the next hand, played as push/fold with ICM after it.
+/// Strategy: the end of a hand valued by the next hand, played in the game of the model with ICM after it.
 pub struct Next {
     /// Prizes and bounties of the table.
     prized: Prized,
@@ -12,19 +14,24 @@ pub struct Next {
     seats: Vec<usize>,
     /// Antes and blinds, the same in the next hand.
     blinds: Blinds,
-    /// Cards of the classes, for the next hand.
-    deck: Deck,
+    /// Game of the next hand.
+    game: Arc<dyn Game>,
 }
 
 impl Next {
     /// Creates the worth of the next hand.
     #[must_use]
-    pub const fn new(prized: Prized, seats: Vec<usize>, blinds: Blinds, deck: Deck) -> Self {
+    pub const fn new(
+        prized: Prized,
+        seats: Vec<usize>,
+        blinds: Blinds,
+        game: Arc<dyn Game>,
+    ) -> Self {
         Self {
             prized,
             seats,
             blinds,
-            deck,
+            game,
         }
     }
 }
@@ -69,7 +76,7 @@ impl Next {
             arranged.posted().to_vec(),
             Box::new(self.prized.fewer(order.len())),
         );
-        let start = Spot::new(table, self.deck.clone(), arranged.forced()).start();
+        let start = self.game.equilibrium(table, arranged.forced()).start();
         let mut values = vec![0.0; self.seats.len()];
         for (&player, value) in order.iter().zip(start) {
             values[player] = value;
@@ -97,10 +104,13 @@ impl Next {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::Next;
     use crate::domain::cards::{Classes, Grid};
     use crate::domain::game::Deck;
     use crate::domain::icm::Prizes;
+    use crate::domain::play::PushFold;
     use crate::domain::seating::Blinds;
     use crate::domain::table::{Bounties, Ending, Prized, Worth};
     use crate::domain::tables::{Embedded, Showdowns};
@@ -120,7 +130,7 @@ mod tests {
             prized(),
             vec![0, 1, 2, 3],
             Blinds::new(600.0, 1200.0, 150.0),
-            deck,
+            Arc::new(PushFold::new(deck)),
         )
     }
 
@@ -180,7 +190,7 @@ mod tests {
             prized(),
             vec![0, 1, 2],
             Blinds::new(600.0, 1200.0, 150.0),
-            deck,
+            Arc::new(PushFold::new(deck)),
         );
         let after = [20000.0, 0.0, 7000.0];
         let values = three.worth(&Ending::new(&after, &[], &[], false));
