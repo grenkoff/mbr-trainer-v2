@@ -35,22 +35,14 @@ def test_smallest_tables_are_claimed_first() -> None:
 
 
 @pytest.mark.django_db
-def test_claim_carries_the_variant_of_its_job() -> None:
-    queued(_HAND, (8000, 7000), variant='hrc')
-
-    claims = StoredQueue(StoredOutbox()).claim()
-
-    assert [claim.variant for claim in claims] == ['hrc']
-
-
-@pytest.mark.django_db
-def test_set_ups_without_overcalls_are_claimed_first() -> None:
+def test_overcalls_are_claimed_last() -> None:
     queued('BR3', (8000, 7000), variant='hrc')
     queued('BR4', (12500, 18000, 9350, 6150))
+    queue = StoredQueue(StoredOutbox())
 
-    claims = StoredQueue(StoredOutbox()).claim()
+    claims = queue.claim() + queue.claim()
 
-    assert [claim.variant for claim in claims] == ['hrc-nooc']
+    assert [claim.variant for claim in claims] == ['hrc-nooc', 'hrc']
 
 
 @pytest.mark.django_db
