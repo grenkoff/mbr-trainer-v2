@@ -11,6 +11,8 @@ from server.apps.library import models
 from server.common.outbox.relay import Envelope
 
 WITHOUT_OVERCALLS: Final = 'hrc-nooc'
+WITH_OVERCALLS: Final = 'hrc'
+OVERCALLED_MOST: Final = 5
 
 
 @final
@@ -36,7 +38,11 @@ class QueuedSetups:
                         'forced': setup.forced,
                     },
                 )
-                models.SolveJob.objects.get_or_create(
-                    setup=kept,
-                    variant=WITHOUT_OVERCALLS,
-                )
+                for variant in self._variants(kept.players):
+                    models.SolveJob.objects.get_or_create(setup=kept, variant=variant)
+
+    def _variants(self, players: int) -> tuple[str, ...]:
+        """Returns the variants a set-up of the players is solved in."""
+        if players > OVERCALLED_MOST:
+            return (WITHOUT_OVERCALLS,)
+        return (WITHOUT_OVERCALLS, WITH_OVERCALLS)
