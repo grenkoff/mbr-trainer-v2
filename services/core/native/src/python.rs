@@ -15,7 +15,7 @@ use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
 use crate::domain::outcomes::{Tables, Tabulated};
 use crate::domain::overcalls::{Overcalls, ThreeWay as Triples};
-use crate::domain::play::{Game, PushFold};
+use crate::domain::play::{Game, Overcalling, PushFold};
 use crate::domain::seating::Blinds;
 use crate::domain::showdown::{Outcome, Runouts, Showdown as Deal};
 use crate::domain::table::{Bounties, Prized, Table};
@@ -223,10 +223,9 @@ impl OvercallHrcTable {
     /// Returns the preflop seat of every player in the order of the solver, and the decisions.
     fn __call__(&self, py: Python<'_>) -> PyResult<(Vec<usize>, Vec<Answer>)> {
         let tables = Arc::clone(&self.tables.get().tables);
-        self.table.get().solved(py, |deck| {
-            drop(tables);
-            Arc::new(PushFold::new(deck))
-        })
+        self.table
+            .get()
+            .solved(py, |deck| Arc::new(Overcalling::new(deck, tables)))
     }
 }
 
