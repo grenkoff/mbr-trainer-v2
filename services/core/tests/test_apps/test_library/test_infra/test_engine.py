@@ -59,5 +59,5 @@ def test_two_forced_players_are_refused() -> None:
         variant='hrc-nooc',
     )
 
-    with pytest.raises(UnsolvableSetupError):
+    with pytest.raises(UnsolvableSetupError, match='all-in from posting'):
         _ENGINE.solve(claim)
