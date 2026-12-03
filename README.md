@@ -47,7 +47,7 @@ Every page and feature of the old trainer, and what became of it: done, changed 
 | Settings kept in localStorage | changed | kept in the address of the page, so a link deals the same spots |
 | Stacks from the history | done | "Стеки: из истории" |
 | Spots with a player all-in from posting ("споты с автоолл-ином") | dropped | needs a decision kind of its own; may come with overcalls |
-| Overcalls and the 3-way all-in | dropped for now | deferred; HRC is solved without overcalls for every table |
+| Overcalls and the 3-way all-in | in progress | the library solves tables of 2 to 5 players with overcalls too; the trainer and the statistics do not use them yet |
 | Bunching of folded cards | dropped for now | deferred |
 | Table: felt, seats around it, 4-colour deck, ALL-IN, dealer button, pot | done | `/` |
 | Chip stacks drawn in front of the players | dropped | the stacks and the pot carry the numbers |
