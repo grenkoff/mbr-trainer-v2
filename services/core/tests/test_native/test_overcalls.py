@@ -489,14 +489,6 @@ def _share(play: list[float]) -> float:
     return math.sumprod(play, weights) / _COMBOS * 100
 
 
-def _solved(name: str) -> dict[tuple[int, ...], Decision]:
-    """Returns the decisions of a spot solved with overcalls, by their keys."""
-    stacks, posted = _SPOTS[name]
-    table = solver.FinalTable(stacks, posted, _PAYOUTS, _BOUNTY)
-    solved = solver.OvercallTable(table, _tables())()
-    return {tuple(answer[0]): answer[1:] for answer in solved}
-
-
 def _tables() -> solver.ThreeWay:
     """Returns the outcome tables of 3-way all-ins the image carries."""
     folder = Path(settings.SOLVER_OUTCOMES)
@@ -524,14 +516,18 @@ def _assert_hands(decision: Decision, hands: tuple[tuple[float, float], ...]) ->
 
 @pytest.mark.parametrize('name', ['three', 'four'])
 def test_overcalls_match_the_old_solver(name: str) -> None:
-    found = _solved(name)
+    table = solver.FinalTable(*_SPOTS[name], _PAYOUTS, _BOUNTY)
+
+    solved = solver.OvercallTable(table, _tables())()
+
+    found = {tuple(answer[0]): answer[1:] for answer in solved}
 
     for node in _GOLDEN[name]:
         _assert_node(found[node[0]], node)
 
 
 @pytest.mark.timeout(60)
-def test_hrc_model_with_overcalls_matches_the_old_solver() -> None:
+def test_hrc_overcalls_match_the_old_solver() -> None:
     table = solver.HrcTable((12000, 8000, 7000), _LEVEL, _PAYOUTS, _BOUNTY)
 
     seats, solved = solver.OvercallHrcTable(table, _tables())()

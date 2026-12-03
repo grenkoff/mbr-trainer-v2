@@ -35,7 +35,7 @@ class PushFold:
 @final
 @attrs.define(slots=True, frozen=True)
 class Overcalling:
-    """Adapter: plays a table of the HRC model with overcalls, now and in the next hands."""
+    """Adapter: plays the HRC model with overcalls, in the hand and the next ones."""
 
     _tables: ThreeWay
 

@@ -22,7 +22,13 @@ class _Engine:
 
     def solve(self, claim: Claim) -> Solved:
         """Returns a solution marked by the value of folding."""
-        return Solved(seats=(0, 1), keys=(), plays=(), gains=(), folds=(self.fold,))
+        return Solved(
+            seats=(0, 1),
+            keys=(),
+            plays=(),
+            gains=(),
+            folds=(self.fold,),
+        )
 
 
 _VARIANTS: Final = Variants(
@@ -35,12 +41,12 @@ def _claim(variant: str) -> Claim:
     return Claim(job='job', stacks=_STACKS, blinds=_BLINDS, variant=variant)
 
 
-def test_claim_is_solved_by_the_engine_of_its_variant() -> None:
+def test_claim_is_solved_by_its_variant() -> None:
     solved = _VARIANTS.solve(_claim('hrc'))
 
     assert solved.folds == (2.0,)
 
 
-def test_claim_of_a_variant_without_an_engine_is_refused() -> None:
+def test_variant_without_an_engine_is_refused() -> None:
     with pytest.raises(UnsolvableSetupError, match='icm'):
         _VARIANTS.solve(_claim('icm'))
