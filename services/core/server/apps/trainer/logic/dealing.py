@@ -9,7 +9,7 @@ from server.apps.trainer.logic.difficulty import Difficulty
 from server.apps.trainer.logic.hands import WEIGHTS, Hand
 from server.apps.trainer.logic.lines import Key, Lines
 from server.apps.trainer.logic.solving import Decision, Model, Solved
-from server.apps.trainer.logic.spots import OPEN, Seat, Settings, Spot
+from server.apps.trainer.logic.spots import OPEN, OVERCALL, Seat, Settings, Spot
 from server.apps.trainer.logic.stacks import Bounds, Table, UnfitStacksError
 
 _ATTEMPTS: Final = 8
@@ -98,15 +98,20 @@ class Dealer:
         )
 
     def _key(self, lines: Lines, solved: Solved, seat: Seat) -> Key:
-        """Returns Hero's open, or his call of a shove as likely as its line."""
+        """Returns Hero's open, or his call of a line as likely as it is played."""
         hero = solved.seats.index(seat.index)
         if seat.kind == OPEN:
             return (hero,)
+        if seat.kind == OVERCALL:
+            return (*self._line(*lines.calls(hero)), hero)
         shovers = tuple(range(hero))
-        weights = lines.weights(hero)
+        return (self._line(shovers, lines.weights(hero)), hero)
+
+    def _line[Line](self, lines: Sequence[Line], weights: Sequence[float]) -> Line:
+        """Returns a line as likely as its weight, or any when none is played."""
         if sum(weights) <= 0:
-            return (self._odds.choice(shovers), hero)
-        return (self._odds.choices(shovers, weights)[0], hero)
+            return self._odds.choice(lines)
+        return self._odds.choices(lines, weights)[0]
 
     def _hands(
         self,

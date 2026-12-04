@@ -1,5 +1,6 @@
 """Settings of the trainer and the spots it deals."""
 
+from types import MappingProxyType
 from typing import Final, final
 
 import attrs
@@ -15,6 +16,7 @@ OVERCALL: Final = 'overcall'
 RANDOM: Final = 'random'
 HISTORY: Final = 'history'
 _SHORTEST: Final = 1.5
+_BEHIND: Final = MappingProxyType({CALL: 1, OVERCALL: 2})
 
 
 @final
@@ -29,7 +31,7 @@ class Seat:
         """Tells whether the seat can face its decision: open before the big blind."""
         if self.kind == OPEN:
             return self.index < players - 1
-        return self.index > 0
+        return self.index >= _BEHIND[self.kind]
 
 
 @final
@@ -48,7 +50,7 @@ class Settings:
 
     def seats(self) -> tuple[Seat, ...]:
         """Returns the seats of Hero with the decisions they can face."""
-        kinds = (OPEN, CALL) if self.kind == ANY else (self.kind,)
+        kinds = self._kinds()
         seats = (Seat(index, kind) for index in self._indexes() for kind in kinds)
         return tuple(seat for seat in seats if seat.fits(self.players))
 
@@ -56,6 +58,11 @@ class Settings:
         """Returns Hero's depths in bb, the shortest stack being 1.5 bb."""
         low, high = self.depths
         return max(low, _SHORTEST), high
+
+    def _kinds(self) -> tuple[str, ...]:
+        """Returns the decisions asked for, overcalls only when they are on."""
+        kinds = (OPEN, CALL, OVERCALL) if self.kind == ANY else (self.kind,)
+        return tuple(kind for kind in kinds if self.overcalls or kind != OVERCALL)
 
     def _indexes(self) -> tuple[int, ...]:
         """Returns the seats of the position asked for, or every seat."""
