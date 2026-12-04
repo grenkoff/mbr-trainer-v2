@@ -20,6 +20,7 @@ _LINES: Final = (
     (0, 1),
     (0, 2),
     (1, 2),
+    (0, 1, 2),
 )
 
 
@@ -66,14 +67,15 @@ class ThreeHanded:
     def solve(self, table: Table) -> Solved:
         """Returns the decisions of three players, the first two shoving as given."""
         first, second = self.pushes
-        plays = (first, second, 0.5, 0.5, 0.5)
+        plays = (first, second, 0.5, 0.5, 0.5, 0.5)
         lines = zip(_LINES, plays, strict=True)
         decisions = tuple(starmap(self._decision, lines))
         return Solved((0, 1, 2), decisions)
 
-    def dealer(self, odds: Odds) -> dealing.Dealer:
-        """Returns a dealer of this table."""
-        return dealing.Dealer(odds, {spots.RANDOM: self}, {MODEL: self}, DIFFICULTIES)
+    def dealer(self, odds: Odds, *, overcalls: bool = False) -> dealing.Dealer:
+        """Returns a dealer of this table, its model solving overcalls or not."""
+        models = {overcalls: {MODEL: self}}
+        return dealing.Dealer(odds, {spots.RANDOM: self}, models, DIFFICULTIES)
 
     def _decision(self, key: tuple[int, ...], play: float) -> Decision:
         """Returns a decision that plays every class alike and gains half a buy-in."""
@@ -87,6 +89,18 @@ def settings(
     kind: str,
     difficulty: str = 'natural',
     stacks: str = spots.RANDOM,
+    *,
+    overcalls: bool = False,
 ) -> spots.Settings:
     """Returns settings of three players at depths from 1 to 20 bb."""
-    return spots.Settings(3, position, kind, (1, 20), difficulty, MODEL, stacks)
+    depths = (1, 20)
+    return spots.Settings(
+        3,
+        position,
+        kind,
+        depths,
+        difficulty,
+        MODEL,
+        stacks,
+        overcalls,
+    )
