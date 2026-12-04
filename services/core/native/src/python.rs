@@ -341,16 +341,36 @@ impl Outcomes {
     }
 
     /// Returns the orders and the ties as float64 numbers in bytes, the first class slowest.
-    fn __call__<'py>(
+    fn __call__<'py>(&self, py: Python<'py>) -> PyResult<Laid<'py>> {
+        self.laid(py, |samples, seed, threads| {
+            Tables::new(CLASSES, samples, seed, threads)
+        })
+    }
+
+    /// Returns what a dead card of every rank changes in heads-up equities and ties, as bytes.
+    fn dead<'py>(&self, py: Python<'py>) -> PyResult<Laid<'py>> {
+        self.laid(py, |samples, seed, threads| {
+            Tables::new(0, samples, seed, threads)
+        })
+    }
+}
+
+/// Two tables as float64 numbers in bytes.
+type Laid<'py> = (Bound<'py, PyBytes>, Bound<'py, PyBytes>);
+
+impl Outcomes {
+    /// Returns the two halves of tables built from the run-outs, the seed and the threads.
+    fn laid<'py, T: Tabulated + Sync>(
         &self,
         py: Python<'py>,
-    ) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        built: impl FnOnce(NonZeroU32, u64, NonZeroUsize) -> T,
+    ) -> PyResult<Laid<'py>> {
         let samples = NonZeroU32::new(self.samples)
             .ok_or_else(|| PyValueError::new_err("samples must be positive"))?;
         let threads = NonZeroUsize::new(self.threads)
             .ok_or_else(|| PyValueError::new_err("threads must be positive"))?;
-        let tables = Tables::new(CLASSES, samples, self.seed, threads);
-        let (orders, ties) = py.detach(|| tables.tables());
+        let tables = built(samples, self.seed, threads);
+        let (first, second) = py.detach(|| tables.tables());
         let bytes = |numbers: &[f64]| -> Vec<u8> {
             numbers
                 .iter()
@@ -358,8 +378,8 @@ impl Outcomes {
                 .collect()
         };
         Ok((
-            PyBytes::new(py, &bytes(&orders)),
-            PyBytes::new(py, &bytes(&ties)),
+            PyBytes::new(py, &bytes(&first)),
+            PyBytes::new(py, &bytes(&second)),
         ))
     }
 }
