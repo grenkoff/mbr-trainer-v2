@@ -5,7 +5,13 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol, final
 
 import attrs
-from solver import FinalTable, HrcTable, ThreeWay
+from solver import (
+    FinalTable,
+    HrcTable,
+    OvercallHrcTable,
+    OvercallTable,
+    ThreeWay,
+)
 
 from server.apps.trainer.logic.solving import Decision, Model, Solved
 from server.apps.trainer.logic.stacks import Table
@@ -47,11 +53,11 @@ class Overcalls:
 
     def hrc(self, table: HrcTable) -> tuple[list[int], list[Answer]]:
         """Returns the solution of the HRC table with overcalls."""
-        return table()
+        return OvercallHrcTable(table, self._tables())()
 
     def final(self, table: FinalTable) -> list[Answer]:
         """Returns the solution of the table with overcalls."""
-        return table()
+        return OvercallTable(table, self._tables())()
 
 
 @final
