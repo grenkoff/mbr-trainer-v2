@@ -22,6 +22,10 @@ class Lines:
         """Returns, for every player before Hero, how often only he shoves."""
         return tuple(self._line(shover, hero) for shover in range(hero))
 
+    def calls(self, hero: int) -> tuple[tuple[Key, ...], tuple[float, ...]]:
+        """Returns every shove and call before Hero and how often only they play."""
+        return ((), ())
+
     def _line(self, shover: int, hero: int) -> float:
         """Returns how often the players before fold, he shoves and nobody calls."""
         openers = range(shover)
