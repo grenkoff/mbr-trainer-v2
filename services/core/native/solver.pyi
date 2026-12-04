@@ -62,6 +62,9 @@ class Outcomes:
     def __call__(self) -> tuple[bytes, bytes]:
         """Returns the orders and the ties as float64 numbers in bytes."""
 
+    def dead(self) -> tuple[bytes, bytes]:
+        """Returns what a dead card of every rank changes in heads-up equities and ties."""
+
 @final
 class ThreeWay:
     """Adapter: the outcome tables of 3-way all-ins that Python reads from files."""
