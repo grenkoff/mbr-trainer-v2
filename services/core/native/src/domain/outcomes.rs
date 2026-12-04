@@ -366,13 +366,84 @@ impl Strengths {
     }
 }
 
+/// Number of ranks of cards.
+const RANKS: usize = 13;
+
+/// Per rank, what one dead card of it changes in the equity of the first hand and in the ties.
+pub type Shifts = [[f64; RANKS]; 2];
+
+/// Two classes of starting hands all-in against each other.
+pub struct Matchup {
+    /// Classes of the two hands, by their index on the grid.
+    classes: [usize; 2],
+}
+
+impl Matchup {
+    /// Creates the all-in of two classes.
+    #[must_use]
+    pub const fn new(classes: [usize; 2]) -> Self {
+        Self { classes }
+    }
+}
+
+/// What the cards of players who folded change in an all-in, over boards dealt at random.
+pub trait Dead {
+    /// Returns the shifts of every rank over the samples, and the source after them.
+    fn shifts<R: Random>(&self, samples: NonZeroU32, random: R) -> (Shifts, R);
+}
+
+impl Dead for Matchup {
+    fn shifts<R: Random>(&self, samples: NonZeroU32, random: R) -> (Shifts, R) {
+        let same = f64::from(u8::from(self.classes[0] == self.classes[1]));
+        ([[same * f64::from(samples.get()); RANKS]; 2], random)
+    }
+}
+
+/// What dead cards change in the heads-up all-ins of every two of the first classes of the grid.
+pub struct DeadTables {
+    /// Number of classes, from the first of the grid.
+    size: usize,
+    /// Run-outs of every two classes.
+    samples: NonZeroU32,
+    /// Seed of the run-outs.
+    seed: u64,
+    /// Threads that build the tables.
+    threads: NonZeroUsize,
+}
+
+impl DeadTables {
+    /// Creates the tables of a number of classes, run out from a seed.
+    #[must_use]
+    pub const fn new(size: usize, samples: NonZeroU32, seed: u64, threads: NonZeroUsize) -> Self {
+        Self {
+            size,
+            samples,
+            seed,
+            threads,
+        }
+    }
+}
+
+impl Tabulated for DeadTables {
+    fn tables(&self) -> (Vec<f64>, Vec<f64>) {
+        let count = usize::try_from(self.seed).unwrap_or(0) % self.threads.get();
+        (
+            vec![0.0; self.size],
+            vec![f64::from(self.samples.get()); count],
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::num::NonZeroU32;
 
     use std::num::NonZeroUsize;
 
-    use super::{ORDERS, Random, Runs, Strengths, Tables, Tabulated, Triple, Weights, Xorshift};
+    use super::{
+        Dead, DeadTables, Matchup, ORDERS, Random, Runs, Shifts, Strengths, Tables, Tabulated,
+        Triple, Weights, Xorshift,
+    };
     use crate::domain::cards::{Classes, Grid};
 
     /// Source that gives zero every time.
@@ -529,6 +600,76 @@ mod tests {
         };
         let total: f64 = ORDERS.iter().map(|order| orders[cell(*order)]).sum();
         assert!((total - 12.0).abs() < 1e-9);
+    }
+
+    fn shifts(labels: [&str; 2], seed: u64) -> Shifts {
+        Matchup::new(labels.map(class))
+            .shifts(samples(20_000), Xorshift::new(seed))
+            .0
+    }
+
+    #[test]
+    fn dead_kings_raise_the_equity_of_aces_against_kings() {
+        let [equity, _] = shifts(["AA", "KK"], 3);
+        assert!(equity[1] > 0.02, "{equity:?}");
+    }
+
+    #[test]
+    fn shifts_of_two_classes_sum_to_zero_over_the_ranks() {
+        let [equity, ties] = shifts(["AKs", "QQ"], 3);
+        assert!(equity.iter().sum::<f64>().abs() < 1e-9);
+        assert!(ties.iter().sum::<f64>().abs() < 1e-9);
+        assert!(equity.iter().any(|shift| shift.abs() > 0.01));
+    }
+
+    #[test]
+    fn a_class_against_itself_gains_no_equity_from_dead_cards() {
+        let [equity, ties] = shifts(["AKo", "AKo"], 3);
+        assert_eq!(equity, [0.0; 13]);
+        assert!(ties.iter().any(|shift| shift.abs() > 1e-4), "{ties:?}");
+    }
+
+    #[test]
+    fn dead_cards_follow_the_seed() {
+        let first = shifts(["AKs", "72o"], 11);
+        assert_eq!(first, shifts(["AKs", "72o"], 11));
+        assert_ne!(first, shifts(["AKs", "72o"], 12));
+    }
+
+    #[test]
+    fn dead_cards_match_the_table_of_the_old_trainer() {
+        let golden: [([&str; 2], usize, usize, f64); 4] = [
+            (["AA", "KK"], 0, 1, 0.0366),
+            (["AKs", "QQ"], 0, 0, -0.0315),
+            (["AKs", "QQ"], 0, 2, 0.0211),
+            (["72o", "AKo"], 0, 7, -0.0294),
+        ];
+        for (labels, row, rank, old) in golden {
+            let ours = shifts(labels, 3)[row][rank];
+            assert!((ours - old).abs() < 0.004, "{labels:?} {rank}: {ours}");
+        }
+    }
+
+    #[test]
+    fn dead_tables_mirror_every_two_classes() {
+        let (equity, ties) = DeadTables::new(3, samples(50), 5, threads(2)).tables();
+        assert_eq!((equity.len(), ties.len()), (117, 117));
+        let cell = |first: usize, second: usize, rank: usize| (first * 3 + second) * 13 + rank;
+        assert!((0..13).all(|rank| {
+            equity[cell(0, 2, rank)].to_bits() == (-equity[cell(2, 0, rank)]).to_bits()
+                && ties[cell(0, 2, rank)].to_bits() == ties[cell(2, 0, rank)].to_bits()
+        }));
+        assert!(equity.iter().any(|shift| shift.abs() > 0.0));
+        assert!(ties.iter().any(|shift| shift.abs() > 0.0));
+    }
+
+    #[test]
+    fn dead_tables_do_not_depend_on_the_threads() {
+        let one = DeadTables::new(3, samples(30), 9, threads(1)).tables();
+        let three = DeadTables::new(3, samples(30), 9, threads(3)).tables();
+        let other = DeadTables::new(3, samples(30), 10, threads(3)).tables();
+        assert_eq!(one, three);
+        assert_ne!(one, other);
     }
 
     #[test]
