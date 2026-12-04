@@ -9,6 +9,7 @@ from server.apps.statistics.logic.decisions import (
     FOLD,
     OTHER,
     PLAY,
+    Choice,
     Plan,
     Scored,
     Table,
@@ -19,6 +20,8 @@ from server.apps.statistics.logic.stages import POSITIONS
 _RAISES: Final = frozenset(('raise', 'bet'))
 _CALL: Final = 'call'
 _DEEPEST: Final = 20
+_FOLLOWS: Final = ((), (_CALL,))
+_KINDS: Final = ('open', 'call', 'overcall')
 
 type Line = tuple[int, ...]
 
@@ -39,17 +42,19 @@ class Scoring:
         return tuple(
             self._score(line, answer)
             for line in self._line()
+            if self._choices(line)
             for answer in self._answer(line)
             if self._depth(line) <= _DEEPEST
         )
 
     def _line(self) -> tuple[Line, ...]:
-        """Returns the shover before the player, nothing for an open, or no line."""
+        """Returns the shover and a caller before the player, or nothing to open."""
         before = self._before()
         if not before:
             return ((),)
-        if len(before) == 1 and _shoves(before[0]):
-            return ((_seat(self._table, before[0].name),),)
+        shove, *follows = before
+        if _shoves(shove) and tuple(move.verb for move in follows) in _FOLLOWS:
+            return (tuple(_seat(self._table, move.name) for move in before),)
         return ()
 
     def _before(self) -> list[Move]:
@@ -67,31 +72,35 @@ class Scoring:
         return tuple(_told(move, line) for move in mine)
 
     def _depth(self, line: Line) -> float:
-        """Returns the player's stack in bb, capped by the shover or the deepest one."""
+        """Returns the player's stack in bb, capped by the deepest rival in the pot."""
         seats = self._table.seats
         player = _seat(self._table, self._player)
         rivals = seats[player + 1 :]
         if line:
-            rivals = (seats[line[0]],)
+            rivals = tuple(seats[seat] for seat in line)
         deepest = max(stack for _, stack in rivals)
         return min(seats[player][1], deepest) / self._table.big_blind
 
     def _score(self, line: Line, answer: str) -> Scored:
         """Returns the decision with the choice of the solver after its line."""
         player = _seat(self._table, self._player)
-        key = tuple(map(self._plan.seats.index, (*line, player)))
-        choice = next(choice for choice in self._plan.choices if choice.key == key)
         return Scored(
             hand=self._table.hand,
             played_at=self._table.played_at,
             players=len(self._table.seats),
             position=POSITIONS[-len(self._table.seats) :][player],
-            kind='call' if line else 'open',
+            kind=_KINDS[len(line)],
             depth=self._depth(line),
             answer=answer,
             cards=self._table.cards,
-            choice=choice,
+            choice=self._choices(line)[0],
         )
+
+    def _choices(self, line: Line) -> tuple[Choice, ...]:
+        """Returns the choice of the solver after the line, if it has one."""
+        player = _seat(self._table, self._player)
+        key = tuple(map(self._plan.seats.index, (*line, player)))
+        return tuple(choice for choice in self._plan.choices if choice.key == key)
 
 
 def _seat(table: Table, name: str) -> int:
