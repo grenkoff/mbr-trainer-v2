@@ -13,7 +13,7 @@ use crate::domain::cards::{Classes, Grid};
 use crate::domain::game::{Choice, Decision, Deck, Equilibrium, Spot};
 use crate::domain::hrc::{Hrc, Model};
 use crate::domain::icm::Prizes;
-use crate::domain::outcomes::{Tables, Tabulated};
+use crate::domain::outcomes::{DeadTables, Tables, Tabulated};
 use crate::domain::overcalls::{Overcalls, ThreeWay as Triples};
 use crate::domain::play::{Game, Overcalling, PushFold};
 use crate::domain::seating::Blinds;
@@ -350,7 +350,7 @@ impl Outcomes {
     /// Returns what a dead card of every rank changes in heads-up equities and ties, as bytes.
     fn dead<'py>(&self, py: Python<'py>) -> PyResult<Laid<'py>> {
         self.laid(py, |samples, seed, threads| {
-            Tables::new(0, samples, seed, threads)
+            DeadTables::new(CLASSES, samples, seed, threads)
         })
     }
 }
