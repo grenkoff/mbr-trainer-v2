@@ -29,6 +29,11 @@ def _spot(
     [
         (Seat(0, 'open'), (), 'Диапазон пуша BTN — 50.0%'),
         (Seat(2, 'call'), (1,), 'Колл BB против пуша SB — 50.0%'),
+        (
+            Seat(2, 'overcall'),
+            (0, 1),
+            'Оверколл BB против пуша BTN и колла SB — 50.0%',
+        ),
     ],
 )
 def test_range_is_titled_by_the_decision(
@@ -39,6 +44,15 @@ def test_range_is_titled_by_the_decision(
     gains = tuple(3.0 for _ in _EVERY)
 
     assert Grid(_spot(seat, shover, gains)).facts().name == title
+
+
+def test_grid_notes_overcalls() -> None:
+    gains = tuple(3.0 for _ in _EVERY)
+    spot = _spot(Seat(2, 'overcall'), (0, 1), gains)
+
+    facts = Grid(spot).facts()
+
+    assert facts.plays[0][0][2] == 'AA: оверколл 50%'
 
 
 def test_grid_shades_hands_by_play_and_by_value() -> None:
