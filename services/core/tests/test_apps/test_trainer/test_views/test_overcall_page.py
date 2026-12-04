@@ -42,8 +42,21 @@ def test_page_refuses_overcalls_of_six_players(client: Client) -> None:
     assert 'Проверьте настройки' in _page(client, '6')
 
 
-@pytest.mark.parametrize(('players', 'valid'), [('5', True), ('6', False)])
-def test_overcalls_take_five_players_at_most(players: str, *, valid: bool) -> None:
-    form = SettingsForm({**_QUERY, 'players': players})
+@pytest.mark.parametrize(
+    ('model', 'players', 'valid'),
+    [
+        ('icm', '5', True),
+        ('icm', '6', False),
+        ('hrc', '3', True),
+        ('hrc', '4', False),
+    ],
+)
+def test_overcalls_fit_the_players_of_the_model(
+    model: str,
+    players: str,
+    *,
+    valid: bool,
+) -> None:
+    form = SettingsForm({**_QUERY, 'model': model, 'players': players})
 
     assert form.is_valid() is valid
