@@ -28,7 +28,7 @@ def test_stacks_come_from_the_settings() -> None:
     dealer = dealing.Dealer(
         doubles.Odds(),
         sources,
-        {doubles.MODEL: table},
+        {False: {doubles.MODEL: table}},
         DIFFICULTIES,
     )
 
@@ -43,7 +43,7 @@ def test_stacks_that_do_not_fit_are_redealt() -> None:
     dealer = dealing.Dealer(
         doubles.Odds(),
         sources,
-        {doubles.MODEL: table},
+        {False: {doubles.MODEL: table}},
         DIFFICULTIES,
     )
 

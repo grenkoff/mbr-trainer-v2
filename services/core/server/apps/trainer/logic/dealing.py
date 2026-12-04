@@ -55,7 +55,7 @@ class Dealer:
 
     _odds: Odds
     _stacks: Mapping[str, Stacks]
-    _models: Mapping[str, Model]
+    _models: Mapping[bool, Mapping[str, Model]]
     _difficulties: Mapping[str, Difficulty]
 
     def deal(self, settings: Settings) -> Spot:
@@ -77,7 +77,8 @@ class Dealer:
             table = stacks.deal(settings.players, seat.index, settings.bounds())
         except UnfitStacksError:
             return ()
-        solved = self._models[settings.model].solve(table)
+        models = self._models[settings.overcalls]
+        solved = models[settings.model].solve(table)
         return self._spots(table, seat, solved, self._difficulties[settings.difficulty])
 
     def _spots(

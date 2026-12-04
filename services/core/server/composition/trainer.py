@@ -26,7 +26,7 @@ def inject(container: punq.Container) -> None:
     odds = random.SystemRandom()
     deals = StoredDeals()
     models = Catalog(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY).models()
-    dealer = Dealer(odds, sources(odds), models, DIFFICULTIES)
+    dealer = Dealer(odds, sources(odds), {False: models, True: models}, DIFFICULTIES)
     container.register(
         deal_spot.DealSpot,
         instance=deal_spot.DealSpot(dealer, deals),
