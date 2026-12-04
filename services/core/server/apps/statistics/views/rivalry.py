@@ -22,7 +22,11 @@ _TILES: Final = (
     ('3-бет', 'threebet', 'threebet_opp'),
     ('Колл пуша', 'vs_shove_call', 'vs_shove_opp'),
 )
-_KINDS: Final = MappingProxyType({'open': 'Пуш', 'call': 'Колл пуша'})
+_KINDS: Final = MappingProxyType({
+    'open': 'Пуш',
+    'call': 'Колл пуша',
+    'overcall': 'Оверколл',
+})
 _MILLI: Final = 1000
 _PERCENT: Final = '.0%'
 

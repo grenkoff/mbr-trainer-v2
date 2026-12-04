@@ -10,7 +10,7 @@ import attrs
 from server.apps.statistics.logic.decisions import FOLD, OTHER, PLAY, Scored
 from server.apps.statistics.logic.stages import BUCKETS, POSITIONS, bucket
 
-_KINDS: Final = ('open', 'call')
+_KINDS: Final = ('open', 'call', 'overcall')
 _ALL: Final = 'Все'
 
 

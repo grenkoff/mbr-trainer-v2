@@ -20,7 +20,12 @@ from server.common.di import HasContainer
 _PAGE: Final = 'page'
 _COUNTS: Final = tuple(map(str, range(2, 10)))
 _PLAYERS: Final = (('', 'Любое'), *zip(_COUNTS, _COUNTS, strict=True))
-_KINDS: Final = ((ANY, 'Любое'), ('open', 'Пуш'), ('call', 'Колл пуша'))
+_KINDS: Final = (
+    (ANY, 'Любое'),
+    ('open', 'Пуш'),
+    ('call', 'Колл пуша'),
+    ('overcall', 'Оверколл'),
+)
 _SEATS: Final = ((ANY, 'Любая'), *zip(POSITIONS, POSITIONS, strict=True))
 
 

@@ -15,7 +15,11 @@ type Square = tuple[str, str, bool]
 _SIDE: Final = 13
 SHADES: Final = ('bg-play/0', 'bg-play/25', 'bg-play/50', 'bg-play/75', 'bg-play')
 _QUARTERS: Final = 4
-_KINDS: Final = MappingProxyType({'open': 'пуш', 'call': 'колл пуша'})
+_KINDS: Final = MappingProxyType({
+    'open': 'пуш',
+    'call': 'колл пуша',
+    'overcall': 'оверколл',
+})
 _FOLDED: Final = 'фолд'
 
 
