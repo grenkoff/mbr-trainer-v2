@@ -38,6 +38,7 @@ _KINDS: Final = (
     (OVERCALL, 'Оверколл'),
 )
 _OVERCALLED_MOST: Final = 5
+_OVERCALLED_LIVE: Final = MappingProxyType({'hrc': 3})
 _DIFFICULTIES: Final = (
     ('natural', 'Как за столом'),
     ('easy', 'Лёгкие'),
@@ -91,8 +92,10 @@ class SettingsForm(forms.Form):
         """Refuses overcalls at a table of more players than the solver takes."""
         cleaned = super().clean()
         players = self.cleaned_data.get('players', 0)
-        if self.cleaned_data.get('overcalls') and players > _OVERCALLED_MOST:
-            self.add_error('overcalls', 'Оверколлы — не больше 5 игроков.')
+        model = self.cleaned_data.get('model', '')
+        most = _OVERCALLED_LIVE.get(model, _OVERCALLED_MOST)
+        if self.cleaned_data.get('overcalls') and players > most:
+            self.add_error('overcalls', 'Оверколлы — за столом меньшего размера.')
         return cleaned
 
     def settings(self) -> Settings:
