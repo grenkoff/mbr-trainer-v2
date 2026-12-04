@@ -4,7 +4,7 @@ from typing import Final
 
 import pytest
 
-from server.apps.trainer.infra.models import Catalog, NextHand, PushFold
+from server.apps.trainer.infra.models import Catalog, NextHand, PushFold, Shoves
 from server.apps.trainer.logic.solving import Model
 from server.apps.trainer.logic.stacks import Table
 
@@ -17,11 +17,12 @@ _LINES: Final = frozenset((
     (1, 2),
 ))
 _TABLE: Final = Table(9, 150, 300, 60, (4500, 6000, 7500))
+_SHOVES: Final = Shoves()
 _MODELS: Final = (
-    NextHand(_PAYOUTS, (0.945, True)),
-    PushFold(_PAYOUTS, (0.945, True)),
-    PushFold(_PAYOUTS, (0.945, False)),
-    PushFold(_PAYOUTS, (0, False)),
+    NextHand(_PAYOUTS, (0.945, True), _SHOVES),
+    PushFold(_PAYOUTS, (0.945, True), _SHOVES),
+    PushFold(_PAYOUTS, (0.945, False), _SHOVES),
+    PushFold(_PAYOUTS, (0, False), _SHOVES),
 )
 
 
@@ -47,18 +48,18 @@ def test_models_value_the_chips_their_own_way() -> None:
 def test_heads_up_blinds_are_posted_by_both() -> None:
     table = Table(9, 150, 300, 60, (9000, 9000))
 
-    solved = PushFold(_PAYOUTS, (0, False)).solve(table)
+    solved = PushFold(_PAYOUTS, (0, False), _SHOVES).solve(table)
 
     shove = next(decision for decision in solved.decisions if decision.key == (0,))
     assert shove.fold == pytest.approx(3 + 8790 / 18000)
 
 
 def test_catalog_names_every_model() -> None:
-    models = Catalog(_PAYOUTS, 0.9).models()
+    models = Catalog(_PAYOUTS, 0.9).models(_SHOVES)
 
     assert models == {
-        'hrc': NextHand(_PAYOUTS, (0.9, True)),
-        'bounty': PushFold(_PAYOUTS, (0.9, True)),
-        'bounty-now': PushFold(_PAYOUTS, (0.9, False)),
-        'icm': PushFold(_PAYOUTS, (0, False)),
+        'hrc': NextHand(_PAYOUTS, (0.9, True), _SHOVES),
+        'bounty': PushFold(_PAYOUTS, (0.9, True), _SHOVES),
+        'bounty-now': PushFold(_PAYOUTS, (0.9, False), _SHOVES),
+        'icm': PushFold(_PAYOUTS, (0, False), _SHOVES),
     }
