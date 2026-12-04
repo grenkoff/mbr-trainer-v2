@@ -1,4 +1,4 @@
-//! Outcomes of 3-way all-ins of three classes of starting hands, run out at random.
+//! Outcomes of all-ins of classes of starting hands, run out at random, and what dead cards change.
 
 use std::num::{NonZeroU32, NonZeroUsize};
 
@@ -368,6 +368,8 @@ impl Strengths {
 
 /// Number of ranks of cards.
 const RANKS: usize = 13;
+/// Number of suits: cards of every rank in the deck.
+const SUITS: usize = 4;
 
 /// Per rank, what one dead card of it changes in the equity of the first hand and in the ties.
 pub type Shifts = [[f64; RANKS]; 2];
@@ -394,8 +396,112 @@ pub trait Dead {
 
 impl Dead for Matchup {
     fn shifts<R: Random>(&self, samples: NonZeroU32, random: R) -> (Shifts, R) {
-        let same = f64::from(u8::from(self.classes[0] == self.classes[1]));
-        ([[same * f64::from(samples.get()); RANKS]; 2], random)
+        let deals = self.deals();
+        let pool = Pool { deals: &deals };
+        let (sums, random) = (0..samples.get()).fold((Sums::EMPTY, random), |(sums, random), _| {
+            let (deal, board, random) = pool.dealt(random);
+            (sums.plus(&Runout { deal, board }), random)
+        });
+        let [equity, ties] = sums.shifts();
+        let same = self.classes[0] == self.classes[1];
+        ([if same { [0.0; RANKS] } else { equity }, ties], random)
+    }
+}
+
+impl Matchup {
+    /// Returns every deal of the two classes whose hands share no card.
+    fn deals(&self) -> Vec<[Hole; 2]> {
+        let [first, second] = self.classes.map(|class| Holes { class }.cards());
+        let second = &second;
+        first
+            .iter()
+            .flat_map(|one| second.iter().map(move |two| [*one, *two]))
+            .filter(|[one, two]| !one.iter().any(|card| two.contains(card)))
+            .collect()
+    }
+}
+
+/// One run-out of a heads-up all-in.
+struct Runout {
+    /// Hole cards of the two players.
+    deal: [Hole; 2],
+    /// Board dealt to them.
+    board: [u8; BOARD],
+}
+
+impl Runout {
+    /// Returns the equity of the first hand, a tie counted as half a win, and whether they tie.
+    fn results(&self) -> [f64; 2] {
+        let [first, second] = self.deal.map(|hole| Holding { hole }.on(self.board));
+        let tie = f64::from(u8::from(first == second));
+        [f64::from(u8::from(first > second)) + tie / 2.0, tie]
+    }
+
+    /// Returns a weight of every rank whose mean over the boards is zero.
+    fn weights(&self) -> [f64; RANKS] {
+        let held = self.deal.as_flattened();
+        let count = |cards: &[u8], rank: usize| {
+            cards
+                .iter()
+                .filter(|&&card| (TOP - usize::from(card)) / SUITS == rank)
+                .count()
+        };
+        let number = |count: usize| f64::from(u32::try_from(count).unwrap_or(0));
+        let deck = number(usize::from(DECK) - held.len());
+        let unseen = deck - number(BOARD);
+        std::array::from_fn(|rank| {
+            let left = number(SUITS - count(held, rank));
+            let drawn = number(count(&self.board, rank));
+            number(BOARD).mul_add(left, -deck * drawn) / unseen / number(SUITS)
+        })
+    }
+}
+
+/// Sums over the run-outs of an all-in that tell what dead cards of every rank change.
+struct Sums {
+    /// Number of run-outs.
+    count: f64,
+    /// Sums of the equity and of the ties.
+    results: [f64; 2],
+    /// Sums of the equity and of the ties, each times the weight of every rank.
+    weighted: Shifts,
+    /// Sums of the weights of every rank.
+    weights: [f64; RANKS],
+}
+
+impl Sums {
+    /// Sums of no run-out.
+    const EMPTY: Self = Self {
+        count: 0.0,
+        results: [0.0; 2],
+        weighted: [[0.0; RANKS]; 2],
+        weights: [0.0; RANKS],
+    };
+
+    /// Returns the sums with one more run-out.
+    fn plus(&self, runout: &Runout) -> Self {
+        let results = runout.results();
+        let weights = runout.weights();
+        Self {
+            count: self.count + 1.0,
+            results: std::array::from_fn(|at| self.results[at] + results[at]),
+            weighted: std::array::from_fn(|at| {
+                std::array::from_fn(|rank| {
+                    results[at].mul_add(weights[rank], self.weighted[at][rank])
+                })
+            }),
+            weights: std::array::from_fn(|rank| self.weights[rank] + weights[rank]),
+        }
+    }
+
+    /// Returns what one dead card of every rank changes, centred on the mean results.
+    fn shifts(&self) -> Shifts {
+        std::array::from_fn(|at| {
+            std::array::from_fn(|rank| {
+                let mean = self.results[at] / self.count;
+                (-mean).mul_add(self.weights[rank], self.weighted[at][rank]) / self.count
+            })
+        })
     }
 }
 
@@ -426,11 +532,46 @@ impl DeadTables {
 
 impl Tabulated for DeadTables {
     fn tables(&self) -> (Vec<f64>, Vec<f64>) {
-        let count = usize::try_from(self.seed).unwrap_or(0) % self.threads.get();
-        (
-            vec![0.0; self.size],
-            vec![f64::from(self.samples.get()); count],
-        )
+        let cells = self.size * self.size * RANKS;
+        let rows = Rows {
+            size: self.size,
+            threads: self.threads,
+        };
+        let entries = rows.entries(|first| self.row(first));
+        let (mut equity, mut ties) = (vec![0.0; cells], vec![0.0; cells]);
+        for (cell, [shift, tie]) in entries {
+            equity[cell] = shift;
+            ties[cell] = tie;
+        }
+        (equity, ties)
+    }
+}
+
+impl DeadTables {
+    /// Returns the cells of every two classes whose first is the one given, both ways round.
+    fn row(&self, first: usize) -> Vec<(usize, [f64; 2])> {
+        let size = self.size;
+        let (entries, _) = (first..size).fold(
+            (Vec::new(), Seed(self.seed).row(first)),
+            |(entries, random), second| {
+                let ([equity, ties], random) =
+                    Matchup::new([first, second]).shifts(self.samples, random);
+                let cells = (0..RANKS).flat_map(|rank| {
+                    [
+                        (
+                            (first * size + second) * RANKS + rank,
+                            [equity[rank], ties[rank]],
+                        ),
+                        (
+                            (second * size + first) * RANKS + rank,
+                            [-equity[rank], ties[rank]],
+                        ),
+                    ]
+                });
+                ([entries, cells.collect()].concat(), random)
+            },
+        );
+        entries
     }
 }
 
