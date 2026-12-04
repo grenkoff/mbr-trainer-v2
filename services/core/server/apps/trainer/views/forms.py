@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Final, final
+from typing import Any, Final, final, override
 
 from django import forms
 
@@ -11,6 +11,7 @@ from server.apps.trainer.logic.spots import (
     CALL,
     HISTORY,
     OPEN,
+    OVERCALL,
     POSITIONS,
     RANDOM,
     Settings,
@@ -30,7 +31,13 @@ DEFAULTS: Final = MappingProxyType({
 _COUNTS: Final = tuple(map(str, range(2, 10)))
 _PLAYERS: Final = tuple(zip(_COUNTS, _COUNTS, strict=True))
 _POSITIONS: Final = ((ANY, 'Любая'), *zip(POSITIONS, POSITIONS, strict=True))
-_KINDS: Final = ((ANY, 'Любое'), (OPEN, 'Пуш'), (CALL, 'Колл пуша'))
+_KINDS: Final = (
+    (ANY, 'Любое'),
+    (OPEN, 'Пуш'),
+    (CALL, 'Колл пуша'),
+    (OVERCALL, 'Оверколл'),
+)
+_OVERCALLED_MOST: Final = 5
 _DIFFICULTIES: Final = (
     ('natural', 'Как за столом'),
     ('easy', 'Лёгкие'),
@@ -69,6 +76,7 @@ class SettingsForm(forms.Form):
     difficulty = forms.ChoiceField(label='Сложность', choices=_DIFFICULTIES)
     model = forms.ChoiceField(label='Модель', choices=_MODELS)
     stacks = forms.ChoiceField(label='Стеки', choices=_STACKS, required=False)
+    overcalls = forms.BooleanField(label='Оверколлы', required=False)
 
     def __init__(self, sent: Mapping[str, str]) -> None:
         """Takes the settings sent and offers the marks of who covers whom."""
@@ -77,6 +85,15 @@ class SettingsForm(forms.Form):
             label='Кто кого покрывает',
             required=False,
         )
+
+    @override
+    def clean(self) -> dict[str, Any] | None:
+        """Refuses overcalls at a table of more players than the solver takes."""
+        cleaned = super().clean()
+        players = self.cleaned_data.get('players', 0)
+        if self.cleaned_data.get('overcalls') and players > _OVERCALLED_MOST:
+            self.add_error('overcalls', 'Оверколлы — не больше 5 игроков.')
+        return cleaned
 
     def settings(self) -> Settings:
         """Returns the settings of a valid form."""
@@ -90,6 +107,7 @@ class SettingsForm(forms.Form):
             difficulty=cleaned['difficulty'],
             model=cleaned['model'],
             stacks=cleaned['stacks'] or RANDOM,
+            overcalls=cleaned['overcalls'],
         )
 
     def covers_shown(self) -> bool:

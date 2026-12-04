@@ -1,12 +1,13 @@
 """The solver's range on the grid of hands, as the trainer page shows it."""
 
 from collections.abc import Callable
+from types import MappingProxyType
 from typing import Final, final
 
 import attrs
 
 from server.apps.trainer.logic.hands import CLASSES, Hand
-from server.apps.trainer.logic.spots import OPEN, POSITIONS, Spot
+from server.apps.trainer.logic.spots import CALL, OPEN, OVERCALL, POSITIONS, Spot
 
 type Cell = tuple[str, str, str, bool]
 type Shade = Callable[[int], tuple[str, str]]
@@ -30,6 +31,7 @@ _LOSSES: Final = ('bg-fold/20', 'bg-fold/40', 'bg-fold/60', 'bg-fold/80', 'bg-fo
 _STEP: Final = 0.06
 _TOP: Final = len(_GAINS) - 1
 _TENTHS: Final = 10
+_WORDS: Final = MappingProxyType({OPEN: 'пуш', CALL: 'колл', OVERCALL: 'оверколл'})
 
 
 @final
@@ -65,6 +67,9 @@ class Grid:
         if self._spot.seat.kind == OPEN:
             return f'Диапазон пуша {hero} — {share}'
         shover = names[self._spot.shover[0]]
+        if self._spot.seat.kind == OVERCALL:
+            caller = names[self._spot.shover[1]]
+            return f'Оверколл {hero} против пуша {shover} и колла {caller} — {share}'
         return f'Колл {hero} против пуша {shover} — {share}'
 
     def _grid(self, shade: Shade) -> list[list[Cell]]:
@@ -81,7 +86,7 @@ class Grid:
     def _played(self, index: int) -> tuple[str, str]:
         """Returns the colour and the note of how often the solver plays a hand."""
         play = self._spot.decision.plays[index]
-        word = 'пуш' if self._spot.seat.kind == OPEN else 'колл'
+        word = _WORDS[self._spot.seat.kind]
         label = Hand(index).label()
         share = format(play, '.0%')
         colour = _PLAYS[round(play * _TENTHS)]
