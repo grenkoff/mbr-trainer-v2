@@ -13,8 +13,16 @@ from server.apps.trainer.views.clearing import ClearForm
 
 type Row = tuple[str, ...]
 
-_KINDS: Final = MappingProxyType({'open': 'пуш', 'call': 'колл пуша'})
-_KIND_TITLES: Final = MappingProxyType({'open': 'Пуш', 'call': 'Колл пуша'})
+_KINDS: Final = MappingProxyType({
+    'open': 'пуш',
+    'call': 'колл пуша',
+    'overcall': 'оверколл',
+})
+_KIND_TITLES: Final = MappingProxyType({
+    'open': 'Пуш',
+    'call': 'Колл пуша',
+    'overcall': 'Оверколл',
+})
 _DIFFICULTIES: Final = MappingProxyType({
     'natural': 'Как за столом',
     'easy': 'Лёгкие',

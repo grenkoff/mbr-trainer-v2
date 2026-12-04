@@ -7,13 +7,13 @@ import attrs
 
 from server.apps.trainer.logic.deals import Judged
 from server.apps.trainer.logic.hands import Hand
-from server.apps.trainer.logic.spots import CALL, OPEN, POSITIONS, Spot
+from server.apps.trainer.logic.spots import CALL, OPEN, OVERCALL, POSITIONS, Spot
 from server.apps.trainer.logic.verdict import CLOSE, PLAY, RIGHT, Verdict
 from server.apps.trainer.views.board import Marked
 from server.apps.trainer.views.felt import Felt
 
 _FOLDED: Final = 'фолд'
-_PLAYS: Final = MappingProxyType({OPEN: 'Пуш', CALL: 'Колл'})
+_PLAYS: Final = MappingProxyType({OPEN: 'Пуш', CALL: 'Колл', OVERCALL: 'Оверколл'})
 _MANY: Final = 5
 
 
@@ -40,6 +40,9 @@ class Shown:
             return 'Все сбросили до вас. Пуш или фолд?'
         names = POSITIONS[-len(self._spot.table.stacks) :]
         shover = names[self._spot.shover[0]]
+        if self._spot.seat.kind == OVERCALL:
+            caller = names[self._spot.shover[1]]
+            return f'{shover} идёт all-in, {caller} коллирует. Оверколл или фолд?'
         return f'{shover} идёт all-in. Колл или фолд?'
 
 
