@@ -3,11 +3,9 @@
 import random
 
 import punq
-from django.conf import settings
 
 from server.apps.trainer.infra.answers import RatedAnswers, StoredAnswers, WallClock
 from server.apps.trainer.infra.deals import StoredDeals
-from server.apps.trainer.infra.models import Catalog
 from server.apps.trainer.logic.dealing import Dealer
 from server.apps.trainer.logic.difficulty import DIFFICULTIES
 from server.apps.trainer.logic.rating import Ladder
@@ -18,6 +16,7 @@ from server.apps.trainer.logic.usecases import (
     show_board,
     show_journal,
 )
+from server.composition.models import models
 from server.composition.stacks import sources
 
 
@@ -25,8 +24,7 @@ def inject(container: punq.Container) -> None:
     """Registers the use cases of the trainer."""
     odds = random.SystemRandom()
     deals = StoredDeals()
-    models = Catalog(settings.SOLVER_PAYOUTS, settings.SOLVER_BOUNTY).models()
-    dealer = Dealer(odds, sources(odds), {False: models, True: models}, DIFFICULTIES)
+    dealer = Dealer(odds, sources(odds), models(), DIFFICULTIES)
     container.register(
         deal_spot.DealSpot,
         instance=deal_spot.DealSpot(dealer, deals),
