@@ -66,3 +66,9 @@ def test_decisions_are_tallied_by_stack() -> None:
 
 def test_rows_without_a_push_or_fold_are_left_out() -> None:
     assert not Rivals((_decision(_CALL, OTHER),)).positions()
+
+
+def test_overcalls_are_tallied_apart() -> None:
+    lines = Rivals((_decision('overcall', PLAY, _SUITED),)).positions()
+
+    assert [line.kind for line in lines] == ['overcall', 'overcall']
