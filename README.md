@@ -47,7 +47,11 @@ Every page and feature of the old trainer, and what became of it: done, changed 
 | Settings kept in localStorage | changed | kept in the address of the page, so a link deals the same spots |
 | Stacks from the history | done | "Стеки: из истории" |
 | Spots with a player all-in from posting ("споты с автоолл-ином") | dropped | needs a decision kind of its own; may come with overcalls |
-| Overcalls and the 3-way all-in | in progress | the library solves tables of 2 to 5 players with overcalls too; the trainer and the statistics do not use them yet |
+| Outcome tables of 3-way all-ins | done | the `solver` crate, tables built into the image (PR #56) |
+| Push/fold solver with overcalls | done | the `solver` crate, 2 to 5 players (PR #58) |
+| HRC with overcalls in the library | changed | `/library/` solves each set-up of 2 to 5 players twice, with and without overcalls (PR #60) |
+| Trainer decision "overcall" | changed | a toggle in the settings; live solving is capped at 3 players (PR #62) |
+| Statistics against HRC with overcalls | changed | `/mistakes/` and `/opponents/` score against stored solutions only; a re-shove over a shove and two callers are not judged (PR #64) |
 | Bunching of folded cards | dropped for now | deferred |
 | Table: felt, seats around it, 4-colour deck, ALL-IN, dealer button, pot | done | `/` |
 | Chip stacks drawn in front of the players | dropped | the stacks and the pot carry the numbers |
