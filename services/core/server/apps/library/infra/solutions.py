@@ -8,24 +8,31 @@ from typing import Final, final
 import attrs
 
 from server.apps.library import models
-from server.apps.library.infra.setups import WITHOUT_OVERCALLS
+from server.apps.library.infra.setups import WITH_OVERCALLS, WITHOUT_OVERCALLS
 from server.apps.library.public.solutions import Decision, Solution
 
 _FLOATS: Final = 'f'
+_PREFERENCE: Final = (WITHOUT_OVERCALLS, WITH_OVERCALLS)
 
 
 @final
 @attrs.define(slots=True, frozen=True)
 class StoredSolutions:
-    """Facade: the solutions of the set-ups solved without overcalls."""
+    """Facade: the solutions of the set-ups, with overcalls where solved so."""
 
     def solved(self, hands: Sequence[str]) -> tuple[Solution, ...]:
         """Returns the solution of every hand given that was solved."""
         kept = models.Solution.objects.filter(
             setup__hand__in=hands,
-            variant=WITHOUT_OVERCALLS,
+            variant__in=_PREFERENCE,
         ).select_related('setup')
-        return tuple(map(_solution, kept))
+        chosen = {one.setup.hand: one for one in sorted(kept, key=_preference)}
+        return tuple(map(_solution, chosen.values()))
+
+
+def _preference(kept: models.Solution) -> int:
+    """Returns the rank of the variant of a solution: overcalls rank last."""
+    return _PREFERENCE.index(kept.variant)
 
 
 def _solution(kept: models.Solution) -> Solution:
