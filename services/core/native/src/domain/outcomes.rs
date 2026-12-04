@@ -27,8 +27,8 @@ pub const ORDERS: [[usize; 3]; 6] = [
 /// Per order: its weight, two hands tied for best, two tied for last, all three tied.
 pub type Weights = [[f64; 6]; 4];
 
-/// Hole cards of the three players, as numbers of the deck.
-type Deal = [[u8; 2]; 3];
+/// Two hole cards of a player, as numbers of the deck.
+type Hole = [u8; 2];
 
 /// Source of random numbers that steps to its next state.
 pub trait Random: Copy {
@@ -92,8 +92,9 @@ impl Runs for Triple {
         };
         let (totals, random) =
             (0..samples.get()).fold(([[0.0; 6]; 4], random), |(totals, random), _| {
-                let (strengths, random) = pool.showdown(random);
-                (add(totals, strengths.tally()), random)
+                let (deal, board, random) = pool.dealt(random);
+                let values = deal.map(|hole| Holding { hole }.on(board));
+                (add(totals, Strengths { values }.tally()), random)
             });
         let count = f64::from(u32::try_from(deals.len()).unwrap_or(0));
         let scale = count / f64::from(samples.get());
@@ -103,21 +104,13 @@ impl Runs for Triple {
 
 impl Triple {
     /// Returns every deal of the three classes whose hands share no card.
-    fn deals(&self) -> Vec<Deal> {
-        let number = |card: usize| u8::try_from(TOP - card).unwrap_or(0);
-        let cards = |class: usize| -> Vec<[u8; 2]> {
-            Class::new(class)
-                .cards()
-                .iter()
-                .map(|pair| pair.map(number))
-                .collect()
-        };
-        let apart = |deal: &Deal| {
+    fn deals(&self) -> Vec<[Hole; 3]> {
+        let apart = |deal: &[Hole; 3]| {
             let [one, two, three] =
                 deal.map(|hole| hole.iter().map(|&card| 1_u64 << card).sum::<u64>());
             one & two == 0 && one & three == 0 && two & three == 0
         };
-        let [first, second, third] = self.classes.map(cards);
+        let [first, second, third] = self.classes.map(|class| Holes { class }.cards());
         let (second, third) = (&second, &third);
         first
             .iter()
@@ -131,39 +124,70 @@ impl Triple {
     }
 }
 
-/// Deals of an all-in, shown down over boards drawn at random.
-struct Pool<'deals> {
-    /// Deals whose hands share no card.
-    deals: &'deals [Deal],
+/// Hole cards of every combo of a class.
+struct Holes {
+    /// Class of the combos, by its index on the grid.
+    class: usize,
 }
 
-impl Pool<'_> {
-    /// Returns the strengths of a deal drawn at random over a board drawn at random.
-    fn showdown<R: Random>(&self, random: R) -> (Strengths, R) {
+impl Holes {
+    /// Returns the two cards of every combo of the class, as numbers of the deck.
+    fn cards(&self) -> Vec<Hole> {
+        let number = |card: usize| u8::try_from(TOP - card).unwrap_or(0);
+        Class::new(self.class)
+            .cards()
+            .iter()
+            .map(|pair| pair.map(number))
+            .collect()
+    }
+}
+
+/// Deals of an all-in, run out over boards drawn at random.
+struct Pool<'deals, const PLAYERS: usize> {
+    /// Deals whose hands share no card.
+    deals: &'deals [[Hole; PLAYERS]],
+}
+
+impl<const PLAYERS: usize> Pool<'_, PLAYERS> {
+    /// Returns a deal drawn at random, a board drawn from the deck it leaves, and the source.
+    fn dealt<R: Random>(&self, random: R) -> ([Hole; PLAYERS], [u8; BOARD], R) {
         let (pick, random) = random.step();
         let deal = self.deals[Pick(pick).among(self.deals.len())];
-        let (board, random) = Board { deal }.drawn(random);
-        let values = deal.map(|[first, second]| {
-            Hand::new([
-                first, second, board[0], board[1], board[2], board[3], board[4],
-            ])
-            .strength()
-        });
-        (Strengths { values }, random)
+        let (board, random) = Board {
+            used: deal.as_flattened(),
+        }
+        .drawn(random);
+        (deal, board, random)
+    }
+}
+
+/// Hole cards of a player at the showdown.
+struct Holding {
+    /// Two cards of the player.
+    hole: Hole,
+}
+
+impl Holding {
+    /// Returns the strength of the hand over a board: a higher one wins.
+    fn on(&self, board: [u8; BOARD]) -> u32 {
+        let [first, second] = self.hole;
+        Hand::new([
+            first, second, board[0], board[1], board[2], board[3], board[4],
+        ])
+        .strength()
     }
 }
 
 /// Board of an all-in, drawn from the deck its deal leaves.
-struct Board {
+struct Board<'cards> {
     /// Hole cards of the players, out of the deck.
-    deal: Deal,
+    used: &'cards [u8],
 }
 
-impl Board {
+impl Board<'_> {
     /// Returns five cards drawn from the deck left by the deal.
     fn drawn<R: Random>(&self, random: R) -> ([u8; BOARD], R) {
-        let used: Vec<u8> = self.deal.iter().flatten().copied().collect();
-        let deck: Vec<u8> = (0..DECK).filter(|card| !used.contains(card)).collect();
+        let deck: Vec<u8> = (0..DECK).filter(|card| !self.used.contains(card)).collect();
         let (_, board, random) = (0..BOARD).fold(
             (deck, [0; BOARD], random),
             |(mut deck, mut board, random), at| {
@@ -183,6 +207,46 @@ impl Pick {
     /// Returns the place of the choice it picks among a count of them.
     fn among(&self, count: usize) -> usize {
         usize::try_from(self.0 % u64::try_from(count).unwrap_or(1)).unwrap_or(0)
+    }
+}
+
+/// Seed of a table that every row of it spreads apart.
+struct Seed(u64);
+
+impl Seed {
+    /// Returns the source of random numbers of the row of a class.
+    fn row(&self, first: usize) -> Xorshift {
+        let offset = u64::try_from(first).unwrap_or(0) + 1;
+        Xorshift::new(self.0 ^ offset.wrapping_mul(SPREAD))
+    }
+}
+
+/// Rows of a table, one per class, built apart on a number of threads.
+struct Rows {
+    /// Number of rows.
+    size: usize,
+    /// Threads that build them.
+    threads: NonZeroUsize,
+}
+
+impl Rows {
+    /// Returns the entries of every row, built on the threads.
+    fn entries<T: Send>(&self, row: impl Fn(usize) -> Vec<T> + Sync) -> Vec<T> {
+        let firsts: Vec<usize> = (0..self.size).collect();
+        let chunk = firsts.len().div_ceil(self.threads.get()).max(1);
+        let (sender, receiver) = std::sync::mpsc::channel::<Vec<T>>();
+        let row = &row;
+        std::thread::scope(|scope| {
+            for rows in firsts.chunks(chunk) {
+                let sender = sender.clone();
+                scope.spawn(move || {
+                    let entries = rows.iter().flat_map(|&first| row(first)).collect();
+                    let _ = sender.send(entries);
+                });
+            }
+        });
+        drop(sender);
+        receiver.iter().flatten().collect()
     }
 }
 
@@ -220,20 +284,11 @@ pub trait Tabulated {
 impl Tabulated for Tables {
     fn tables(&self) -> (Vec<f64>, Vec<f64>) {
         let cells = self.size.pow(3);
-        let firsts: Vec<usize> = (0..self.size).collect();
-        let chunk = firsts.len().div_ceil(self.threads.get()).max(1);
-        let (sender, receiver) = std::sync::mpsc::channel::<Vec<Entry>>();
-        std::thread::scope(|scope| {
-            for rows in firsts.chunks(chunk) {
-                let sender = sender.clone();
-                scope.spawn(move || {
-                    let entries = rows.iter().flat_map(|&first| self.row(first)).collect();
-                    let _ = sender.send(entries);
-                });
-            }
-        });
-        drop(sender);
-        let entries: Vec<Entry> = receiver.iter().flatten().collect();
+        let rows = Rows {
+            size: self.size,
+            threads: self.threads,
+        };
+        let entries = rows.entries(|first| self.row(first));
         let mut blocks = vec![vec![0.0; cells]; 4];
         for (cell, weights) in entries {
             for (block, weight) in blocks.iter_mut().zip(weights) {
@@ -251,8 +306,7 @@ type Entry = (usize, [f64; 4]);
 impl Tables {
     /// Returns the cells of every three classes whose first is the one given, run from its seed.
     fn row(&self, first: usize) -> Vec<Entry> {
-        let offset = u64::try_from(first).unwrap_or(0) + 1;
-        let random = Xorshift::new(self.seed ^ offset.wrapping_mul(SPREAD));
+        let random = Seed(self.seed).row(first);
         let size = self.size;
         let triples = (first..size)
             .flat_map(|second| (second..size).map(move |third| [first, second, third]));
