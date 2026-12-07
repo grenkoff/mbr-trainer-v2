@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from server.apps.statistics.views import mistakes, opponents, pages
+from server.apps.statistics.views import leaks, mistakes, opponents, pages
 
 urlpatterns = [
     path('stats/', pages.StatsPage.as_view(), name='stats'),
@@ -13,4 +13,5 @@ urlpatterns = [
         name='mistake',
     ),
     path('opponents/', opponents.OpponentsPage.as_view(), name='opponents'),
+    path('leaks/', leaks.LeaksPage.as_view(), name='leaks'),
 ]
