@@ -3,6 +3,7 @@
 import datetime as dt
 import itertools
 import re
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Final, final
 
@@ -13,10 +14,12 @@ from server.apps.histories.logic.showdown import Showdown
 from server.apps.histories.public.hands import Action, Hand, Seat
 
 _HEADER: Final = re.compile(
-    r'^Poker Hand #(?P<number>\S+): Tournament #(?P<tournament>\d+), .*? - '
+    r'^Poker Hand #(?P<number>\S+): Tournament #(?P<tournament>\d+), '
+    r'(?P<title>.*?) - '
     r'Level(?P<level>\d+)\((?P<sb>[\d,]+)/(?P<bb>[\d,]+)\((?P<ante>[\d,]+)\)\) - '
     r'(?P<time>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d)',
 )
+_BUYIN: Final = re.compile(r'\$(?P<buyin>[\d.]+)')
 _TABLE: Final = re.compile(
     r"^Table '[^']*' (?P<seats>\d+)-max Seat #(?P<button>\d+) is the button",
 )
@@ -114,6 +117,7 @@ class HandLines:
             shown=showdown.shown(),
             collected=showdown.collected(),
             returned=showdown.returned(),
+            buyin=_buyin(header['title']),
         )
 
     def _actions(self) -> tuple[Action, ...]:
@@ -171,6 +175,12 @@ def _action(match: re.Match[str], street: str) -> Action:
 def _chips(text: str | None) -> int:
     """Returns the number of chips written with thousands separators."""
     return int(text.replace(',', '')) if text else 0
+
+
+def _buyin(title: str) -> Decimal:
+    """Returns the buy-in written in the title of a tournament, or zero."""
+    found = _BUYIN.search(title)
+    return Decimal(found['buyin']) if found else Decimal(0)
 
 
 def _moment(text: str) -> dt.datetime:
