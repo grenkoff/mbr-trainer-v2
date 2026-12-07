@@ -572,8 +572,8 @@ mod tests {
     use std::num::NonZeroUsize;
 
     use super::{
-        Dead, DeadTables, Matchup, ORDERS, Random, Runs, Shifts, Strengths, Tables, Tabulated,
-        Triple, Weights, Xorshift,
+        Dead, DeadTables, Matchup, ORDERS, Random, Runout, Runs, Shifts, Strengths, Sums, Tables,
+        Tabulated, Triple, Weights, Xorshift,
     };
     use crate::domain::cards::{Classes, Grid};
 
@@ -779,6 +779,41 @@ mod tests {
             let ours = shifts(labels, 3)[row][rank];
             assert!((ours - old).abs() < 0.004, "{labels:?} {rank}: {ours}");
         }
+    }
+
+    const ROYAL: [u8; 5] = [51, 47, 43, 39, 35];
+
+    fn runout(deal: [[u8; 2]; 2], board: [u8; 5]) -> Runout {
+        Runout { deal, board }
+    }
+
+    #[test]
+    fn runout_scores_a_win_a_loss_and_a_tie() {
+        let board = [44, 40, 36, 30, 26];
+        assert_eq!(runout([[51, 50], [0, 5]], board).results(), [1.0, 0.0]);
+        assert_eq!(runout([[0, 5], [51, 50]], board).results(), [0.0, 0.0]);
+        assert_eq!(runout([[0, 4], [1, 5]], ROYAL).results(), [0.5, 1.0]);
+    }
+
+    #[test]
+    fn runout_weighs_ranks_by_the_cards_left_and_drawn() {
+        let weights = runout([[0, 4], [1, 5]], ROYAL).weights();
+        let expected = |left: f64, drawn: f64| 5.0f64.mul_add(left, -48.0 * drawn) / 43.0 / 4.0;
+        assert!((weights[0] - expected(4.0, 1.0)).abs() < 1e-15);
+        assert!((weights[5] - expected(4.0, 0.0)).abs() < 1e-15);
+        assert!((weights[12] - expected(2.0, 0.0)).abs() < 1e-15);
+    }
+
+    #[test]
+    fn one_runout_shifts_nothing() {
+        let tie = runout([[0, 4], [1, 5]], ROYAL);
+        let shifts = Sums::EMPTY.plus(&tie).shifts();
+        assert!(
+            shifts
+                .as_flattened()
+                .iter()
+                .all(|shift| shift.abs() < 1e-15)
+        );
     }
 
     fn dead(size: usize, runs: NonZeroU32, seed: u64, count: NonZeroUsize) -> (Vec<f64>, Vec<f64>) {
