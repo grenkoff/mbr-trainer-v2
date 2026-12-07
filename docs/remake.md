@@ -43,7 +43,7 @@ release it was made from or last upgraded to.
 4. **Port** in pull requests to `develop` of the project, one per
    release or per group of related entries, by the rules of the
    project: an Issue for each change of behaviour, TDD with the tests of
-   the template as the red step, `make fast` green.
+   the template as the red step, `make quick` green.
 5. **Record**: the last pull request writes the target release to
    `.template-version`.
 

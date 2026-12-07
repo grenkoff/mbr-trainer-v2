@@ -137,9 +137,11 @@ and checked in CI for the day a module has to leave the monolith.
 
 ## Checks
 
-`make check` runs everything that CI runs; `make fast` runs all of it but
-mutation testing and the end-to-end check, which CI runs on every pull
-request, and is the local check before a pull request:
+`make check` runs everything that CI runs, on every pull request. The
+local check before a pull request is `make quick`: commit messages,
+comments and the linters of Python and Rust in about a minute, without
+Docker; `make fast` runs all of `make check` but mutation testing and
+the end-to-end check:
 
 | Job | What it checks |
 |-----|----------------|
