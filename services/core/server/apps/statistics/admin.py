@@ -1,31 +1,34 @@
 """Admin panel of statistics: swings and charts of the tournaments, to look at."""
 
-from typing import final
+from typing import Final, final
 
 from django.contrib import admin
 
 from server.apps.statistics.models import Chart, Spot, Swing
 from server.common.django.readonly import ReadOnlyAdmin
 
+_TOURNAMENT: Final = 'tournament'
+_STALE: Final = 'stale'
+
 
 @final
 class SwingAdmin(ReadOnlyAdmin[Swing]):
     """Swings of every tournament, the ones waiting first."""
 
-    list_display = ('tournament', 'stale', 'rush', 'rush_ev', 'final', 'final_ev')
-    list_filter = ('stale',)
-    search_fields = ('tournament',)
-    ordering = ('-stale', 'tournament')
+    list_display = (_TOURNAMENT, _STALE, 'rush', 'rush_ev', 'final', 'final_ev')
+    list_filter = (_STALE,)
+    search_fields = (_TOURNAMENT,)
+    ordering = ('-stale', _TOURNAMENT)
 
 
 @final
 class ChartAdmin(ReadOnlyAdmin[Chart]):
     """Tournaments charted in chip EV, the ones waiting first."""
 
-    list_display = ('tournament', 'stale')
-    list_filter = ('stale',)
-    search_fields = ('tournament',)
-    ordering = ('-stale', 'tournament')
+    list_display = (_TOURNAMENT, _STALE)
+    list_filter = (_STALE,)
+    search_fields = (_TOURNAMENT,)
+    ordering = ('-stale', _TOURNAMENT)
 
 
 @final
@@ -34,7 +37,7 @@ class SpotAdmin(ReadOnlyAdmin[Spot]):
 
     list_display = ('hand', 'hero', 'players', 'position', 'kind', 'answer', 'loss')
     list_filter = ('hero', 'final', 'players', 'kind')
-    search_fields = ('hand', 'tournament')
+    search_fields = ('hand', _TOURNAMENT)
     ordering = ('-loss',)
 
 

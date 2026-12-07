@@ -2,4 +2,134 @@
 {% block title %}Утечки{% endblock title %}
 {% block content %}
   <h1 class="ds-heading mb-6">Где теряется ChipEV</h1>
+  <section class="ds-card mb-8">
+    <form
+      method="get"
+      action="{% url 'statistics:leaks' %}"
+      class="flex flex-wrap items-end gap-4"
+    >
+      {% for field in form.visible_fields %}
+        <label class="ds-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+        </label>
+      {% endfor %}
+      <div>
+        <button type="submit" class="ds-button">Показать</button>
+      </div>
+    </form>
+    <p class="ds-muted mt-4">
+      Решения пуш/фолда до 20 bb в Rush и на финальном столе: Hero рядом с
+      равновесием ChipEV в тех же раздачах и с оппонентами того же бай-ина.
+    </p>
+    {% if waiting %}
+      <p class="ds-muted mt-2">Ждут разбора турниров: {{ waiting }}</p>
+    {% endif %}
+  </section>
+  {% if total %}
+    <section class="ds-card mb-8">
+      <p>
+        Решений Hero: {{ total.decisions }}, ошибок: {{ total.mistakes }}.
+        Потеряно ChipEV: {{ total.loss }} bb (туго {{ total.tight }}, лузово
+        {{ total.loose }}), {{ total.each }} bb на решение.
+      </p>
+    </section>
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Ситуации, самые дорогие первыми</h2>
+      <p class="ds-muted mb-4">
+        «Лидер» — позиция самого большого стека. «Равновесие» — как часто
+        играет равновесие ChipEV в тех же спотах. Потери в bb, только у Hero:
+        «туго» — сброшены руки для игры, «лузово» — сыграны руки для фолда.
+      </p>
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr>
+            <th>Игроков</th>
+            <th>Позиция</th>
+            <th>Лидер</th>
+            <th>Решение</th>
+            <th>Против</th>
+            <th>Решений Hero</th>
+            <th>Hero играет</th>
+            <th>Равновесие</th>
+            <th>Решений оппонентов</th>
+            <th>Оппоненты играют</th>
+            <th>Равновесие у оппонентов</th>
+            <th>Ошибок</th>
+            <th>Туго, bb</th>
+            <th>Лузово, bb</th>
+            <th>Потеря, bb</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for situation in situations %}
+            <tr>
+              {% for cell in situation.cells %}
+                <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+            {% if situation.worst %}
+              <tr>
+                <td colspan="15">
+                  <details>
+                    <summary class="ds-link">Самые дорогие раздачи</summary>
+                    <table class="mt-2 text-left text-sm">
+                      <thead>
+                        <tr>
+                          <th>Раздача</th>
+                          <th>Карты</th>
+                          <th>Стек, bb</th>
+                          <th>Ответ → лучше</th>
+                          <th>Потеря, bb</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for hand in situation.worst %}
+                          <tr>
+                            {% for cell in hand %}
+                              <td>{{ cell }}</td>
+                            {% endfor %}
+                          </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </details>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section class="ds-card mb-8">
+      <h2 class="ds-subheading mb-4">Срезы</h2>
+      {% for title, rows in breakdowns %}
+        <table class="mb-6 w-full text-left text-sm">
+          <thead>
+            <tr>
+              <th>{{ title }}</th>
+              <th>Решений Hero</th>
+              <th>Hero играет</th>
+              <th>Равновесие</th>
+              <th>Оппоненты играют</th>
+              <th>Ошибок</th>
+              <th>Потеря, bb</th>
+              <th>На решение, bb</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                {% for cell in row %}
+                  <td>{{ cell }}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+    </section>
+  {% else %}
+    <p class="ds-muted">Решений пуш/фолда пока нет.</p>
+  {% endif %}
 {% endblock content %}

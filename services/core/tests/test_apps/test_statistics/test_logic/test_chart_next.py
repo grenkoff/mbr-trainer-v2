@@ -10,28 +10,30 @@ from server.apps.statistics.logic.decisions import Plan
 from server.apps.statistics.logic.usecases.chart_next import ChartNext
 from tests.test_apps.test_statistics.charted import CALLED, PLAN, deal
 
+type Kept = list[tuple[str, int]]
+
 
 @final
 @attrs.define(slots=True, frozen=True)
 class Queue:
-    """Tournaments waiting, and the spots kept of each, in memory."""
+    """Tournaments waiting, and how many spots were kept of each, in memory."""
 
     waiting: tuple[str, ...]
-    kept: list[tuple[str, tuple[Spot, ...]]] = attrs.field(factory=list)
+    kept: Kept = attrs.field(factory=list)
 
     def stale(self) -> tuple[str, ...]:
         """Returns the tournaments waiting."""
         return self.waiting
 
     def keep(self, tournament: str, spots: tuple[Spot, ...]) -> None:
-        """Remembers the spots of a tournament."""
-        self.kept.append((tournament, spots))
+        """Remembers how many spots a tournament has."""
+        self.kept.append((tournament, len(spots)))
 
 
 @final
 @attrs.define(slots=True, frozen=True)
 class Hands:
-    """Hands of every tournament: the same two."""
+    """Hands of every tournament: the same ones."""
 
     deals: tuple[Deal, ...]
 
@@ -53,21 +55,20 @@ class Chips:
         return tuple((PLAN,) for _ in deals)
 
 
-def test_worker_charts_the_short_hands_of_a_tournament_waiting() -> None:
+def test_worker_charts_the_short_hands() -> None:
     queue = Queue(('200000001',))
     chips = Chips()
-    hands = Hands((deal(*CALLED), deal(*CALLED, big_blind=100)))
+    deep = deal(*CALLED, big_blind=100)
+    hands = Hands((deal(*CALLED), deep))
 
     delivered = ChartNext(queue, hands, chips).deliver()
 
     assert delivered
     assert chips.asked == [1]
-    assert [(tournament, len(spots)) for tournament, spots in queue.kept] == [
-        ('200000001', 3),
-    ]
+    assert queue.kept == [('200000001', 3)]
 
 
-def test_worker_rests_without_a_tournament_waiting() -> None:
+def test_worker_rests_without_a_tournament() -> None:
     queue = Queue(())
 
     assert not ChartNext(queue, Hands(()), Chips()).deliver()

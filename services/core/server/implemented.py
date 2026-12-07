@@ -4,6 +4,7 @@ import punq
 
 from server.composition import (
     appearance,
+    charts,
     histories,
     library,
     outbox,
@@ -16,6 +17,7 @@ from server.composition import (
 def populate_dependencies(container: punq.Container) -> punq.Container:
     """Registers the objects of every module in the container."""
     appearance.inject(container)
+    charts.inject(container)
     histories.inject(container)
     library.inject(container)
     outbox.inject(container)

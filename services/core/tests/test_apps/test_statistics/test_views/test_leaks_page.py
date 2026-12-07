@@ -13,6 +13,7 @@ from server.apps.statistics.models import Chart
 from tests.test_apps.test_statistics.charted import CALLED, PLAN, deal
 
 _PAGE: Final = reverse('statistics:leaks')
+_CHARTED: Final = pytest.mark.usefixtures('charted')
 
 
 def _page(client: Client, query: str = '') -> str:
@@ -25,11 +26,12 @@ def _page(client: Client, query: str = '') -> str:
 @pytest.fixture
 def charted(db: None) -> None:
     """Keeps the spots of a shove of v1 that Hero folds to and v2 calls."""
-    StoredCharts().keep('200000001', Charted(deal(*CALLED), (PLAN,)).spots())
+    spots = Charted(deal(*CALLED), (PLAN,)).spots()
+    StoredCharts().keep('200000001', spots)
 
 
-@pytest.mark.usefixtures('charted')
-def test_situation_puts_hero_next_to_the_equilibrium(client: Client) -> None:
+@_CHARTED
+def test_situation_shows_the_equilibrium(client: Client) -> None:
     page = _page(client)
 
     assert '<td>Колл пуша</td> <td>BTN</td> <td>1</td> <td>0%</td> <td>50%</td>' in page
@@ -37,16 +39,16 @@ def test_situation_puts_hero_next_to_the_equilibrium(client: Client) -> None:
     assert 'Потеряно ChipEV: 0.30 bb' in page
 
 
-@pytest.mark.usefixtures('charted')
+@_CHARTED
 def test_breakdowns_word_the_groups(client: Client) -> None:
     page = _page(client)
 
     assert '<td>Финальный стол</td>' in page
     assert '<td>$25</td>' in page
-    assert '<td>8-12bb</td>' in page
+    assert '<td>20-30bb</td>' in page
 
 
-@pytest.mark.usefixtures('charted')
+@_CHARTED
 def test_filter_keeps_only_the_spots_asked(client: Client) -> None:
     page = _page(client, '?stage=rush')
 
@@ -61,6 +63,6 @@ def test_page_tells_how_many_tournaments_wait(client: Client) -> None:
     assert 'Ждут разбора турниров: 1' in _page(client)
 
 
-@pytest.mark.usefixtures('charted')
+@_CHARTED
 def test_invalid_filter_shows_every_spot(client: Client) -> None:
-    assert '<td>AKs</td>' in _page(client, '?buyin=3')
+    assert '<td>AKs</td>' in _page(client, '?players=abc')

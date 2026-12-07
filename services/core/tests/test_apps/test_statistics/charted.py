@@ -1,6 +1,7 @@
 """Final-table hand of three with its chip EV solution, for the tests of leaks."""
 
 import datetime as dt
+import itertools
 from decimal import Decimal
 from typing import Final
 
@@ -9,10 +10,17 @@ from server.apps.statistics.logic.decisions import Choice, Plan, Table
 from server.apps.statistics.logic.preflop import Move
 from tests.test_apps.test_statistics import moves
 
-_CLASSES: Final = range(169)
-_KEYS: Final = ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2))
-_GAINS: Final = tuple(3.5 if index == 1 else 3.0 for index in _CLASSES)
-_HALF: Final = tuple(0.5 for _ in _CLASSES)
+_CLASSES: Final = 169
+_KEYS: Final = (
+    (0,),
+    (1,),
+    (2,),
+    (0, 1),
+    (0, 2),
+    (1, 2),
+)
+_GAINS: Final = (3.0, 3.5, *itertools.repeat(3.0, _CLASSES - 2))
+_HALF: Final = (0.5,) * _CLASSES
 PLAN: Final = Plan(
     (0, 1, 2),
     tuple(Choice(key, _HALF, _GAINS, 3.2) for key in _KEYS),

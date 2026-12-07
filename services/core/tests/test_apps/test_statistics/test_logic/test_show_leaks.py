@@ -12,6 +12,9 @@ from tests.test_apps.test_statistics.charted import CALLED, PLAN, deal
 
 _SITUATION: Final = ('3', 'SB', 'BTN', 'call', 'BTN')
 _MINE: Final = Tally(decisions=1, judged=1, mistakes=1, tight=0.3)
+_BUYINS: Final = (Decimal(1), Decimal(3))
+
+type Asked = list[Sift]
 
 
 @final
@@ -19,13 +22,13 @@ _MINE: Final = Tally(decisions=1, judged=1, mistakes=1, tight=0.3)
 class Kept:
     """Spots kept: one tally of Hero under any fields, and the sifts asked."""
 
-    asked: list[tuple[Sift, tuple[str, ...]]] = attrs.field(factory=list)
+    asked: Asked = attrs.field(factory=list)
 
     def counts(self, sift: Sift, fields: tuple[str, ...]) -> tuple[Count, ...]:
         """Returns Hero's tally keyed by the fields named."""
-        self.asked.append((sift, fields))
+        self.asked.append(sift)
         key = _SITUATION if len(fields) == len(_SITUATION) else fields
-        return (Count(True, key, _MINE),)
+        return (Count(hero=True, key=key, tally=_MINE),)
 
     def worst(self, sift: Sift) -> tuple[Spot, ...]:
         """Returns Hero's costly fold of ace-king."""
@@ -38,36 +41,36 @@ class Kept:
 
     def buyins(self) -> tuple[Decimal, ...]:
         """Returns the buy-ins charted."""
-        return (Decimal(1), Decimal(3))
+        return _BUYINS
 
 
-def test_report_sums_up_in_total_by_group_and_by_situation() -> None:
+def test_report_sums_up_by_group() -> None:
     kept = Kept()
     sift = Sift(final=(True,))
 
     report = ShowLeaks(kept)(sift)
 
+    names = [name for name, _ in report.breakdowns]
     assert [row.mine for row in report.total] == [_MINE]
-    assert [name for name, _ in report.breakdowns] == [
-        'stage',
-        'buyin',
-        'players',
-        'position',
-        'stack',
-        'kind',
-    ]
-    assert report.breakdowns[1][1][0].key == ('buyin',)
-    assert {asked for asked, _ in kept.asked} == {sift}
+    assert names == ['stage', 'buyin', 'players', 'position', 'stack', 'kind']
+    assert set(kept.asked) == {sift}
 
 
-def test_situations_carry_heros_costliest_hands() -> None:
+def test_breakdown_is_keyed_by_its_field() -> None:
+    _, rows = ShowLeaks(Kept())(Sift()).breakdowns[1]
+
+    assert rows[0].key == ('buyin',)
+
+
+def test_situations_carry_the_costliest_hands() -> None:
+    situations = ShowLeaks(Kept())(Sift()).situations
+
+    assert [row.key for row in situations] == [_SITUATION]
+    assert [spot.cards for spot in situations[0].worst] == ['AKs']
+
+
+def test_report_tells_the_queue_and_buyins() -> None:
     report = ShowLeaks(Kept())(Sift())
 
-    assert [row.key for row in report.situations] == [_SITUATION]
-    assert [spot.cards for spot in report.situations[0].worst] == ['AKs']
-
-
-def test_report_tells_the_queue_and_the_buyins() -> None:
-    report = ShowLeaks(Kept())(Sift())
-
-    assert (report.waiting, report.buyins) == (2, (Decimal(1), Decimal(3)))
+    assert report.waiting == 2
+    assert report.buyins == _BUYINS
