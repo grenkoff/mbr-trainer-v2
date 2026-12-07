@@ -63,7 +63,7 @@ class Outcomes:
         """Returns the orders and the ties as float64 numbers in bytes."""
 
     def dead(self) -> tuple[bytes, bytes]:
-        """Returns what a dead card of every rank changes in heads-up equities and ties."""
+        """Returns what a dead card of every rank changes in heads-up all-ins."""
 
 @final
 class ThreeWay:
