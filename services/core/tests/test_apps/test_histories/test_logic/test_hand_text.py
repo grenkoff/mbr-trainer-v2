@@ -1,6 +1,7 @@
 """Tests of the hand texts of GG hand histories."""
 
 import datetime as dt
+from decimal import Decimal
 
 import pytest
 
@@ -29,6 +30,14 @@ def test_hand_text_reads_the_header() -> None:
         4,
         tzinfo=dt.UTC,
     )
+
+
+def test_hand_text_reads_the_buyin() -> None:
+    assert HandText(FINAL_TABLE).hand().buyin == Decimal(25)
+
+
+def test_hand_text_without_a_buyin_has_zero() -> None:
+    assert HandText(FINAL_TABLE.replace(' $25', '')).hand().buyin == 0
 
 
 def test_hand_text_reads_seats_and_positions() -> None:
