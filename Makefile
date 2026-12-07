@@ -56,7 +56,8 @@ help:
 	  'make modes         every shell script is executable in git' \
 	  'make changelog     write CHANGELOG.md for VERSION=vYYYY.MM.DD (git-cliff)' \
 	  'make release-notes print the notes of the latest release' \
-	  'make fast          every check but mutants and e2e: before a pull request' \
+	  'make quick         commits, comments and linters, no Docker: before a pull request' \
+	  'make fast          every check but mutants and e2e' \
 	  'make check         everything CI runs'
 
 .PHONY: doctor
@@ -113,17 +114,20 @@ architecture: env
 patterns:
 	cargo run -q -p eo-lint --bin patterns --locked -- services tools > docs/patterns.md
 
-.PHONY: rust
-rust:
+.PHONY: rust-lint
+rust-lint:
 	cargo fmt --all --check
 	cargo fmt --manifest-path $(NATIVE)/Cargo.toml --check
 	cargo clippy --workspace --all-targets --locked
 	cargo clippy --manifest-path $(NATIVE)/Cargo.toml --all-targets --all-features --locked
+	cargo run -q -p eo-lint -- services tools
+
+.PHONY: rust
+rust: rust-lint
 	cargo llvm-cov --workspace --locked \
 	  --ignore-filename-regex $(RUST_COVERAGE_IGNORE) --fail-under-lines 80
 	./scripts/domain-coverage.sh
 	cd $(NATIVE) && cargo llvm-cov --locked --fail-under-lines 100
-	cargo run -q -p eo-lint -- services tools
 	cargo machete
 	cargo deny --locked check
 	cargo deny --manifest-path $(NATIVE)/Cargo.toml --locked --all-features check
@@ -184,6 +188,13 @@ mutants-core: env
 	  $(CORE_COMPOSE) run --rm -e MUTMUT_MUTANTS='$(MUTATED_CORE)' web ./docker/django/mutants.sh; \
 	fi
 
+.PHONY: core-lint
+core-lint:
+	cd $(CORE) && $(UVX) ruff@$(call LOCKED,ruff) check --no-fix . && \
+	  $(UVX) ruff@$(call LOCKED,ruff) format --check . && \
+	  $(UVX) --from flake8==$(call LOCKED,flake8) \
+	    --with wemake-python-styleguide==$(call LOCKED,wemake-python-styleguide) flake8 .
+
 .PHONY: core
 core: env
 	cd $(CORE) && $(CORE_BUILD) && \
@@ -230,6 +241,9 @@ changelog:
 .PHONY: release-notes
 release-notes:
 	@git-cliff --latest --strip header
+
+.PHONY: quick
+quick: commitlint comments modes core-lint rust-lint
 
 .PHONY: fast
 fast: commitlint comments modes security contracts architecture hooks js duplicates rust core

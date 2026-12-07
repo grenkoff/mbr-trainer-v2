@@ -73,5 +73,5 @@ show `/design/` after the first build.
      site from the header.
 4. Remove the example (`catalog`, `orders`, the `images` service) once
    the first real module exists, in its own pull request.
-5. `make up` shows the site; `make fast` is green before each pull
+5. `make up` shows the site; `make quick` is green before each pull
    request.
