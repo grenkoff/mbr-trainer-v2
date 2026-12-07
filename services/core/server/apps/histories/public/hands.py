@@ -1,6 +1,7 @@
 """Hands of GG hand histories as other modules see them."""
 
 import datetime as dt
+from decimal import Decimal
 from typing import final
 
 import msgspec
@@ -62,3 +63,4 @@ class Hand(msgspec.Struct, frozen=True):
     shown: tuple[Shown, ...] = ()
     collected: tuple[Chips, ...] = ()
     returned: tuple[Chips, ...] = ()
+    buyin: Decimal = Decimal(0)
