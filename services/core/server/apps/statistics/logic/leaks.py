@@ -2,6 +2,7 @@
 
 import operator
 from collections.abc import Sequence
+from decimal import Decimal
 from typing import Final, final
 
 import attrs
@@ -9,6 +10,17 @@ import attrs
 from server.apps.statistics.logic.charting import Spot
 
 _SHOWN: Final = 5
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Sift:
+    """Spots to sum up: stage, buy-in, table size and stack; any when empty."""
+
+    final: tuple[bool, ...] = ()
+    buyin: tuple[Decimal, ...] = ()
+    players: tuple[int, ...] = ()
+    stack: tuple[str, ...] = ()
 
 
 @final
