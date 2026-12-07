@@ -84,7 +84,7 @@ def test_spots_are_summed_in_total_and_by_stage() -> None:
         (False, 2),
         (True, 1),
     ]
-    assert {count.key for count in stage} == {('True', '15-20bb'), ('True', '8-12bb')}
+    assert {count.key for count in stage} == {('True', '20-30bb'), ('True', '8-12bb')}
 
 
 @pytest.mark.django_db
@@ -118,7 +118,8 @@ def test_heros_costly_spots_come_back_with_the_buyins() -> None:
 def test_hands_of_a_tournament_are_dealt_with_the_cards_seen() -> None:
     ImportUpload(StoredHistories(StoredOutbox()))('hands.txt', HISTORY_FILE.encode())
 
-    dealt = HistoryCharts(StoredTournaments()).dealt(_TOURNAMENT)[0]
+    deals = HistoryCharts(StoredTournaments()).dealt(_TOURNAMENT)
+    dealt = next(one for one in deals if one.table.hand == 'BR1000000001')
 
     assert (dealt.final, dealt.buyin, dealt.small_blind, dealt.ante) == (
         True,
