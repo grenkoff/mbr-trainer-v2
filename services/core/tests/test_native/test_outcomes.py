@@ -12,7 +12,7 @@ _DOUBLE: Final = 8
 _SHIFTS: Final = 169 * 169 * 13
 
 
-def test_outcomes_lay_out_dead_cards_of_every_two_classes() -> None:
+def test_outcomes_lay_out_dead_cards() -> None:
     equities, ties = Outcomes(1, 1, 1).dead()
 
     assert len(equities) == _SHIFTS * _DOUBLE
