@@ -19,7 +19,7 @@ from server.apps.statistics.logic.stages import POSITIONS
 
 _RAISES: Final = frozenset(('raise', 'bet'))
 _CALL: Final = 'call'
-_DEEPEST: Final = 20
+DEEPEST: Final = 20
 _FOLLOWS: Final = ((), (_CALL,))
 _KINDS: Final = ('open', 'call', 'overcall')
 
@@ -44,7 +44,7 @@ class Scoring:
             for line in self._line()
             if self._choices(line)
             for answer in self._answer(line)
-            if self._depth(line) <= _DEEPEST
+            if self._depth(line) <= DEEPEST
         )
 
     def _line(self) -> tuple[Line, ...]:
