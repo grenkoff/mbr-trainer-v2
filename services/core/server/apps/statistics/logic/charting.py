@@ -1,6 +1,7 @@
 """Push/fold decisions of every player of a hand, charted with chip EV."""
 
 import itertools
+import operator
 from decimal import Decimal
 from typing import final
 
@@ -10,6 +11,8 @@ from server.apps.statistics.logic.decisions import FOLD, Plan, Scored, Table
 from server.apps.statistics.logic.preflop import HERO
 from server.apps.statistics.logic.scoring import DEEPEST, Scoring
 from server.apps.statistics.logic.stages import POSITIONS
+
+type Holes = tuple[tuple[str, tuple[str, ...]], ...]
 
 
 @final
@@ -23,7 +26,7 @@ class Deal:
     small_blind: int
     ante: int
     table: Table
-    cards: tuple[tuple[str, tuple[str, ...]], ...]
+    cards: Holes
 
     def due(self) -> bool:
         """Tells whether a stack is short enough for push/fold, so worth solving."""
@@ -45,8 +48,8 @@ class Deal:
 
     def leader(self) -> str:
         """Returns the position of the biggest stack, the first in preflop order."""
-        seats = self.table.seats
-        return self.position(max(seats, key=lambda seat: seat[1])[0])
+        name, _ = max(self.table.seats, key=operator.itemgetter(1))
+        return self.position(name)
 
 
 @final
@@ -82,9 +85,12 @@ class Charted:
 
     def spots(self) -> tuple[Spot, ...]:
         """Returns the decision of every player facing push/fold at 20 bb or less."""
+        return tuple(spot for plan in self._plans for spot in self._planned(plan))
+
+    def _planned(self, plan: Plan) -> tuple[Spot, ...]:
+        """Returns the decisions of every player against one solution."""
         return tuple(
             self._spot(name, scored)
-            for plan in self._plans
             for name, table in self._deal.seated()
             for scored in Scoring(table, plan, player=name).scored()
         )

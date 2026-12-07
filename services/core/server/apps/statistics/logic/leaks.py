@@ -98,12 +98,16 @@ class Leaks:
     def rows(self) -> tuple[Row, ...]:
         """Returns the keys Hero met, the costliest for Hero first."""
         keys = dict.fromkeys(count.key for count in self._counts)
-        rows = (
-            Row(key, self._summed(key, hero=True), self._summed(key, hero=False))
-            for key in keys
-        )
-        met = [row for row in rows if row.mine.decisions or row.mine.others]
-        return tuple(sorted(met, key=lambda row: row.mine.loss(), reverse=True))
+        met = [
+            row for row in map(self._row, keys) if row.mine.decisions or row.mine.others
+        ]
+        met.sort(key=lambda row: row.mine.loss(), reverse=True)
+        return tuple(met)
+
+    def _row(self, key: tuple[str, ...]) -> Row:
+        """Returns the tallies of Hero and of the opponents under a key."""
+        mine = self._summed(key, hero=True)
+        return Row(key, mine, self._summed(key, hero=False))
 
     def _summed(self, key: tuple[str, ...], *, hero: bool) -> Tally:
         """Returns the tally of Hero or of the opponents under a key."""
@@ -124,22 +128,15 @@ class Worst:
 
     def attached(self, rows: Sequence[Row]) -> tuple[Row, ...]:
         """Returns the rows of situations with Hero's costliest hands of each."""
-        costly = sorted(
-            (spot for spot in self._spots if spot.hero and spot.loss > 0),
-            key=operator.attrgetter('loss'),
-            reverse=True,
-        )
-        return tuple(
-            attrs.evolve(
-                row,
-                worst=tuple(
-                    [spot for spot in costly if situation(spot) == row.key][:_SHOWN],
-                ),
-            )
-            for row in rows
-        )
+        costly = [spot for spot in self._spots if spot.hero and spot.loss > 0]
+        costly.sort(key=operator.attrgetter('loss'), reverse=True)
+        return tuple(self._joined(costly, row) for row in rows)
 
+    def _joined(self, costly: Sequence[Spot], row: Row) -> Row:
+        """Returns the row with the costliest spots of its situation, a few."""
+        kept = [spot for spot in costly if self._situation(spot) == row.key]
+        return attrs.evolve(row, worst=tuple(kept[:_SHOWN]))
 
-def situation(spot: Spot) -> tuple[str, ...]:
-    """Returns the situation of a spot: players, position, leader, kind, shover."""
-    return (str(spot.players), spot.position, spot.leader, spot.kind, spot.versus)
+    def _situation(self, spot: Spot) -> tuple[str, ...]:
+        """Returns the situation of a spot: players, seat, leader, kind, shover."""
+        return (str(spot.players), spot.position, spot.leader, spot.kind, spot.versus)

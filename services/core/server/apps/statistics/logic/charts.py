@@ -16,7 +16,7 @@ class Charting(Protocol):
         """Returns the first tournament waiting to be charted, if any."""
 
     def keep(self, tournament: str, spots: tuple[Spot, ...]) -> None:
-        """Keeps the spots of a tournament in place of the old ones, no longer waiting."""
+        """Keeps the spots of a tournament in place of the old ones, done."""
 
 
 class Dealt(Protocol):

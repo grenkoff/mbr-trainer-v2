@@ -12,6 +12,8 @@ BREAKDOWNS: Final = ('stage', 'buyin', 'players', 'position', 'stack', 'kind')
 SITUATION: Final = ('players', 'position', 'leader', 'kind', 'versus')
 _LISTED: Final = 40
 
+type Breakdowns = tuple[tuple[str, tuple[Row, ...]], ...]
+
 
 @final
 @attrs.define(slots=True, frozen=True)
@@ -19,7 +21,7 @@ class Report:
     """Hero's push/fold in total, by group and by situation, and the queue."""
 
     total: tuple[Row, ...]
-    breakdowns: tuple[tuple[str, tuple[Row, ...]], ...]
+    breakdowns: Breakdowns
     situations: tuple[Row, ...]
     waiting: int
     buyins: tuple[Decimal, ...]

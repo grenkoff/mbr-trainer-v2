@@ -84,6 +84,14 @@ services:
       core-migrate:
         condition: service_completed_successfully
 
+  core-charts:
+    <<: *core
+    command: python manage.py chart_tournaments
+    restart: unless-stopped
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+
   core-css:
     <<: *core
     entrypoint: ["tailwindcss"]
