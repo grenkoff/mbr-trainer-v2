@@ -64,6 +64,7 @@ Every page and feature of the old trainer, and what became of it: done, changed 
 | Last answers that reopen their spot | changed | listed, not reopened |
 | Spot pool filled by background processes and `trainer.fill` | dropped | the Rust solver deals a spot on request |
 | Results and opponents worker | done | the `core-swings` worker |
+| Where Hero loses chip EV: Rush or final table, buy-in, players, position, stack, the chip leader's seat, next to the equilibrium and the opponents of the same buy-in | done | `/leaks/`, solved by the `core-charts` worker |
 | Answers of the old trainer | done | `import_answers` imports them and re-rates them |
 | `import_history.py`, `build_library.py` | done | `import_histories`, `solve_library` |
 | `report.py`, `compare.py`, `leaks.py`, `ev_report.py` | dropped | the pages show the same |
