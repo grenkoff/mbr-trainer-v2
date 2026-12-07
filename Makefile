@@ -56,7 +56,7 @@ help:
 	  'make modes         every shell script is executable in git' \
 	  'make changelog     write CHANGELOG.md for VERSION=vYYYY.MM.DD (git-cliff)' \
 	  'make release-notes print the notes of the latest release' \
-	  'make fast          every check but e2e, mutants of the branch: before a pull request' \
+	  'make fast          every check but mutants and e2e: before a pull request' \
 	  'make check         everything CI runs'
 
 .PHONY: doctor
@@ -233,7 +233,6 @@ release-notes:
 
 .PHONY: fast
 fast: commitlint comments modes security contracts architecture hooks js duplicates rust core
-	$(MAKE) mutants MUTANTS_BASE=$(or $(MUTANTS_BASE),origin/develop)
 
 .PHONY: check
 check: commitlint comments modes security contracts architecture hooks js duplicates rust core mutants e2e

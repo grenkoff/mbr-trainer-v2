@@ -1436,7 +1436,7 @@ so local runs match CI.
 | `make modes` | rejects a tracked shell script that is not executable in git |
 | `make changelog VERSION=<version>` | writes `CHANGELOG.md` with git-cliff for the next release |
 | `make release-notes` | prints the notes of the latest release tag for the GitHub Release |
-| `make fast` | every check of `make check` but `make e2e`, mutants only of what the branch changed: the local check before a pull request, CI runs the rest |
+| `make fast` | every check of `make check` but `make mutants` and `make e2e`: the local check before a pull request; CI runs the mutants of the pull request and e2e, and a survivor is fixed with `make mutants MUTANTS_BASE=origin/develop` |
 | `make check` | everything CI runs, in the same order |
 
 A new routine action gets a target here and a line in this table in the

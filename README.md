@@ -138,8 +138,8 @@ and checked in CI for the day a module has to leave the monolith.
 ## Checks
 
 `make check` runs everything that CI runs; `make fast` runs all of it but
-the end-to-end check, with mutants of what the branch changed, and is the
-local check before a pull request:
+mutation testing and the end-to-end check, which CI runs on every pull
+request, and is the local check before a pull request:
 
 | Job | What it checks |
 |-----|----------------|
