@@ -254,7 +254,7 @@ impl Rows {
 pub struct Tables {
     /// Number of classes, from the first of the grid.
     size: usize,
-    /// Run-outs of every three classes.
+    /// Run-outs of every all-in of the classes.
     samples: NonZeroU32,
     /// Seed of the run-outs.
     seed: u64,
@@ -275,9 +275,9 @@ impl Tables {
     }
 }
 
-/// Outcome tables laid out with the first class slowest.
+/// Tables of classes laid out with the first class slowest, in two halves.
 pub trait Tabulated {
-    /// Returns the orders, then the ties for best, for last and of all three one after another.
+    /// Returns the orders or the equity shifts, then the ties.
     fn tables(&self) -> (Vec<f64>, Vec<f64>);
 }
 
@@ -505,37 +505,27 @@ impl Sums {
     }
 }
 
-/// What dead cards change in the heads-up all-ins of every two of the first classes of the grid.
+/// What dead cards change in the heads-up all-ins of every two classes of outcome tables.
 pub struct DeadTables {
-    /// Number of classes, from the first of the grid.
-    size: usize,
-    /// Run-outs of every two classes.
-    samples: NonZeroU32,
-    /// Seed of the run-outs.
-    seed: u64,
-    /// Threads that build the tables.
-    threads: NonZeroUsize,
+    /// Classes, run-outs of every two of them, seed and threads of the outcome tables.
+    outcomes: Tables,
 }
 
 impl DeadTables {
-    /// Creates the tables of a number of classes, run out from a seed.
+    /// Creates the tables of the classes of outcome tables, run out the same way.
     #[must_use]
-    pub const fn new(size: usize, samples: NonZeroU32, seed: u64, threads: NonZeroUsize) -> Self {
-        Self {
-            size,
-            samples,
-            seed,
-            threads,
-        }
+    pub const fn new(outcomes: Tables) -> Self {
+        Self { outcomes }
     }
 }
 
 impl Tabulated for DeadTables {
     fn tables(&self) -> (Vec<f64>, Vec<f64>) {
-        let cells = self.size * self.size * RANKS;
+        let size = self.outcomes.size;
+        let cells = size * size * RANKS;
         let rows = Rows {
-            size: self.size,
-            threads: self.threads,
+            size,
+            threads: self.outcomes.threads,
         };
         let entries = rows.entries(|first| self.row(first));
         let (mut equity, mut ties) = (vec![0.0; cells], vec![0.0; cells]);
@@ -550,12 +540,12 @@ impl Tabulated for DeadTables {
 impl DeadTables {
     /// Returns the cells of every two classes whose first is the one given, both ways round.
     fn row(&self, first: usize) -> Vec<(usize, [f64; 2])> {
-        let size = self.size;
+        let size = self.outcomes.size;
         let (entries, _) = (first..size).fold(
-            (Vec::new(), Seed(self.seed).row(first)),
+            (Vec::new(), Seed(self.outcomes.seed).row(first)),
             |(entries, random), second| {
                 let ([equity, ties], random) =
-                    Matchup::new([first, second]).shifts(self.samples, random);
+                    Matchup::new([first, second]).shifts(self.outcomes.samples, random);
                 let cells = (0..RANKS).flat_map(|rank| {
                     [
                         (
@@ -791,9 +781,13 @@ mod tests {
         }
     }
 
+    fn dead(size: usize, runs: NonZeroU32, seed: u64, count: NonZeroUsize) -> (Vec<f64>, Vec<f64>) {
+        DeadTables::new(Tables::new(size, runs, seed, count)).tables()
+    }
+
     #[test]
     fn dead_tables_mirror_every_two_classes() {
-        let (equity, ties) = DeadTables::new(3, samples(50), 5, threads(2)).tables();
+        let (equity, ties) = dead(3, samples(50), 5, threads(2));
         assert_eq!((equity.len(), ties.len()), (117, 117));
         let cell = |first: usize, second: usize, rank: usize| (first * 3 + second) * 13 + rank;
         assert!((0..13).all(|rank| {
@@ -806,9 +800,9 @@ mod tests {
 
     #[test]
     fn dead_tables_do_not_depend_on_the_threads() {
-        let one = DeadTables::new(3, samples(30), 9, threads(1)).tables();
-        let three = DeadTables::new(3, samples(30), 9, threads(3)).tables();
-        let other = DeadTables::new(3, samples(30), 10, threads(3)).tables();
+        let one = dead(3, samples(30), 9, threads(1));
+        let three = dead(3, samples(30), 9, threads(3));
+        let other = dead(3, samples(30), 10, threads(3));
         assert_eq!(one, three);
         assert_ne!(one, other);
     }

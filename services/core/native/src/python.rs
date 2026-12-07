@@ -350,7 +350,7 @@ impl Outcomes {
     /// Returns what a dead card of every rank changes in heads-up equities and ties, as bytes.
     fn dead<'py>(&self, py: Python<'py>) -> PyResult<Laid<'py>> {
         self.laid(py, |samples, seed, threads| {
-            DeadTables::new(CLASSES, samples, seed, threads)
+            DeadTables::new(Tables::new(CLASSES, samples, seed, threads))
         })
     }
 }
