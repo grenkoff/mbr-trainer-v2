@@ -1,12 +1,16 @@
 """Use case that shows where Hero loses chip EV at push/fold."""
 
 from decimal import Decimal
-from typing import final
+from typing import Final, final
 
 import attrs
 
 from server.apps.statistics.logic.charts import Charts
-from server.apps.statistics.logic.leaks import Row, Sift
+from server.apps.statistics.logic.leaks import Leaks, Row, Sift, Worst
+
+BREAKDOWNS: Final = ('stage', 'buyin', 'players', 'position', 'stack', 'kind')
+SITUATION: Final = ('players', 'position', 'leader', 'kind', 'versus')
+_LISTED: Final = 40
 
 
 @final
@@ -30,4 +34,15 @@ class ShowLeaks:
 
     def __call__(self, sift: Sift) -> Report:
         """Returns the report of the spots the sift keeps."""
-        return Report((), (), (), 0, ())
+        charts = self._charts
+        situations = Leaks(charts.counts(sift, SITUATION)).rows()[:_LISTED]
+        return Report(
+            total=Leaks(charts.counts(sift, ())).rows(),
+            breakdowns=tuple(
+                (name, Leaks(charts.counts(sift, (name,))).rows())
+                for name in BREAKDOWNS
+            ),
+            situations=Worst(charts.worst(sift)).attached(situations),
+            waiting=charts.waiting(),
+            buyins=charts.buyins(),
+        )
