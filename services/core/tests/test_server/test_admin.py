@@ -29,6 +29,8 @@ _RESTRICTED_ADMIN_ADD_MODELS = frozenset((
     library.Setup,
     library.Solution,
     library.SolveJob,
+    statistics.Chart,
+    statistics.Spot,
     statistics.Swing,
     trainer.Answer,
     trainer.Deal,
