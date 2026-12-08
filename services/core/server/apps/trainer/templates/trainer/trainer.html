@@ -21,7 +21,7 @@
     src="{% static 'components/site-trainer.js' %}"
   ></script>
   <site-trainer class="flex flex-col gap-4 lg:grid lg:h-full lg:grid-cols-12">
-    <div class="flex flex-col gap-4 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto">
+    <div class="contents lg:col-span-3 lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto">
       <section class="ds-card">
         <form
           method="get"
@@ -43,7 +43,7 @@
         {% endif %}
       </section>
       {% if ratings %}
-        <section class="ds-card">
+        <section class="ds-card order-last lg:order-none">
           <h2 class="ds-subheading mb-4">Рейтинг</h2>
           <table class="mb-2 w-full text-left text-sm">
             <thead>
