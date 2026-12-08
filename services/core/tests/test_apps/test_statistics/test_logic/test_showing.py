@@ -71,3 +71,25 @@ def test_one_stack_shown_is_chosen() -> None:
     chosen = showing.counts(Sight(final=True, kind='call', depth='12-15bb'))
 
     assert _labels(chosen) == {'99': 1}
+
+
+def test_piles_count_as_the_hands_shown_in_them() -> None:
+    showing = Showing((
+        _seen(_NINES),
+        _seen(('9h', '9d'), depth=6.5),
+        _seen(_SUITED, opened=True),
+        _seen(_ACES, final=False),
+        _seen(()),
+    ))
+    sights = (
+        _CALLS,
+        Sight(final=True, kind='shove'),
+        Sight(final=False, kind='call', depth='5-8bb'),
+    )
+
+    piles = showing.pooled()
+
+    assert len(piles) == 3
+    assert [Showing(piles).counts(one) for one in sights] == [
+        showing.counts(one) for one in sights
+    ]
