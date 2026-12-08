@@ -7,6 +7,7 @@ import attrs
 from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.scouting import Scouting
 from server.apps.statistics.logic.showing import Showing
+from server.apps.statistics.logic.stages import Preflop
 from server.apps.statistics.logic.tournaments import Filter, Opponents
 
 
@@ -19,10 +20,12 @@ class ShowOpponents:
 
     def __call__(self, chosen: Filter) -> Opponents:
         """Returns their preflop, Hero's, their decisions, their hands, every buy-in."""
+        scouted = self._scouting.scouted()
+        kept = [one for one in scouted if chosen.keeps(one)]
         return Opponents(
-            theirs=(),
-            mine=(),
-            rivals=Rivals(()),
-            showing=Showing(()),
-            buyins=(),
+            theirs=Preflop([pool for one in kept for pool in one.theirs]).stages(),
+            mine=Preflop([pool for one in kept for pool in one.mine]).stages(),
+            rivals=Rivals([pile for one in kept for pile in one.rivals]),
+            showing=Showing([pile for one in kept for pile in one.shown]),
+            buyins=tuple(sorted({buyin for one in scouted for buyin in one.buyin})),
         )

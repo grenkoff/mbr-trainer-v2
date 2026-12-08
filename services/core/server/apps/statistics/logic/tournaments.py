@@ -10,6 +10,7 @@ from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
 from server.apps.statistics.logic.rivals import Rivals
+from server.apps.statistics.logic.scouting import Scouted
 from server.apps.statistics.logic.showing import Showing
 from server.apps.statistics.logic.stages import Stage
 from server.apps.statistics.logic.swings import Swings
@@ -47,7 +48,7 @@ class Filter:
     last: dt.date = dt.date.max
     buyin: tuple[Decimal, ...] = ()
 
-    def keeps(self, tournament: Tournament) -> bool:
+    def keeps(self, tournament: Tournament | Scouted) -> bool:
         """Tells whether a tournament passes the filter."""
         within = self.first <= tournament.started.date() <= self.last
         return within and (not self.buyin or tournament.buyin == self.buyin)
