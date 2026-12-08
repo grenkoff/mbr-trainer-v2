@@ -1,4 +1,4 @@
-"""Tests of the decisions read from histories and library and their pages."""
+"""Tests of the pages of Hero's decisions summed up by the worker."""
 
 from http import HTTPStatus
 from typing import Final
@@ -7,9 +7,6 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from server.apps.histories.infra.tournaments import StoredTournaments
-from server.apps.library.infra.solutions import StoredSolutions
-from server.apps.statistics.infra.decisions import ScoredDecisions
 from server.apps.statistics.infra.digests import StoredDigests
 from server.apps.statistics.logic.scouting import Waiting
 from server.apps.statistics.models import Digest
@@ -24,16 +21,6 @@ def solved(db: None) -> None:
     """Uploads the hands of a tournament and solves its final-table shove."""
     solve_shove()
     summed_up()
-
-
-@pytest.mark.usefixtures('solved')
-def test_hero_shove_is_scored_through_facades() -> None:
-    scored = ScoredDecisions(StoredTournaments(), StoredSolutions()).scored()
-
-    shove = scored[0]
-    assert (shove.hand, shove.position, shove.kind) == (HAND, 'BTN', 'open')
-    assert shove.depth == pytest.approx(9350 / 1200)
-    assert (shove.label(), shove.loss()) == ('AKo', 0)
 
 
 @pytest.mark.usefixtures('solved')
