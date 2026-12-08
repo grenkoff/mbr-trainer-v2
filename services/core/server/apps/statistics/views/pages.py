@@ -27,23 +27,23 @@ class FilterForm(forms.Form):
 
     first = forms.DateField(label='С', required=False, widget=_DAY)
     last = forms.DateField(label='По', required=False, widget=_DAY)
-    buyin = forms.TypedChoiceField(
-        label='Бай-ин',
-        required=False,
-        coerce=Decimal,
-        empty_value=None,
-        widget=_PICK,
-    )
+    buyin = forms.DecimalField(label='Бай-ин', required=False, widget=_PICK)
 
-    def __init__(self, query: Mapping[str, str], buyins: Sequence[Decimal]) -> None:
+    def __init__(
+        self,
+        query: Mapping[str, str],
+        buyins: Sequence[Decimal] = (),
+    ) -> None:
         """Takes the query and the buy-ins Hero played, to choose from."""
         super().__init__(query)
-        picked = cast(forms.TypedChoiceField, self.fields[_BUYIN])
+        picked = cast(forms.Select, self.fields[_BUYIN].widget)
         offered = ((str(buyin), f'${buyin}') for buyin in buyins)
         picked.choices = [('', 'Любой'), *offered]
 
     def chosen(self) -> Filter:
-        """Returns the filter of a valid form."""
+        """Returns the filter of the query, or every tournament when it is invalid."""
+        if not self.is_valid():
+            return Filter()
         cleaned = self.cleaned_data
         buyin = cleaned[_BUYIN]
         return Filter(
@@ -59,9 +59,6 @@ class StatsPage(HasContainer, View):
 
     def get(self, request: HttpRequest) -> HttpResponse:
         """Renders the stats of the tournaments in the filter of the query."""
-        everything = self.resolve(ShowStats)(Filter())
-        form = FilterForm(request.GET, everything.buyins)
-        stats = (
-            self.resolve(ShowStats)(form.chosen()) if form.is_valid() else everything
-        )
+        stats = self.resolve(ShowStats)(FilterForm(request.GET).chosen())
+        form = FilterForm(request.GET, stats.buyins)
         return render(request, _TEMPLATE, {'form': form, **Report(stats).facts()})
