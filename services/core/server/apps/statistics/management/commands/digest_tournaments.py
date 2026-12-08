@@ -2,9 +2,12 @@
 
 from typing import final, override
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from server.apps.statistics.logic.usecases.digest_next import DigestNext
 from server.common.di import HasContainer
+from server.common.outbox.polling import Polling
 from server.common.terminable import terminated
 
 
@@ -17,5 +20,7 @@ class Command(HasContainer, BaseCommand):
     @override
     def handle(self, *args: object, **kwargs: object) -> None:
         """Sums up tournaments until SIGTERM, then the ones left waiting, and stops."""
-        with terminated():
+        summing = Polling(self.resolve(DigestNext), settings.STATISTICS_POLL_INTERVAL)
+        with terminated() as stop:
             self.stdout.write('summing up the tournaments')
+            summing.run(stop)
