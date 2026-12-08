@@ -54,3 +54,17 @@ def test_phone_scrolls_the_trainer_as_one_column(page: Page) -> None:
     page.goto('/')
 
     assert _scrolls(page)
+
+
+def test_phone_shows_the_table_before_the_rating(page: Page) -> None:
+    page.set_viewport_size(_PHONE)
+    page.goto('/')
+    page.get_by_role('button', name='Фолд').click()
+    expect(page.get_by_role('link', name='Следующая раздача')).to_be_visible()
+
+    felt = page.locator('[data-felt]').bounding_box()
+    rating = page.get_by_role('heading', name='Рейтинг', exact=True).bounding_box()
+
+    assert felt
+    assert rating
+    assert felt['y'] < rating['y']
