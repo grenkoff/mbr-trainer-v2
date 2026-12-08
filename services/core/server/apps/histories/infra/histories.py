@@ -5,6 +5,7 @@ from typing import final
 from uuid import UUID, uuid7
 
 import attrs
+import msgspec
 from django.db import transaction
 
 from server.apps.histories import models
@@ -90,6 +91,7 @@ class StoredHistories:
                 played_at=kept.hand.played_at,
                 final_stage=kept.hand.final_stage,
                 raw=kept.raw,
+                parsed=msgspec.msgpack.encode(kept.hand),
             )
             for kept in fresh.values()
         )
