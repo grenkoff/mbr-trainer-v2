@@ -83,3 +83,12 @@ def _marked(tournaments: tuple[str, ...]) -> None:
             kept = digests.filter(tournament=tournament)
             if not kept.update(stale=True, version=db.F('version') + 1):
                 digests.create(tournament=tournament)
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class SolvedDigests:
+    """Observer: the tournament of every hand solved waits to be summed up again."""
+
+    def receive(self, envelope: Envelope) -> None:
+        """Marks the tournament of the hand solved as waiting."""

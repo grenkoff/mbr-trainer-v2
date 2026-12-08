@@ -7,7 +7,12 @@ import msgspec
 import pytest
 
 from server.apps.histories.public.events import HistoriesImported
-from server.apps.statistics.infra.digests import StaleDigests, StoredDigests
+from server.apps.library.public.events import SetupSolved
+from server.apps.statistics.infra.digests import (
+    SolvedDigests,
+    StaleDigests,
+    StoredDigests,
+)
 from server.common.outbox.relay import Envelope
 from tests.test_apps.test_statistics.scouted import DIGEST
 
@@ -29,4 +34,16 @@ def test_uploaded_tournament_waits_until_kept() -> None:
     assert [one.tournament for one in waiting] == [_TOURNAMENT]
     assert StoredDigests().stale() == ()
     assert StoredDigests().scouted() == DIGEST.scouted
+    assert StoredDigests().scored() == DIGEST.decisions
+
+
+@pytest.mark.django_db
+def test_solved_hand_makes_the_tournament_wait() -> None:
+    _imported()
+    waiting = StoredDigests().stale()
+    fact = SetupSolved(id=uuid7(), hand='BR1', tournament=_TOURNAMENT, variant='v')
+    SolvedDigests().receive(Envelope(fact.id, msgspec.to_builtins(fact)))
+    StoredDigests().keep(waiting[0], DIGEST)
+
+    assert [one.version for one in StoredDigests().stale()] == [2]
     assert StoredDigests().scored() == DIGEST.decisions
