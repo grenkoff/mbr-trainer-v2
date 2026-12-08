@@ -123,22 +123,36 @@ class StoredHistories:
         tournaments: Mapping[str, UUID],
     ) -> set[str]:
         """Keeps the first summary of every tournament; returns those kept now."""
-        added = set()
-        for summary in summaries:
-            _, created = models.Summary.objects.get_or_create(
-                tournament_id=tournaments[summary.tournament],
-                defaults={
-                    'buyin': summary.buyin,
-                    'prize_part': summary.prize_part,
-                    'rake': summary.rake,
-                    'bounty_part': summary.bounty_part,
-                    'place': summary.place,
-                    'received': summary.received,
-                },
-            )
-            if created:
-                added.add(summary.tournament)
-        return added
+        first = {summary.tournament: summary for summary in reversed(summaries)}
+        known = _summarized([tournaments[number] for number in first])
+        fresh = [
+            summary
+            for number, summary in first.items()
+            if tournaments[number] not in known
+        ]
+        models.Summary.objects.bulk_create(
+            _stored(summary, tournaments[summary.tournament]) for summary in fresh
+        )
+        return {summary.tournament for summary in fresh}
+
+
+def _summarized(tournaments: list[UUID]) -> set[UUID]:
+    """Returns the tournaments among those given that already have a summary."""
+    kept = models.Summary.objects.filter(tournament_id__in=tournaments)
+    return set(kept.values_list('tournament_id', flat=True))
+
+
+def _stored(summary: Summary, tournament: UUID) -> models.Summary:
+    """Returns a summary as a row of the tournament it completes."""
+    return models.Summary(
+        tournament_id=tournament,
+        buyin=summary.buyin,
+        prize_part=summary.prize_part,
+        rake=summary.rake,
+        bounty_part=summary.bounty_part,
+        place=summary.place,
+        received=summary.received,
+    )
 
 
 @final
