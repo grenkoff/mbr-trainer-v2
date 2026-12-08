@@ -17,4 +17,7 @@ class DigestNext:
 
     def deliver(self) -> bool:
         """Sums up and keeps a tournament waiting; tells whether one was."""
-        return True
+        for waiting in self._waiting.stale():
+            self._waiting.keep(waiting, self._digested.digest(waiting.tournament))
+            return True
+        return False
