@@ -2,7 +2,7 @@
 
 import datetime as dt
 from decimal import Decimal
-from typing import final
+from typing import Protocol, final
 
 import attrs
 
@@ -40,3 +40,20 @@ class Waiting:
 
     tournament: str
     version: int
+
+
+class Digests(Protocol):
+    """Tournaments waiting to be summed up, and their sums kept."""
+
+    def stale(self) -> tuple[Waiting, ...]:
+        """Returns the first tournament waiting, if any."""
+
+    def keep(self, waiting: Waiting, digest: Digest) -> None:
+        """Keeps the sums of a tournament waiting."""
+
+
+class Digested(Protocol):
+    """Tournaments summed up from their hands and solutions."""
+
+    def digest(self, tournament: str) -> Digest:
+        """Returns the opponents and Hero's decisions of a tournament summed up."""
