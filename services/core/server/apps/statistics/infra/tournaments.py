@@ -89,16 +89,17 @@ def _tournament(played: Played) -> Tournament:
 
 def _seen(hands: Sequence[Hand], chosen: Chosen) -> tuple[Seen, ...]:
     """Returns the hands as the players chosen sat in them."""
+    played = ((hand, preflop(hand)) for hand in hands)
     return tuple(
         Seen(
             final=hand.final_stage,
             position=seat.position,
             depth=seat.stack / hand.big_blind,
-            moves=preflop(hand),
+            moves=moves,
             player=seat.name,
             cards=cards(hand, seat.name),
         )
-        for hand in hands
+        for hand, moves in played
         for seat in hand.seats
         if chosen(seat.name)
     )
