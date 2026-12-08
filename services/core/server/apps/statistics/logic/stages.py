@@ -3,7 +3,7 @@
 import math
 import operator
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Final, final
 
 import attrs
@@ -11,6 +11,7 @@ import attrs
 from server.apps.statistics.logic.preflop import Seen
 
 type Row = tuple[str, Counter[str]]
+type Counted = tuple[Seen, Counter[str]]
 
 POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _BUCKETS: Final = (
@@ -53,37 +54,45 @@ class Preflop:
         return [seen for seen in self._seen if seen.final is final]
 
     def _stage(self, name: str, seen: Sequence[Seen]) -> Stage:
-        """Returns the counts of the hands of one stage."""
+        """Returns the counts of the hands of one stage, each hand counted once."""
+        counted = [(one, one.counts()) for one in seen]
         return Stage(
             name=name,
-            total=_summed(seen),
-            positions=_rows(seen, POSITIONS, operator.attrgetter('position')),
-            stacks=_rows(seen, BUCKETS, lambda one: bucket(one.depth)),
+            total=_summed(counts for _, counts in counted),
+            positions=_rows(counted, POSITIONS, operator.attrgetter('position')),
+            stacks=_rows(counted, BUCKETS, lambda one: bucket(one.depth)),
         )
 
 
 def _rows(
-    seen: Sequence[Seen],
+    counted: Sequence[Counted],
     labels: Sequence[str],
     label: Callable[[Seen], str],
 ) -> tuple[Row, ...]:
     """Returns the counts of every label that has hands, in the order of labels."""
-    rows = ((name, _summed(_labelled(seen, label, name))) for name in labels)
-    return tuple((name, counts) for name, counts in rows if counts)
+    totals = _totals(counted, labels, label)
+    rows = ((name, +summed) for name, summed in totals.items())
+    return tuple((name, summed) for name, summed in rows if summed)
 
 
-def _labelled(
-    seen: Sequence[Seen],
+def _totals(
+    counted: Sequence[Counted],
+    labels: Sequence[str],
     label: Callable[[Seen], str],
-    name: str,
-) -> list[Seen]:
-    """Returns the hands of one label."""
-    return [one for one in seen if label(one) == name]
+) -> dict[str, Counter[str]]:
+    """Returns the counts of the hands added up by label, for every label given."""
+    totals: dict[str, Counter[str]] = {name: Counter() for name in labels}
+    for one, tally in counted:
+        totals.get(label(one), Counter()).update(tally)
+    return totals
 
 
-def _summed(seen: Sequence[Seen]) -> Counter[str]:
-    """Returns the counts of the hands added up."""
-    return sum((one.counts() for one in seen), Counter())
+def _summed(counted: Iterable[Counter[str]]) -> Counter[str]:
+    """Returns the counts of the hands added up, the zeros left out."""
+    total: Counter[str] = Counter()
+    for counts in counted:
+        total.update(counts)
+    return +total
 
 
 def bucket(depth: float) -> str:
