@@ -1,11 +1,15 @@
 """Tests of the hand histories kept in the database."""
 
+import msgspec
 import pytest
 
+from server.apps.histories import models
 from server.apps.histories.infra.histories import StoredHistories
 from server.apps.histories.logic.batch import ImportReport
+from server.apps.histories.logic.hand_text import HandText
 from server.apps.histories.logic.usecases.import_upload import ImportUpload
 from server.apps.histories.public.events import HISTORIES_IMPORTED
+from server.apps.histories.public.hands import Hand
 from server.common.outbox.models import Event
 from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import FORCED, HISTORY_FILE, SUMMARY
@@ -73,3 +77,13 @@ def test_upload_tells_other_modules_its_facts(imported: ImportUpload) -> None:
         'BR1000000002',
     ]
     assert events[1].payload['setups'] == []
+
+
+def test_upload_keeps_every_hand_as_read(imported: ImportUpload) -> None:
+    imported(_HANDS, HISTORY_FILE.encode())
+
+    kept = models.Hand.objects.order_by('number').values_list('raw', 'parsed')
+
+    reading = msgspec.msgpack.Decoder(Hand)
+    read = [reading.decode(parsed) for _, parsed in kept if parsed]
+    assert read == [HandText(raw).hand() for raw, _ in kept]
