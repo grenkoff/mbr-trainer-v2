@@ -2,11 +2,14 @@
 
 from typing import Final
 
+from django.core.management import call_command
+
 from server.apps.histories.infra.histories import StoredHistories
 from server.apps.histories.logic.usecases.import_upload import ImportUpload
 from server.apps.library.infra.queue import StoredQueue
 from server.apps.library.logic.queue import Solved
 from server.common.outbox.outbox import StoredOutbox
+from tests.signals import Terminating
 from tests.test_apps.test_histories.samples import HISTORY_FILE
 from tests.test_apps.test_library.setups import queued
 
@@ -30,3 +33,9 @@ def solve_shove() -> None:
     )
     queue = StoredQueue(StoredOutbox())
     queue.finish(queue.claim()[0], solved)
+
+
+def summed_up() -> None:
+    """Relays the facts of the upload and sums up every tournament waiting."""
+    call_command('relay_events', stdout=Terminating())
+    call_command('digest_tournaments', stdout=Terminating())

@@ -6,13 +6,14 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from tests.test_apps.test_statistics.solved import solve_shove
+from tests.test_apps.test_statistics.solved import solve_shove, summed_up
 
 
 @pytest.fixture
 def solved(db: None) -> None:
     """Uploads the hands of a tournament and solves its final-table hand."""
     solve_shove()
+    summed_up()
 
 
 @pytest.mark.usefixtures('solved')

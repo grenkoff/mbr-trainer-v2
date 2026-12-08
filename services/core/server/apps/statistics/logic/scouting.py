@@ -57,3 +57,10 @@ class Digested(Protocol):
 
     def digest(self, tournament: str) -> Digest:
         """Returns the opponents and Hero's decisions of a tournament summed up."""
+
+
+class Scouting(Protocol):
+    """Opponents of every tournament summed up."""
+
+    def scouted(self) -> tuple[Scouted, ...]:
+        """Returns the opponents of every tournament summed up."""

@@ -10,7 +10,7 @@ from django.urls import reverse
 from server.apps.histories.infra.tournaments import StoredTournaments
 from server.apps.library.infra.solutions import StoredSolutions
 from server.apps.statistics.infra.tournaments import RivalTournaments
-from tests.test_apps.test_statistics.solved import solve_shove
+from tests.test_apps.test_statistics.solved import solve_shove, summed_up
 
 _PAGE: Final = reverse('statistics:opponents')
 _GRID: Final = 'title="99: 1"'
@@ -20,6 +20,7 @@ _GRID: Final = 'title="99: 1"'
 def solved(db: None) -> None:
     """Uploads the hands of a tournament and solves its final-table hand."""
     solve_shove()
+    summed_up()
 
 
 @pytest.mark.usefixtures('solved')
