@@ -7,7 +7,7 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.decisions import FOLD, OTHER, PLAY, Scored
+from server.apps.statistics.logic.decisions import FOLD, OTHER, PLAY, Pile, Scored
 from server.apps.statistics.logic.stages import BUCKETS, POSITIONS, bucket
 
 _KINDS: Final = ('open', 'call', 'overcall')
@@ -43,7 +43,11 @@ class Line:
 class Rivals:
     """Push/fold decisions of the opponents, summed up by kind."""
 
-    _scored: Sequence[Scored]
+    _scored: Sequence[Scored] | Sequence[Pile]
+
+    def pooled(self) -> tuple[Pile, ...]:
+        """Returns the decisions summed up together by kind, position and bucket."""
+        return ()
 
     def positions(self) -> tuple[Line, ...]:
         """Returns the rows of every kind by position, each kind with its total."""

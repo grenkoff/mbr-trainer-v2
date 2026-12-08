@@ -2,7 +2,7 @@
 
 import datetime as dt
 import math
-from typing import Final, final
+from typing import Final, Protocol, final
 
 import attrs
 
@@ -94,3 +94,52 @@ class Scored:
     def share(self) -> float:
         """Returns the share of all combos the solver plays."""
         return math.sumprod(self.choice.plays, _WEIGHTS) / _COMBOS
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Sums:
+    """Decisions summed up: all, pushes or folds, played, HRC plays, other, shown."""
+
+    scored: int = 0
+    decisions: int = 0
+    played: int = 0
+    hrc: float = 0
+    other: int = 0
+    shown: int = 0
+    folds: int = 0
+    loss: float = 0
+
+
+class Decided(Protocol):
+    """Decisions of a kind, a position and a stack, summed up."""
+
+    @property
+    def kind(self) -> str:
+        """Returns the kind of the decisions."""
+
+    @property
+    def position(self) -> str:
+        """Returns the position of the decisions."""
+
+    @property
+    def depth(self) -> float:
+        """Returns the stack in play of the decisions in bb."""
+
+    def sums(self) -> Sums:
+        """Returns the sums of the decisions."""
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Pile:
+    """Decisions of one kind, position and bucket of stacks, summed up together."""
+
+    kind: str
+    position: str
+    depth: float
+    summed: Sums
+
+    def sums(self) -> Sums:
+        """Returns the sums of the decisions of the pile."""
+        return self.summed

@@ -72,3 +72,19 @@ def test_overcalls_are_tallied_apart() -> None:
     lines = Rivals((_decision('overcall', PLAY, _SUITED),)).positions()
 
     assert [line.kind for line in lines] == ['overcall', 'overcall']
+
+
+def test_piles_tally_as_the_decisions_in_them() -> None:
+    rivals = Rivals((
+        _decision(_OPEN, PLAY, _SUITED),
+        _decision(_OPEN, FOLD, _SUITED, depth=10),
+        _decision(_OPEN, OTHER, depth=4),
+        _decision(_CALL, PLAY, ('7c', '2d')),
+        _decision(_CALL, FOLD),
+    ))
+
+    piles = rivals.pooled()
+
+    assert len(piles) == 3
+    assert Rivals(piles).positions() == rivals.positions()
+    assert Rivals(piles).depths() == rivals.depths()
