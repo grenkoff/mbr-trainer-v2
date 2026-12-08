@@ -9,6 +9,7 @@ from django.db import models as db
 from django.db import transaction
 
 from server.apps.histories.public.events import HistoriesImported
+from server.apps.library.public.events import SetupSolved
 from server.apps.statistics import models
 from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.scouting import Digest, Scouted, Waiting
@@ -92,3 +93,5 @@ class SolvedDigests:
 
     def receive(self, envelope: Envelope) -> None:
         """Marks the tournament of the hand solved as waiting."""
+        fact = msgspec.convert(envelope.payload, SetupSolved)
+        _marked((fact.tournament,))
