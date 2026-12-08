@@ -1,15 +1,19 @@
 """Hands the opponents showed after calling a shove or open-shoving, on the grid."""
 
-from collections import Counter
+import itertools
+from collections import Counter, defaultdict
 from collections.abc import Sequence
-from typing import Protocol, final
+from typing import Final, Protocol, final
 
 import attrs
 
-from server.apps.statistics.logic.classes import CLASSES, Holding
+from server.apps.statistics.logic.classes import CLASSES
 from server.apps.statistics.logic.mistakes import ANY
-from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.stages import bucket
+
+type Key = tuple[bool, str, str]
+
+_KINDS: Final = ('call', 'shove')
 
 
 @final
@@ -52,8 +56,8 @@ class Shown:
     held: Counter[int]
 
     def classes(self, kind: str) -> Counter[int]:
-        """Returns the classes shown after a line of the kind of the pile."""
-        return self.held
+        """Returns the classes shown after a line of a kind, if it is the pile's."""
+        return self.held if kind == self.kind else Counter()
 
 
 @final
@@ -61,22 +65,31 @@ class Shown:
 class Showing:
     """Hands of the opponents, counted by the class they showed."""
 
-    _seen: Sequence[Seen] | Sequence[Shown]
+    _seen: Sequence[Shows]
 
     def pooled(self) -> tuple[Shown, ...]:
         """Returns the hands shown counted together by stage, kind and bucket."""
-        return ()
+        firsts: dict[Key, Shown] = {}
+        held: defaultdict[Key, Counter[int]] = defaultdict(Counter)
+        for pile in itertools.starmap(_pile, itertools.product(self._seen, _KINDS)):
+            key = (pile.final, pile.kind, bucket(pile.depth))
+            firsts.setdefault(key, pile)
+            held[key].update(pile.held)
+        return tuple(
+            attrs.evolve(first, held=held[key])
+            for key, first in firsts.items()
+            if held[key]
+        )
 
     def counts(self, sight: Sight) -> tuple[int, ...]:
         """Returns how many times each of the 169 classes was shown in a sight."""
-        kept = (one for one in self._shown(sight) if sight.keeps(one.depth))
-        shown = Counter(Holding(one.cards).index() for one in kept)
+        shown: Counter[int] = Counter()
+        for one in self._seen:
+            if one.final is sight.final and sight.keeps(one.depth):
+                shown.update(one.classes(sight.kind))
         return tuple(shown[index] for index in CLASSES)
 
-    def _shown(self, sight: Sight) -> list[Seen]:
-        """Returns the hands shown at the stage and of the kind of a sight."""
-        return [
-            one
-            for one in self._seen
-            if one.final is sight.final and sight.kind in one.showed()
-        ]
+
+def _pile(one: Shows, kind: str) -> Shown:
+    """Returns the hand of one seat shown after a line of a kind, as a pile."""
+    return Shown(one.final, kind, one.depth, one.classes(kind))
