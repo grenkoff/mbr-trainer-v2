@@ -6,11 +6,9 @@ from server.apps.histories.infra.tournaments import StoredTournaments
 from server.apps.library.infra.solutions import StoredSolutions
 from server.apps.statistics.infra.charts import StoredCharts
 from server.apps.statistics.infra.decisions import ScoredDecisions
+from server.apps.statistics.infra.digests import StoredDigests
 from server.apps.statistics.infra.swings import StoredSwings, SwungTournaments
-from server.apps.statistics.infra.tournaments import (
-    HistoriesTournaments,
-    RivalTournaments,
-)
+from server.apps.statistics.infra.tournaments import HistoriesTournaments
 from server.apps.statistics.logic.usecases.show_leaks import ShowLeaks
 from server.apps.statistics.logic.usecases.show_mistakes import (
     ShowMistake,
@@ -28,6 +26,5 @@ def inject(container: punq.Container) -> None:
     decisions = ScoredDecisions(StoredTournaments(), StoredSolutions())
     container.register(ShowMistakes, instance=ShowMistakes(decisions))
     container.register(ShowMistake, instance=ShowMistake(decisions))
-    rivals = RivalTournaments(StoredTournaments(), StoredSolutions())
-    container.register(ShowOpponents, instance=ShowOpponents(rivals))
+    container.register(ShowOpponents, instance=ShowOpponents(StoredDigests()))
     container.register(ShowLeaks, instance=ShowLeaks(StoredCharts()))
