@@ -48,6 +48,22 @@
     @apply w-full px-4 lg:px-8;
   }
 
+  .ds-page {
+    @apply flex-1 py-8;
+  }
+
+  .ds-screen {
+    @apply lg:h-dvh;
+
+    & .ds-page {
+      @apply lg:min-h-0 lg:py-4;
+    }
+
+    & .ds-footer {
+      @apply lg:hidden;
+    }
+  }
+
   .ds-heading {
     @apply font-heading text-3xl font-bold tracking-tight text-ink;
   }

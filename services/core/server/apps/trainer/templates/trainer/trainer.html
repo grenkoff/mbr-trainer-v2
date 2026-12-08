@@ -1,8 +1,9 @@
 {% extends "site/layout.html" %}
 {% load static %}
 {% block title %}Тренажёр{% endblock title %}
+{% block screen %}ds-screen{% endblock screen %}
 {% block content %}
-  <h1 class="ds-heading mb-6">Тренажёр пуш/фолд</h1>
+  <h1 class="ds-heading mb-6 lg:sr-only">Тренажёр пуш/фолд</h1>
   <script
     type="module"
     src="{% static 'components/site-old-address.js' %}"
@@ -15,226 +16,240 @@
     >Оппоненты</a>
     <a data-hash="trainer/" href="{% url 'statistics:mistakes' %}">Раздача</a>
   </site-old-address>
-  <section class="ds-card mb-8">
-    <form
-      method="get"
-      action="{% url 'trainer:trainer' %}"
-      class="flex flex-wrap items-end gap-4"
-    >
-      {% for field in form %}
-        <label class="ds-field">
-          <span>{{ field.label }}</span>
-          {{ field }}
-        </label>
-      {% endfor %}
-      <div>
-        <button type="submit" class="ds-button">Раздать</button>
-      </div>
-    </form>
-    {% if form.errors %}
-      <p class="ds-alert mt-4">Проверьте настройки: значения вне допустимых.</p>
-    {% endif %}
-  </section>
-  {% if problem %}
-    <p class="ds-alert">{{ problem }}</p>
-  {% endif %}
   <script
     type="module"
     src="{% static 'components/site-trainer.js' %}"
   ></script>
-  <site-trainer class="block">
-    {% if felt %}
-      <section class="ds-card mb-8">
-        <p class="ds-muted mb-4">Блайнды {{ blinds }}</p>
-        <div
-          data-felt
-          class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-6 text-felt-ink"
+  <site-trainer class="flex flex-col gap-4 lg:grid lg:h-full lg:grid-cols-12">
+    <div class="flex flex-col gap-4 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto">
+      <section class="ds-card">
+        <form
+          method="get"
+          action="{% url 'trainer:trainer' %}"
+          class="flex flex-wrap items-end gap-4 lg:grid lg:grid-cols-2 lg:gap-2"
         >
-          {% for place in felt.places %}
-            <div class="{{ place.where }} flex flex-col items-center rounded-control p-2 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
-              <span>
-                {% if place.state == 'hero' %}
-                  <strong>{{ place.position }} (вы)</strong>
-                {% else %}
-                  {{ place.position }}
-                {% endif %}
-                {% if place.button %}
-                  <span
-                    aria-label="Дилер"
-                    class="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-spade"
-                  >D</span>
-                {% endif %}
-              </span>
-              <span
-                data-bb="{{ place.stack.bb }}"
-                data-chips="{{ place.stack.chips }}"
-                class="cursor-pointer"
-              >{{ place.stack.bb }}</span>
-              {% if place.state == 'all-in' %}
-                <strong>ALL-IN</strong>
-              {% endif %}
-              {% if covers and place.cover %}
-                <span class="text-xs">{{ place.cover }}</span>
-              {% endif %}
-            </div>
+          {% for field in form %}
+            <label class="ds-field min-w-0">
+              <span>{{ field.label }}</span>
+              {{ field }}
+            </label>
           {% endfor %}
-          <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
-            <span>Банк</span>
-            <strong
-              data-bb="{{ felt.pot.bb }}"
-              data-chips="{{ felt.pot.chips }}"
-              class="cursor-pointer"
-            >{{ felt.pot.bb }}</strong>
+          <div>
+            <button type="submit" class="ds-button">Раздать</button>
           </div>
-        </div>
-        <p class="mb-4">
-          Ваши карты:
-          {% for rank, suit, colour in felt.hole %}
-            <span
-              class="{{ colour }} inline-block rounded-control bg-card px-2 py-1 font-bold shadow-card"
-            >{{ rank }}{{ suit }}</span>
-          {% endfor %}
-        </p>
-        <p class="mb-4">{{ question }}</p>
-        {% if deal %}
-          <form
-            method="post"
-            action="{{ request.get_full_path }}"
-            class="flex gap-4"
-          >
-            {% csrf_token %}
-            <input type="hidden" name="deal" value="{{ deal }}">
-            <button type="submit" name="choice" value="play" class="ds-button">
-              {{ play }}
-            </button>
-            <button
-              type="submit"
-              name="choice"
-              value="fold"
-              class="ds-button-quiet"
-            >
-              Фолд
-            </button>
-          </form>
+        </form>
+        {% if form.errors %}
+          <p class="ds-alert mt-4">Проверьте настройки: значения вне допустимых.</p>
         {% endif %}
       </section>
-    {% endif %}
-    {% if verdict %}
-      <section class="ds-card">
-        <h2 class="ds-subheading mb-2">{{ verdict.title }}</h2>
-        <p class="ds-muted mb-2">{{ verdict.detail }}</p>
-        <p class="mb-4">{{ rating }}</p>
-        <dl class="mb-4 grid grid-cols-2 gap-2">
-          <dt>EV: {{ play|lower }}</dt>
-          <dd>{{ verdict.play }} BI</dd>
-          <dt>EV: фолд</dt>
-          <dd>{{ verdict.fold }} BI</dd>
-          <dt>Разница</dt>
-          <dd>{{ verdict.gap }} BI</dd>
-          <dt>Солвер играет</dt>
-          <dd>{{ verdict.share }}</dd>
-        </dl>
-        <a href="?{{ request.GET.urlencode }}" class="ds-button" data-next
-        >Следующая раздача</a>
-      </section>
-      <section class="ds-card mt-8">
-        <h2 class="ds-subheading mb-4">{{ range.name }}</h2>
-        {% include "trainer/grid.html" with rows=range.plays %}
-        <details>
-          <summary>EV: розыгрыш минус фолд</summary>
-          {% include "trainer/grid.html" with rows=range.gains %}
-        </details>
-      </section>
-    {% endif %}
-  </site-trainer>
-  {% if ratings %}
-    <section class="ds-card mt-8">
-      <h2 class="ds-subheading mb-4">Рейтинг</h2>
-      <table class="mb-2 w-full text-left">
-        <thead>
-          <tr>
-            <th>Игроков</th>
-            <th>Рейтинг</th>
-            <th>Ответов</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for players, rating, games in ratings %}
-            <tr>
-              <td>{{ players }}</td>
-              <td>{{ rating }}</td>
-              <td>{{ games }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p class="ds-muted">{{ totals }}</p>
-    </section>
-    <section class="ds-card mt-8">
-      <h2 class="ds-subheading mb-4">Рейтинг за {{ table }} игроков</h2>
-      {% if curve %}
-        <svg
-          viewBox="0 0 100 40"
-          preserveAspectRatio="none"
-          class="mb-4 h-16 w-full fill-none stroke-accent"
-          role="img"
-          aria-label="Рейтинг за последние ответы"
-        >
-          <polyline points="{{ curve }}" vector-effect="non-scaling-stroke" />
-        </svg>
+      {% if ratings %}
+        <section class="ds-card">
+          <h2 class="ds-subheading mb-4">Рейтинг</h2>
+          <table class="mb-2 w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th>Игроков</th>
+                <th>Рейтинг</th>
+                <th>Ответов</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for players, rating, games in ratings %}
+                <tr>
+                  <td>{{ players }}</td>
+                  <td>{{ rating }}</td>
+                  <td>{{ games }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p class="ds-muted text-sm">{{ totals }}</p>
+        </section>
       {% endif %}
-      <dl class="mb-4 grid grid-cols-2 gap-2">
-        <dt class="ds-muted">Лучший</dt>
-        <dd>{{ peak }}</dd>
-        <dt class="ds-muted">Сегодня</dt>
-        <dd>{{ today }}</dd>
-      </dl>
-      <table class="mb-4 w-full text-left text-sm">
-        <thead>
-          <tr>
-            <th></th>
-            <th>Ответов</th>
-            <th>Верно</th>
-            <th>Потеря, BI</th>
-            <th>На ответ, mBI</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in tallies %}
-            <tr>
-              {% for cell in row %}
-                <td>{{ cell }}</td>
+    </div>
+    <div class="flex flex-col gap-4 lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
+      {% if problem %}
+        <p class="ds-alert">{{ problem }}</p>
+      {% endif %}
+      {% if felt %}
+        <section class="ds-card">
+          <p class="ds-muted mb-2">Блайнды {{ blinds }}</p>
+          <div
+            data-felt
+            class="mb-4 grid grid-cols-5 grid-rows-3 gap-2 rounded-full bg-felt px-8 py-4 text-felt-ink"
+          >
+            {% for place in felt.places %}
+              <div class="{{ place.where }} flex flex-col items-center rounded-control p-1 text-center{% if place.state == 'folded' %} opacity-50{% endif %}{% if place.state == 'hero' %} ring-2 ring-accent{% endif %}">
+                <span>
+                  {% if place.state == 'hero' %}
+                    <strong>{{ place.position }} (вы)</strong>
+                  {% else %}
+                    {{ place.position }}
+                  {% endif %}
+                  {% if place.button %}
+                    <span
+                      aria-label="Дилер"
+                      class="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-card text-spade"
+                    >D</span>
+                  {% endif %}
+                </span>
+                <span
+                  data-bb="{{ place.stack.bb }}"
+                  data-chips="{{ place.stack.chips }}"
+                  class="cursor-pointer"
+                >{{ place.stack.bb }}</span>
+                {% if place.state == 'all-in' %}
+                  <strong>ALL-IN</strong>
+                {% endif %}
+                {% if covers and place.cover %}
+                  <span class="text-xs">{{ place.cover }}</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+            <div class="col-start-3 row-start-2 flex flex-col items-center justify-center">
+              <span>Банк</span>
+              <strong
+                data-bb="{{ felt.pot.bb }}"
+                data-chips="{{ felt.pot.chips }}"
+                class="cursor-pointer"
+              >{{ felt.pot.bb }}</strong>
+            </div>
+          </div>
+          <p class="mb-2">{{ question }}</p>
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <p>
+              Ваши карты:
+              {% for rank, suit, colour in felt.hole %}
+                <span
+                  class="{{ colour }} inline-block rounded-control bg-card px-2 py-1 font-bold shadow-card"
+                >{{ rank }}{{ suit }}</span>
               {% endfor %}
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <h3 class="ds-subheading mb-2">Последние ответы</h3>
-      <table class="mb-4 w-full text-left text-sm">
-        <tbody>
-          {% for row in latest %}
-            <tr>
-              {% for cell in row %}
-                <td>{{ cell }}</td>
+            </p>
+            {% if deal %}
+              <form
+                method="post"
+                action="{{ request.get_full_path }}"
+                class="flex gap-4"
+              >
+                {% csrf_token %}
+                <input type="hidden" name="deal" value="{{ deal }}">
+                <button type="submit" name="choice" value="play" class="ds-button">
+                  {{ play }}
+                </button>
+                <button
+                  type="submit"
+                  name="choice"
+                  value="fold"
+                  class="ds-button-quiet"
+                >
+                  Фолд
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+    <div class="flex flex-col gap-4 lg:col-span-4 lg:min-h-0 lg:overflow-y-auto">
+      {% if verdict %}
+        <section class="ds-card">
+          <div class="mb-2 flex items-start justify-between gap-4">
+            <div>
+              <h2 class="ds-subheading">{{ verdict.title }}</h2>
+              <p class="ds-muted text-sm">{{ verdict.detail }}</p>
+            </div>
+            <a href="?{{ request.GET.urlencode }}" class="ds-button shrink-0" data-next
+            >Следующая раздача</a>
+          </div>
+          <p class="mb-2 text-sm">{{ rating }}</p>
+          <dl class="grid grid-cols-4 gap-x-2 gap-y-1 text-sm">
+            <dt>EV: {{ play|lower }}</dt>
+            <dd>{{ verdict.play }} BI</dd>
+            <dt>EV: фолд</dt>
+            <dd>{{ verdict.fold }} BI</dd>
+            <dt>Разница</dt>
+            <dd>{{ verdict.gap }} BI</dd>
+            <dt>Солвер играет</dt>
+            <dd>{{ verdict.share }}</dd>
+          </dl>
+        </section>
+        <section class="ds-card">
+          <h2 class="ds-subheading mb-4">{{ range.name }}</h2>
+          {% include "trainer/grid.html" with rows=range.plays %}
+          <details>
+            <summary>EV: розыгрыш минус фолд</summary>
+            {% include "trainer/grid.html" with rows=range.gains %}
+          </details>
+        </section>
+      {% endif %}
+      {% if ratings %}
+        <section class="ds-card">
+          <h2 class="ds-subheading mb-4">Рейтинг за {{ table }} игроков</h2>
+          {% if curve %}
+            <svg
+              viewBox="0 0 100 40"
+              preserveAspectRatio="none"
+              class="mb-4 h-16 w-full fill-none stroke-accent"
+              role="img"
+              aria-label="Рейтинг за последние ответы"
+            >
+              <polyline points="{{ curve }}" vector-effect="non-scaling-stroke" />
+            </svg>
+          {% endif %}
+          <dl class="mb-4 grid grid-cols-2 gap-2">
+            <dt class="ds-muted">Лучший</dt>
+            <dd>{{ peak }}</dd>
+            <dt class="ds-muted">Сегодня</dt>
+            <dd>{{ today }}</dd>
+          </dl>
+          <table class="mb-4 w-full border-separate border-spacing-x-2 text-left text-sm">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Ответов</th>
+                <th>Верно</th>
+                <th>Потеря, BI</th>
+                <th>На ответ, mBI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in tallies %}
+                <tr>
+                  {% for cell in row %}
+                    <td>{{ cell }}</td>
+                  {% endfor %}
+                </tr>
               {% endfor %}
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <form
-        method="post"
-        action="{% url 'trainer:clear' %}"
-        class="flex flex-wrap items-center gap-4"
-      >
-        {% csrf_token %}
-        <label class="ds-field">
-          {{ clearing.confirm }}
-          <span>{{ clearing.confirm.label }}</span>
-        </label>
-        <button type="submit" class="ds-button-quiet">
-          Сбросить статистику
-        </button>
-      </form>
-    </section>
-  {% endif %}
+            </tbody>
+          </table>
+          <h3 class="ds-subheading mb-2">Последние ответы</h3>
+          <table class="mb-4 w-full text-left text-sm">
+            <tbody>
+              {% for row in latest %}
+                <tr>
+                  {% for cell in row %}
+                    <td>{{ cell }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <form
+            method="post"
+            action="{% url 'trainer:clear' %}"
+            class="flex flex-wrap items-center gap-4"
+          >
+            {% csrf_token %}
+            <label class="ds-field">
+              {{ clearing.confirm }}
+              <span>{{ clearing.confirm.label }}</span>
+            </label>
+            <button type="submit" class="ds-button-quiet">
+              Сбросить статистику
+            </button>
+          </form>
+        </section>
+      {% endif %}
+    </div>
+  </site-trainer>
 {% endblock content %}
