@@ -92,4 +92,5 @@ class Shown:
     def _square(self, index: int, play: float) -> Square:
         """Returns a class of the grid: label, shade and whether Hero holds it."""
         shade = SHADES[round(play * _QUARTERS)]
-        return (Cell(index).label(), shade, index == self._scored.cell())
+        label = Cell(index).label()
+        return (label, shade, label == self._scored.label())
