@@ -1,21 +1,29 @@
 """Tournaments kept by histories, as other modules read them."""
 
 from collections import defaultdict
-from typing import final
+from typing import Final, final
 
 import attrs
-from django.db.models import QuerySet
+import msgspec
+from django.db.models import Case, QuerySet, TextField, Value, When
 
 from server.apps.histories import models
 from server.apps.histories.logic.hand_text import HandText
 from server.apps.histories.public.hands import Hand
 from server.apps.histories.public.tournaments import Played, Summary
 
+_READING: Final = msgspec.msgpack.Decoder(Hand)
+_UNREAD: Final = Case(
+    When(parsed__isnull=True, then='raw'),
+    default=Value(''),
+    output_field=TextField(),
+)
+
 
 @final
 @attrs.define(slots=True, frozen=True)
 class StoredTournaments:
-    """Facade: every tournament kept, its hands read again from their text."""
+    """Facade: every tournament kept with its hands as read when uploaded."""
 
     def played(self) -> tuple[Played, ...]:
         """Returns every tournament with its summary and hands in the order played."""
@@ -60,13 +68,21 @@ class StoredTournaments:
         chosen: QuerySet[models.Tournament],
     ) -> defaultdict[str, list[Hand]]:
         """Returns the hands of every tournament chosen in the order played."""
-        texts = (
+        rows = (
             models.Hand.objects
             .filter(tournament__in=chosen)
             .order_by('played_at', 'number')
-            .values_list('tournament__number', 'raw')
+            .annotate(text=_UNREAD)
+            .values_list('tournament__number', 'parsed', 'text')
         )
         hands: defaultdict[str, list[Hand]] = defaultdict(list)
-        for number, raw in texts:
-            hands[number].append(HandText(raw).hand())
+        for number, parsed, text in rows:
+            hands[number].append(_hand(parsed, text))
         return hands
+
+
+def _hand(parsed: bytes | memoryview | None, text: str) -> Hand:
+    """Returns a hand as kept, or read from its text when kept before its reading."""
+    if parsed is None:
+        return HandText(text).hand()
+    return _READING.decode(parsed)
