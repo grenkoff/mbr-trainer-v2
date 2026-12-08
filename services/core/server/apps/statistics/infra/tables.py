@@ -1,17 +1,20 @@
 """Hands of histories and solutions of library as the statistics read them."""
 
+from collections.abc import Callable, Sequence
 from typing import Final
 
 from server.apps.histories.public.hands import Hand, Seat
 from server.apps.library.public.solutions import Solution
 from server.apps.statistics.logic.decisions import Choice, Plan, Scored, Table
-from server.apps.statistics.logic.preflop import HERO, Move
+from server.apps.statistics.logic.preflop import HERO, Move, Seen
 from server.apps.statistics.logic.scoring import Scoring
 from server.apps.statistics.logic.stages import POSITIONS
 
 _PREFLOP: Final = 'PRE'
 _BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
 _HOLDING: Final = 2
+
+type Chosen = Callable[[str], bool]
 
 
 def preflop(hand: Hand) -> tuple[Move, ...]:
@@ -60,6 +63,24 @@ def plan(solution: Solution) -> Plan:
         for decision in solution.decisions
     )
     return Plan(solution.seats, tuple(choices), forced=solution.forced)
+
+
+def seen(hands: Sequence[Hand], chosen: Chosen) -> tuple[Seen, ...]:
+    """Returns the hands as the players chosen sat in them."""
+    played = ((hand, preflop(hand)) for hand in hands)
+    return tuple(
+        Seen(
+            final=hand.final_stage,
+            position=seat.position,
+            depth=seat.stack / hand.big_blind,
+            moves=moves,
+            player=seat.name,
+            cards=cards(hand, seat.name),
+        )
+        for hand, moves in played
+        for seat in hand.seats
+        if chosen(seat.name)
+    )
 
 
 def _order(seat: Seat) -> int:

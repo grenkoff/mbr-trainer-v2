@@ -1,6 +1,6 @@
 """Tournaments read through the facades of histories and library."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import final
 
 import attrs
@@ -9,14 +9,13 @@ from server.apps.histories.public.hands import Hand
 from server.apps.histories.public.tournaments import Played
 from server.apps.histories.public.tournaments import Tournaments as Kept
 from server.apps.library.public.solutions import Solutions
-from server.apps.statistics.infra.tables import cards, decisions, plan, preflop
+from server.apps.statistics.infra.tables import decisions, plan, seen
 from server.apps.statistics.logic.decisions import Plan, Scored
-from server.apps.statistics.logic.preflop import HERO, Seen
+from server.apps.statistics.logic.preflop import HERO
 from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.tournaments import Tournament
 
 type Plans = Mapping[str, Plan]
-type Chosen = Callable[[str], bool]
 
 
 @final
@@ -52,7 +51,7 @@ class RivalTournaments:
         return tuple(
             attrs.evolve(
                 _tournament(one),
-                others=_seen(one.hands, _rival),
+                others=seen(one.hands, _rival),
                 rivals=_rivals(one.hands, plans),
             )
             for one in played
@@ -83,25 +82,7 @@ def _tournament(played: Played) -> Tournament:
             )
             for summary in played.summary
         ),
-        seen=_seen(played.hands, lambda name: name == HERO),
-    )
-
-
-def _seen(hands: Sequence[Hand], chosen: Chosen) -> tuple[Seen, ...]:
-    """Returns the hands as the players chosen sat in them."""
-    played = ((hand, preflop(hand)) for hand in hands)
-    return tuple(
-        Seen(
-            final=hand.final_stage,
-            position=seat.position,
-            depth=seat.stack / hand.big_blind,
-            moves=moves,
-            player=seat.name,
-            cards=cards(hand, seat.name),
-        )
-        for hand, moves in played
-        for seat in hand.seats
-        if chosen(seat.name)
+        seen=seen(played.hands, lambda name: name == HERO),
     )
 
 
