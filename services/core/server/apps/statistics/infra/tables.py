@@ -11,6 +11,7 @@ from server.apps.statistics.logic.stages import POSITIONS
 
 _PREFLOP: Final = 'PRE'
 _BETTING: Final = frozenset(('fold', 'check', 'call', 'bet', 'raise'))
+_HOLDING: Final = 2
 
 
 def preflop(hand: Hand) -> tuple[Move, ...]:
@@ -23,10 +24,14 @@ def preflop(hand: Hand) -> tuple[Move, ...]:
 
 
 def cards(hand: Hand, player: str) -> tuple[str, ...]:
-    """Returns the cards of a player: Hero's dealt, another's shown, or none."""
+    """Returns the cards of a player: Hero's dealt, another's both shown, or none."""
     if player == HERO:
         return hand.cards
-    shown = (one.cards for one in hand.shown if one.name == player)
+    shown = (
+        one.cards
+        for one in hand.shown
+        if one.name == player and len(one.cards) == _HOLDING
+    )
     return next(shown, ())
 
 
