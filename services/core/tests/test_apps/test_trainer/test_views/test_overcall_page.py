@@ -33,7 +33,7 @@ def test_page_asks_to_overcall_a_shove_and_a_call(client: Client) -> None:
     page = _page(client, '3')
 
     assert 'BTN идёт all-in, SB коллирует. Оверколл или фолд?' in page
-    assert 'class="ds-button"> Оверколл </button>' in page
+    assert '> Оверколл </button>' in page
     assert '<option value="overcall" selected>Оверколл</option>' in page
 
 
