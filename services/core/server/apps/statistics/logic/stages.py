@@ -2,7 +2,7 @@
 
 import math
 import operator
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from typing import Final, final
 
@@ -12,6 +12,7 @@ from server.apps.statistics.logic.pools import Hands, Pool
 
 type Row = tuple[str, Counter[str]]
 type Counted = tuple[Hands, Counter[str]]
+type Key = tuple[bool, str, str]
 
 POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _BUCKETS: Final = (
@@ -46,7 +47,16 @@ class Preflop:
 
     def pooled(self) -> tuple[Pool, ...]:
         """Returns the hands counted together by stage, position and bucket."""
-        return ()
+        firsts: dict[Key, Hands] = {}
+        counts: defaultdict[Key, Counter[str]] = defaultdict(Counter)
+        for one in self._seen:
+            key = (one.final, one.position, bucket(one.depth))
+            firsts.setdefault(key, one)
+            counts[key].update(one.counts())
+        return tuple(
+            Pool(first.final, first.position, first.depth, +counts[key])
+            for key, first in firsts.items()
+        )
 
     def stages(self) -> tuple[Stage, ...]:
         """Returns the stages Hero played, the Rush first."""
