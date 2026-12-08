@@ -6,6 +6,8 @@ from typing import Final, final
 
 import attrs
 
+from server.apps.statistics.logic.classes import Holding
+
 HERO: Final = 'Hero'
 _RAISES: Final = frozenset(('raise', 'bet'))
 _PUTS: Final = frozenset(('call', 'raise', 'bet'))
@@ -66,6 +68,12 @@ class Seen:
         if facing == _UNOPENED and answer == _SHOVE:
             return ('shove',)
         return ()
+
+    def classes(self, kind: str) -> Counter[int]:
+        """Returns the class of the cards shown after a line of a kind, if they were."""
+        if kind not in self.showed():
+            return Counter()
+        return Counter((Holding(self.cards).index(),))
 
     def _mine(self) -> list[Move]:
         """Returns the moves of the player."""
