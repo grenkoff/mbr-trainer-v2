@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{% static 'site/site.css' %}">
     {% block scripts %}{% endblock scripts %}
   </head>
-  <body class="flex min-h-screen flex-col">
+  <body class="flex min-h-screen flex-col {% block screen %}{% endblock screen %}">
     <header class="ds-header">
       <nav class="ds-container flex flex-wrap items-center justify-between gap-4 py-4">
         <a
@@ -26,7 +26,7 @@
         {% block tools %}{% endblock tools %}
       </nav>
     </header>
-    <main class="ds-container flex-1 py-8">
+    <main class="ds-container ds-page">
       {% block content %}{% endblock content %}
     </main>
     <footer class="ds-footer">
