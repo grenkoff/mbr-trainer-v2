@@ -78,3 +78,18 @@ def test_unknown_position_counts_in_total_only() -> None:
 
     assert rush.total[moves.HANDS] == 1
     assert rush.positions == ()
+
+
+def test_pools_count_as_the_hands_in_them() -> None:
+    seen = (
+        _seen(final=True, position='BB', depth=35),
+        _seen(final=False, position=_CUTOFF, depth=10),
+        _seen(final=False, position=_CUTOFF, depth=11),
+        _seen(final=False, position='', depth=6),
+        moves.hand(moves.hero(moves.FOLD)),
+    )
+
+    pools = Preflop(seen).pooled()
+
+    assert len(pools) == 4
+    assert Preflop(pools).stages() == Preflop(seen).stages()

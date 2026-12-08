@@ -8,10 +8,10 @@ from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.preflop import Seen
+from server.apps.statistics.logic.pools import Hands, Pool
 
 type Row = tuple[str, Counter[str]]
-type Counted = tuple[Seen, Counter[str]]
+type Counted = tuple[Hands, Counter[str]]
 
 POSITIONS: Final = ('UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 _BUCKETS: Final = (
@@ -42,18 +42,22 @@ class Stage:
 class Preflop:
     """Hands Hero sat in, counted by stage."""
 
-    _seen: Sequence[Seen]
+    _seen: Sequence[Hands]
+
+    def pooled(self) -> tuple[Pool, ...]:
+        """Returns the hands counted together by stage, position and bucket."""
+        return ()
 
     def stages(self) -> tuple[Stage, ...]:
         """Returns the stages Hero played, the Rush first."""
         staged = ((name, self._of(final=final)) for name, final in _STAGES)
         return tuple(self._stage(name, seen) for name, seen in staged if seen)
 
-    def _of(self, *, final: bool) -> list[Seen]:
+    def _of(self, *, final: bool) -> list[Hands]:
         """Returns the hands of the final table, or of the Rush."""
         return [seen for seen in self._seen if seen.final is final]
 
-    def _stage(self, name: str, seen: Sequence[Seen]) -> Stage:
+    def _stage(self, name: str, seen: Sequence[Hands]) -> Stage:
         """Returns the counts of the hands of one stage, each hand counted once."""
         counted = [(one, one.counts()) for one in seen]
         return Stage(
@@ -67,7 +71,7 @@ class Preflop:
 def _rows(
     counted: Sequence[Counted],
     labels: Sequence[str],
-    label: Callable[[Seen], str],
+    label: Callable[[Hands], str],
 ) -> tuple[Row, ...]:
     """Returns the counts of every label that has hands, in the order of labels."""
     totals = _totals(counted, labels, label)
@@ -78,7 +82,7 @@ def _rows(
 def _totals(
     counted: Sequence[Counted],
     labels: Sequence[str],
-    label: Callable[[Seen], str],
+    label: Callable[[Hands], str],
 ) -> dict[str, Counter[str]]:
     """Returns the counts of the hands added up by label, for every label given."""
     totals: dict[str, Counter[str]] = {name: Counter() for name in labels}
