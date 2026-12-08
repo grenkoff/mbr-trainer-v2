@@ -63,7 +63,9 @@ change its tokens, never the components.
 
 | Class | What it is |
 |-------|------------|
-| `ds-container` | page width with side gutters |
+| `ds-container` | the full width of the window with side gutters |
+| `ds-page` | the main area of the layout, between the header and the footer |
+| `ds-screen` | a page that fits the window from 1024 px wide: set by `{% block screen %}`, it fixes the page to the window height and hides the footer, so the columns of the page scroll inside themselves |
 | `ds-heading`, `ds-subheading` | headings |
 | `ds-muted` | secondary text |
 | `ds-link` | link |
