@@ -3,9 +3,7 @@
 import punq
 
 from server.apps.histories.infra.tournaments import StoredTournaments
-from server.apps.library.infra.solutions import StoredSolutions
 from server.apps.statistics.infra.charts import StoredCharts
-from server.apps.statistics.infra.decisions import ScoredDecisions
 from server.apps.statistics.infra.digests import StoredDigests
 from server.apps.statistics.infra.swings import StoredSwings, SwungTournaments
 from server.apps.statistics.infra.tournaments import HistoriesTournaments
@@ -23,8 +21,8 @@ def inject(container: punq.Container) -> None:
     kept = HistoriesTournaments(StoredTournaments())
     tournaments = SwungTournaments(kept, StoredSwings())
     container.register(ShowStats, instance=ShowStats(tournaments))
-    decisions = ScoredDecisions(StoredTournaments(), StoredSolutions())
-    container.register(ShowMistakes, instance=ShowMistakes(decisions))
-    container.register(ShowMistake, instance=ShowMistake(decisions))
-    container.register(ShowOpponents, instance=ShowOpponents(StoredDigests()))
+    digests = StoredDigests()
+    container.register(ShowMistakes, instance=ShowMistakes(digests))
+    container.register(ShowMistake, instance=ShowMistake(digests))
+    container.register(ShowOpponents, instance=ShowOpponents(digests))
     container.register(ShowLeaks, instance=ShowLeaks(StoredCharts()))
