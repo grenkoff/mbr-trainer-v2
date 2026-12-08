@@ -43,13 +43,6 @@ def test_tournaments_are_read_through_histories() -> None:
 
 
 @pytest.mark.usefixtures(_UPLOADED)
-def test_stats_leave_the_opponents_out() -> None:
-    played = HistoriesTournaments(StoredTournaments()).played()
-
-    assert played[0].others == ()
-
-
-@pytest.mark.usefixtures(_UPLOADED)
 def test_stats_page_shows_results_and_preflop(client: Client) -> None:
     response = client.get(_PAGE)
 

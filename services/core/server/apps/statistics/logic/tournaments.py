@@ -6,7 +6,6 @@ from typing import Protocol, final
 
 import attrs
 
-from server.apps.statistics.logic.decisions import Scored
 from server.apps.statistics.logic.preflop import Seen
 from server.apps.statistics.logic.results import Finish, Totals
 from server.apps.statistics.logic.rivals import Rivals
@@ -20,14 +19,12 @@ from server.apps.statistics.logic.yields import Curves, Finals, Returns
 @final
 @attrs.define(slots=True, frozen=True)
 class Tournament:
-    """Tournament with its start, buy-in, finish if any, Hero's hands and the rest."""
+    """Tournament with its start, buy-in, finish if any, Hero's hands and swings."""
 
     started: dt.datetime
     buyin: tuple[Decimal, ...]
     finish: tuple[Finish, ...]
     seen: tuple[Seen, ...]
-    others: tuple[Seen, ...] = ()
-    rivals: tuple[Scored, ...] = ()
     number: str = ''
     swings: Swings = attrs.field(factory=Swings)
 
