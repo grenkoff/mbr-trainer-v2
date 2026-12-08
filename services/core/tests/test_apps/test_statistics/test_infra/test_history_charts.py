@@ -24,3 +24,14 @@ def test_hands_are_dealt_with_the_cards_seen() -> None:
     assert [name for name, _ in dealt.table.seats][1] == 'Hero'
     assert dict(dealt.cards)['c9d0e1f2'] == ('9s', '9c')
     assert dict(dealt.cards)['Hero'] == ('Ah', 'Kd')
+
+
+@pytest.mark.django_db
+def test_one_card_shown_is_unknown() -> None:
+    text = HISTORY_FILE.replace('c9d0e1f2: shows [9s 9c]', 'c9d0e1f2: shows [9s]')
+    ImportUpload(StoredHistories(StoredOutbox()))('hands.txt', text.encode())
+
+    deals = HistoryCharts(StoredTournaments()).dealt('200000001')
+
+    dealt = next(one for one in deals if one.table.hand == 'BR1000000001')
+    assert not dict(dealt.cards)['c9d0e1f2']
