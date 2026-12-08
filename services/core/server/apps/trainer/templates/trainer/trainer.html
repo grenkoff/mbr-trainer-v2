@@ -39,7 +39,9 @@
           </div>
         </form>
         {% if form.errors %}
-          <p class="ds-alert mt-4">Проверьте настройки: значения вне допустимых.</p>
+          <p class="ds-alert mt-4">
+            Проверьте настройки: значения вне допустимых.
+          </p>
         {% endif %}
       </section>
       {% if ratings %}
@@ -133,7 +135,12 @@
               >
                 {% csrf_token %}
                 <input type="hidden" name="deal" value="{{ deal }}">
-                <button type="submit" name="choice" value="play" class="ds-button">
+                <button
+                  type="submit"
+                  name="choice"
+                  value="play"
+                  class="ds-button"
+                >
                   {{ play }}
                 </button>
                 <button
@@ -158,7 +165,10 @@
               <h2 class="ds-subheading">{{ verdict.title }}</h2>
               <p class="ds-muted text-sm">{{ verdict.detail }}</p>
             </div>
-            <a href="?{{ request.GET.urlencode }}" class="ds-button shrink-0" data-next
+            <a
+              href="?{{ request.GET.urlencode }}"
+              class="ds-button shrink-0"
+              data-next
             >Следующая раздача</a>
           </div>
           <p class="mb-2 text-sm">{{ rating }}</p>
@@ -193,7 +203,10 @@
               role="img"
               aria-label="Рейтинг за последние ответы"
             >
-              <polyline points="{{ curve }}" vector-effect="non-scaling-stroke" />
+              <polyline
+                points="{{ curve }}"
+                vector-effect="non-scaling-stroke"
+              />
             </svg>
           {% endif %}
           <dl class="mb-4 grid grid-cols-2 gap-2">
