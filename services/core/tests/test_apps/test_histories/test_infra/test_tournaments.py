@@ -66,3 +66,12 @@ def test_hands_are_given_as_kept(imported: ImportUpload) -> None:
     played = StoredTournaments().played()
 
     assert [hand.number for hand in played[0].hands] == list(_NUMBERS)
+
+
+def test_hands_kept_unread_are_read_from_text(imported: ImportUpload) -> None:
+    imported(_KEPT, HISTORY_FILE.encode())
+    models.Hand.objects.update(parsed=None)
+
+    played = StoredTournaments().played()
+
+    assert [hand.number for hand in played[0].hands] == list(_NUMBERS)
