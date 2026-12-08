@@ -84,6 +84,7 @@ class Hand(models.Model):
     played_at = models.DateTimeField()
     final_stage = models.BooleanField()
     raw = models.TextField()
+    parsed = models.BinaryField(null=True, editable=False)
 
     class Meta:
         """Hands are read by tournament in the order they were played."""
