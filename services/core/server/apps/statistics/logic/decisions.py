@@ -81,19 +81,30 @@ class Scored:
 
     def gain(self) -> float:
         """Returns the value of playing Hero's hand, in buy-ins."""
-        return self.choice.gains[self.cell()]
-
-    def cell(self) -> int:
-        """Returns the class of Hero's hand on the grid."""
-        return Holding(self.cards).index()
+        return self.choice.gains[Holding(self.cards).index()]
 
     def label(self) -> str:
         """Returns the label of the class of Hero's hand."""
-        return Cell(self.cell()).label()
+        return Cell(Holding(self.cards).index()).label()
 
     def share(self) -> float:
         """Returns the share of all combos the solver plays."""
         return math.sumprod(self.choice.plays, _WEIGHTS) / _COMBOS
+
+    def sums(self) -> Sums:
+        """Returns the sums of the decision alone."""
+        pushed = self.answer != OTHER
+        judged = self.judged()
+        return Sums(
+            scored=1,
+            decisions=int(pushed),
+            played=int(self.answer == PLAY),
+            hrc=self.share() if pushed else 0,
+            other=int(not pushed),
+            shown=int(judged),
+            folds=int(judged and self.best() == FOLD),
+            loss=self.loss() if judged else 0,
+        )
 
 
 @final
@@ -109,6 +120,19 @@ class Sums:
     shown: int = 0
     folds: int = 0
     loss: float = 0
+
+    def __add__(self, other: Sums) -> Sums:
+        """Returns the sums of both."""
+        return Sums(
+            scored=self.scored + other.scored,
+            decisions=self.decisions + other.decisions,
+            played=self.played + other.played,
+            hrc=self.hrc + other.hrc,
+            other=self.other + other.other,
+            shown=self.shown + other.shown,
+            folds=self.folds + other.folds,
+            loss=self.loss + other.loss,
+        )
 
 
 class Decided(Protocol):

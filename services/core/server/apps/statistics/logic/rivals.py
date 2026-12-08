@@ -1,17 +1,19 @@
 """Push/fold decisions of the opponents against HRC, summed up by kind and seat."""
 
-import math
 import operator
-from collections.abc import Callable, Iterable, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Sequence
 from typing import Final, final
 
 import attrs
 
-from server.apps.statistics.logic.decisions import FOLD, OTHER, PLAY, Pile, Scored
+from server.apps.statistics.logic.decisions import Decided, Pile, Sums
 from server.apps.statistics.logic.stages import BUCKETS, POSITIONS, bucket
 
 _KINDS: Final = ('open', 'call', 'overcall')
 _ALL: Final = 'Все'
+
+type Key = tuple[str, str, str]
 
 
 @final
@@ -43,11 +45,20 @@ class Line:
 class Rivals:
     """Push/fold decisions of the opponents, summed up by kind."""
 
-    _scored: Sequence[Scored] | Sequence[Pile]
+    _scored: Sequence[Decided]
 
     def pooled(self) -> tuple[Pile, ...]:
         """Returns the decisions summed up together by kind, position and bucket."""
-        return ()
+        firsts: dict[Key, Decided] = {}
+        sums: defaultdict[Key, Sums] = defaultdict(Sums)
+        for one in self._scored:
+            key = (one.kind, one.position, bucket(one.depth))
+            firsts.setdefault(key, one)
+            sums[key] += one.sums()
+        return tuple(
+            Pile(first.kind, first.position, first.depth, sums[key])
+            for key, first in firsts.items()
+        )
 
     def positions(self) -> tuple[Line, ...]:
         """Returns the rows of every kind by position, each kind with its total."""
@@ -60,7 +71,7 @@ class Rivals:
     def _lines(
         self,
         labels: Sequence[str],
-        label: Callable[[Scored], str],
+        label: Callable[[Decided], str],
     ) -> tuple[Line, ...]:
         """Returns the rows of every label and the total of every kind."""
         lines = (line for kind in _KINDS for line in self._kind(kind, labels, label))
@@ -70,7 +81,7 @@ class Rivals:
         self,
         kind: str,
         labels: Sequence[str],
-        label: Callable[[Scored], str],
+        label: Callable[[Decided], str],
     ) -> list[Line]:
         """Returns the rows of one kind: one per label, then the total."""
         mine = [one for one in self._scored if one.kind == kind]
@@ -80,36 +91,34 @@ class Rivals:
         return [*rows, Line(kind, _ALL, _tally(mine))]
 
 
-def _bucket(scored: Scored) -> str:
+def _bucket(scored: Decided) -> str:
     """Returns the bucket of the stack in play of a decision."""
     return bucket(scored.depth)
 
 
 def _labelled(
-    scored: Sequence[Scored],
-    label: Callable[[Scored], str],
+    scored: Sequence[Decided],
+    label: Callable[[Decided], str],
     name: str,
-) -> list[Scored]:
+) -> list[Decided]:
     """Returns the decisions of one label."""
     return [one for one in scored if label(one) == name]
 
 
-def _tally(scored: Sequence[Scored]) -> Tally:
+def _tally(scored: Sequence[Decided]) -> Tally:
     """Returns the tally of the decisions of a row."""
-    pushed = [one for one in scored if one.answer != OTHER]
-    shown = [one for one in scored if one.judged()]
+    sums = sum((one.sums() for one in scored), Sums())
     return Tally(
-        decisions=len(pushed),
-        played=_mean(one.answer == PLAY for one in pushed),
-        hrc=_mean(one.share() for one in pushed),
-        other=_mean(one.answer == OTHER for one in scored),
-        shown=len(shown),
-        folds=_mean(one.best() == FOLD for one in shown),
-        loss=_mean(one.loss() for one in shown),
+        decisions=sums.decisions,
+        played=_share(sums.played, sums.decisions),
+        hrc=_share(sums.hrc, sums.decisions),
+        other=_share(sums.other, sums.scored),
+        shown=sums.shown,
+        folds=_share(sums.folds, sums.shown),
+        loss=_share(sums.loss, sums.shown),
     )
 
 
-def _mean(numbers: Iterable[float]) -> float:
-    """Returns the mean of the numbers, or zero without any."""
-    counted = list(numbers)
-    return math.fsum(counted) / max(len(counted), 1)
+def _share(part: float, whole: int) -> float:
+    """Returns the part of a whole, or zero of nothing."""
+    return part / max(whole, 1)
