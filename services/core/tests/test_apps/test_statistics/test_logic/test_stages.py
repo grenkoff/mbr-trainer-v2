@@ -49,3 +49,32 @@ def test_stage_without_hands_is_left_out() -> None:
 
     assert [stage.name for stage in stages] == ['Rush']
     assert stages[0].stacks[0][0] == '20-30bb'
+
+
+def test_counts_add_up_without_zeros() -> None:
+    seen = (
+        _seen(final=False, position=_CUTOFF, depth=6),
+        moves.hand(moves.hero(moves.FOLD)),
+    )
+
+    rush = Preflop(seen).stages()[0]
+
+    raised = dict.fromkeys(
+        (moves.HANDS, moves.VPIP, moves.PFR, moves.RFI_OPP, moves.RFI),
+        1,
+    )
+    assert dict(rush.total) == {**raised, moves.HANDS: 2, moves.RFI_OPP: 2}
+    assert dict(rush.positions) == {_CUTOFF: rush.total}
+    assert {name: dict(counts) for name, counts in rush.stacks} == {
+        '5-8bb': raised,
+        '12-15bb': {moves.HANDS: 1, moves.RFI_OPP: 1},
+    }
+
+
+def test_unknown_position_counts_in_total_only() -> None:
+    seen = (_seen(final=False, position='', depth=6),)
+
+    rush = Preflop(seen).stages()[0]
+
+    assert rush.total[moves.HANDS] == 1
+    assert rush.positions == ()
