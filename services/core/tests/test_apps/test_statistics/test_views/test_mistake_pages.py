@@ -10,7 +10,11 @@ from django.urls import reverse
 from server.apps.histories.infra.tournaments import StoredTournaments
 from server.apps.library.infra.solutions import StoredSolutions
 from server.apps.statistics.infra.decisions import ScoredDecisions
-from tests.test_apps.test_statistics.solved import HAND, solve_shove
+from server.apps.statistics.infra.digests import StoredDigests
+from server.apps.statistics.logic.scouting import Waiting
+from server.apps.statistics.models import Digest
+from tests.test_apps.test_statistics.scouted import DIGEST
+from tests.test_apps.test_statistics.solved import HAND, solve_shove, summed_up
 
 _LIST: Final = reverse('statistics:mistakes')
 
@@ -19,6 +23,7 @@ _LIST: Final = reverse('statistics:mistakes')
 def solved(db: None) -> None:
     """Uploads the hands of a tournament and solves its final-table shove."""
     solve_shove()
+    summed_up()
 
 
 @pytest.mark.usefixtures('solved')
@@ -57,3 +62,13 @@ def test_hand_without_a_decision_is_not_found(client: Client) -> None:
     response = client.get(reverse('statistics:mistake', args=['BR9']))
 
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.django_db
+def test_mistakes_are_listed_as_kept(client: Client) -> None:
+    Digest.objects.create(tournament='200000001')
+    StoredDigests().keep(Waiting('200000001', 1), DIGEST)
+
+    every = client.get(_LIST, {'every': 'on'}).content.decode()
+
+    assert 'BR1' in every
