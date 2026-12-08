@@ -78,3 +78,20 @@ class Spot(models.Model):
     def __str__(self) -> str:
         """Returns the hand and the position of the spot."""
         return f'{self.hand} {self.position}'
+
+
+@final
+class Digest(models.Model):
+    """Tournament summed up for the pages of the opponents and mistakes, or waiting."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    tournament = models.CharField(max_length=_NUMBER_LENGTH, unique=True)
+    stale = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
+    scouted = models.BinaryField(null=True, editable=False)
+    decisions = models.BinaryField(null=True, editable=False)
+
+    @override
+    def __str__(self) -> str:
+        """Returns the tournament of the digest."""
+        return self.tournament

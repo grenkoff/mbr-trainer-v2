@@ -4,7 +4,7 @@ from typing import Final, final
 
 from django.contrib import admin
 
-from server.apps.statistics.models import Chart, Spot, Swing
+from server.apps.statistics.models import Chart, Digest, Spot, Swing
 from server.common.django.readonly import ReadOnlyAdmin
 
 _TOURNAMENT: Final = 'tournament'
@@ -41,6 +41,17 @@ class SpotAdmin(ReadOnlyAdmin[Spot]):
     ordering = ('-loss',)
 
 
+@final
+class DigestAdmin(ReadOnlyAdmin[Digest]):
+    """Tournaments summed up for the pages of the statistics, the ones waiting first."""
+
+    list_display = (_TOURNAMENT, _STALE, 'version')
+    list_filter = (_STALE,)
+    search_fields = (_TOURNAMENT,)
+    ordering = ('-stale', _TOURNAMENT)
+
+
 admin.site.register(Swing, SwingAdmin)
 admin.site.register(Chart, ChartAdmin)
 admin.site.register(Spot, SpotAdmin)
+admin.site.register(Digest, DigestAdmin)

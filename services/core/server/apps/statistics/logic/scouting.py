@@ -1,0 +1,42 @@
+"""Tournaments summed up once for the pages of the opponents and of the mistakes."""
+
+import datetime as dt
+from decimal import Decimal
+from typing import final
+
+import attrs
+
+from server.apps.statistics.logic.decisions import Pile, Scored
+from server.apps.statistics.logic.pools import Pool
+from server.apps.statistics.logic.showing import Shown
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Scouted:
+    """Opponents of one tournament summed up, with its start and buy-in."""
+
+    started: dt.datetime
+    buyin: tuple[Decimal, ...]
+    theirs: tuple[Pool, ...] = ()
+    mine: tuple[Pool, ...] = ()
+    rivals: tuple[Pile, ...] = ()
+    shown: tuple[Shown, ...] = ()
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Digest:
+    """Tournament summed up: its opponents, when it has hands, and Hero's decisions."""
+
+    scouted: tuple[Scouted, ...] = ()
+    decisions: tuple[Scored, ...] = ()
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class Waiting:
+    """Tournament waiting to be summed up, as it was when it was last marked."""
+
+    tournament: str
+    version: int
