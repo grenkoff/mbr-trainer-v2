@@ -5,6 +5,7 @@ from typing import Final
 
 import pytest
 
+from server.apps.histories import models
 from server.apps.histories.infra.histories import StoredHistories
 from server.apps.histories.infra.tournaments import StoredTournaments
 from server.apps.histories.logic.usecases.import_upload import ImportUpload
@@ -12,6 +13,8 @@ from server.common.outbox.outbox import StoredOutbox
 from tests.test_apps.test_histories.samples import HISTORY_FILE, POSTFLOP, SUMMARY
 
 _SECOND: Final = '200000002'
+_NUMBERS: Final = ('RC1000000004', 'BR1000000001', 'BR1000000002')
+_KEPT: Final = 'kept.txt'
 
 
 @pytest.fixture
@@ -27,7 +30,7 @@ def test_tournament_holds_its_hands_in_order(imported: ImportUpload) -> None:
 
     assert [tournament.tournament for tournament in played] == ['200000001']
     numbers = [hand.number for hand in played[0].hands]
-    assert numbers == ['RC1000000004', 'BR1000000001', 'BR1000000002']
+    assert numbers == list(_NUMBERS)
     assert played[0].hands[1].cards == ('Ah', 'Kd')
     assert played[0].summary == ()
 
@@ -54,3 +57,12 @@ def test_tournament_holds_its_summary(imported: ImportUpload) -> None:
     summary = first.summary[0]
     assert (summary.place, summary.received) == (2, Decimal('75.6'))
     assert (second.tournament, second.summary) == ('200000002', ())
+
+
+def test_hands_are_given_as_kept(imported: ImportUpload) -> None:
+    imported(_KEPT, HISTORY_FILE.encode())
+    models.Hand.objects.update(raw=POSTFLOP)
+
+    played = StoredTournaments().played()
+
+    assert [hand.number for hand in played[0].hands] == list(_NUMBERS)
