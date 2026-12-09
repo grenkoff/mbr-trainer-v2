@@ -34,7 +34,16 @@ class ScoutedTournaments:
 
     def played(self) -> tuple[Tournament, ...]:
         """Returns every tournament summed up, with Hero's preflop and finishes."""
-        return ()
+        return tuple(
+            Tournament(
+                started=one.started,
+                buyin=one.buyin,
+                finish=one.finish,
+                seen=one.mine,
+                number=one.number,
+            )
+            for one in self._scouting.scouted()
+        )
 
 
 def _dealt(played: Played) -> bool:
