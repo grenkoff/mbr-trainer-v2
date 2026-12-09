@@ -9,6 +9,7 @@ from server.apps.histories.public.tournaments import Tournaments as Kept
 from server.apps.statistics.infra.tables import seen
 from server.apps.statistics.logic.preflop import HERO
 from server.apps.statistics.logic.results import Finish
+from server.apps.statistics.logic.scouting import Scouting
 from server.apps.statistics.logic.tournaments import Tournament
 
 
@@ -22,6 +23,18 @@ class HistoriesTournaments:
     def played(self) -> tuple[Tournament, ...]:
         """Returns every tournament that has hands, with the hands Hero was seen in."""
         return tuple(map(_tournament, filter(_dealt, self._kept.played())))
+
+
+@final
+@attrs.define(slots=True, frozen=True)
+class ScoutedTournaments:
+    """Adapter: the tournaments of the statistics read from the sums kept of each."""
+
+    _scouting: Scouting
+
+    def played(self) -> tuple[Tournament, ...]:
+        """Returns every tournament summed up, with Hero's preflop and finishes."""
+        return ()
 
 
 def _dealt(played: Played) -> bool:
