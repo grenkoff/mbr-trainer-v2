@@ -16,6 +16,7 @@ from server.apps.statistics.logic.scouting import Digest, Scouted, Waiting
 from server.common.outbox.relay import Envelope
 
 _ID: Final = 'id'
+_LAYOUT: Final = 2
 
 
 def _counted(kind: type, raw: dict[object, int]) -> Counter[object]:
@@ -33,8 +34,10 @@ class StoredDigests:
     """Tournaments waiting to be summed up, and the sums kept of every tournament."""
 
     def stale(self) -> tuple[Waiting, ...]:
-        """Returns the first tournament waiting to be summed up, if any."""
-        waiting = models.Digest.objects.filter(stale=True).order_by(_ID)
+        """Returns the first tournament waiting or kept in an older layout, if any."""
+        waiting = models.Digest.objects.filter(
+            db.Q(stale=True) | db.Q(layout__lt=_LAYOUT),
+        ).order_by(_ID)
         rows = waiting.values('tournament', 'version')[:1]
         return tuple(Waiting(**row) for row in rows)
 
@@ -45,6 +48,7 @@ class StoredDigests:
             kept.update(
                 scouted=msgspec.msgpack.encode(digest.scouted),
                 decisions=msgspec.msgpack.encode(digest.decisions),
+                layout=_LAYOUT,
             )
             kept.filter(version=waiting.version).update(stale=False)
 
