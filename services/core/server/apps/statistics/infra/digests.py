@@ -12,11 +12,10 @@ from server.apps.histories.public.events import HistoriesImported
 from server.apps.library.public.events import SetupSolved
 from server.apps.statistics import models
 from server.apps.statistics.logic.decisions import Scored
-from server.apps.statistics.logic.scouting import Digest, Scouted, Waiting
+from server.apps.statistics.logic.scouting import LAYOUT, Digest, Scouted, Waiting
 from server.common.outbox.relay import Envelope
 
 _ID: Final = 'id'
-_LAYOUT: Final = 2
 
 
 def _counted(kind: type, raw: dict[object, int]) -> Counter[object]:
@@ -36,7 +35,7 @@ class StoredDigests:
     def stale(self) -> tuple[Waiting, ...]:
         """Returns the first tournament waiting or kept in an older layout, if any."""
         waiting = models.Digest.objects.filter(
-            db.Q(stale=True) | db.Q(layout__lt=_LAYOUT),
+            db.Q(stale=True) | db.Q(layout__lt=LAYOUT),
         ).order_by(_ID)
         rows = waiting.values('tournament', 'version')[:1]
         return tuple(Waiting(**row) for row in rows)
@@ -48,7 +47,7 @@ class StoredDigests:
             kept.update(
                 scouted=msgspec.msgpack.encode(digest.scouted),
                 decisions=msgspec.msgpack.encode(digest.decisions),
-                layout=_LAYOUT,
+                layout=digest.layout,
             )
             kept.filter(version=waiting.version).update(stale=False)
 
