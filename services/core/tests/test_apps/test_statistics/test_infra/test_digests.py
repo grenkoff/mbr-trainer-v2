@@ -55,3 +55,10 @@ def test_sums_of_an_older_layout_wait_again() -> None:
     models.Digest.objects.create(tournament=_TOURNAMENT, stale=False, layout=1)
 
     assert [one.tournament for one in StoredDigests().stale()] == [_TOURNAMENT]
+
+
+@pytest.mark.django_db
+def test_sums_of_the_current_layout_do_not_wait() -> None:
+    models.Digest.objects.create(tournament=_TOURNAMENT, stale=False, layout=2)
+
+    assert StoredDigests().stale() == ()
