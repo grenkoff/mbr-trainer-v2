@@ -1,4 +1,4 @@
-"""A tournament uploaded to histories with its final-table hand solved in library."""
+"""A tournament uploaded to histories, finished or with its final-table hand solved."""
 
 from typing import Final
 
@@ -10,7 +10,7 @@ from server.apps.library.infra.queue import StoredQueue
 from server.apps.library.logic.queue import Solved
 from server.common.outbox.outbox import StoredOutbox
 from tests.signals import Terminating
-from tests.test_apps.test_histories.samples import HISTORY_FILE
+from tests.test_apps.test_histories.samples import HISTORY_FILE, SUMMARY
 from tests.test_apps.test_library.setups import queued
 
 HAND: Final = 'BR1000000001'
@@ -39,3 +39,10 @@ def summed_up() -> None:
     """Relays the facts of the upload and sums up every tournament waiting."""
     call_command('relay_events', stdout=Terminating())
     call_command('digest_tournaments', stdout=Terminating())
+
+
+def upload_finished() -> None:
+    """Uploads the hands and the summary of a tournament."""
+    imported = ImportUpload(StoredHistories(StoredOutbox()))
+    imported('hands.txt', HISTORY_FILE.encode())
+    imported('summary.txt', SUMMARY.encode())
