@@ -1,6 +1,5 @@
 """Tournaments summed up through the facades of histories and library."""
 
-from collections.abc import Mapping, Sequence
 from typing import final
 
 import attrs
@@ -10,12 +9,13 @@ from server.apps.library.public.solutions import Solutions
 from server.apps.statistics.infra.tables import decisions, plan, seen
 from server.apps.statistics.logic.decisions import Plan, Scored
 from server.apps.statistics.logic.preflop import HERO
+from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.scouting import Digest, Scouted
 from server.apps.statistics.logic.showing import Showing
 from server.apps.statistics.logic.stages import Preflop
 
-type Plans = Mapping[str, Plan]
+type Plans = dict[str, Plan]
 
 
 @final
@@ -35,7 +35,7 @@ class HistoryDigests:
             decisions=tuple(one for each in played for one in _decided(each, plans)),
         )
 
-    def _plans(self, played: Sequence[Played]) -> dict[str, Plan]:
+    def _plans(self, played: list[Played]) -> Plans:
         """Returns the plans of the final-table hands of the tournaments solved."""
         hands = (hand for one in played for hand in one.hands)
         finals = [hand.number for hand in hands if hand.final_stage]
@@ -52,6 +52,8 @@ def _scouted(played: Played, plans: Plans) -> Scouted:
         mine=Preflop(seen(played.hands, _hero)).pooled(),
         rivals=Rivals(_rivals(played, plans)).pooled(),
         shown=Showing(others).pooled(),
+        number=played.tournament,
+        finish=_finish(played),
     )
 
 
@@ -91,3 +93,20 @@ def _hero(name: str) -> bool:
 def _rival(name: str) -> bool:
     """Tells whether a player is an opponent of Hero."""
     return name != HERO
+
+
+def _finish(played: Played) -> tuple[Finish, ...]:
+    """Returns the finishes of a tournament with hands, as its summary tells them."""
+    started = played.hands[0].played_at
+    final = any(hand.final_stage for hand in played.hands)
+    return tuple(
+        Finish(
+            tournament=played.tournament,
+            started=started,
+            buyin=summary.buyin,
+            place=summary.place,
+            received=summary.received,
+            final=final,
+        )
+        for summary in played.summary
+    )
