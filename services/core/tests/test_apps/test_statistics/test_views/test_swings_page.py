@@ -6,22 +6,18 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from server.apps.histories.infra.histories import StoredHistories
-from server.apps.histories.logic.usecases.import_upload import ImportUpload
 from server.apps.statistics.infra.swings import StoredSwings
 from server.apps.statistics.logic.swings import Swings
-from server.common.outbox.outbox import StoredOutbox
-from tests.test_apps.test_histories.samples import HISTORY_FILE, SUMMARY
+from tests.test_apps.test_statistics.solved import summed_up, upload_finished
 
 _SWUNG: Final = Swings(-1000, 500, 0.25, 1.75, 1.25, 0.5)
 
 
 @pytest.fixture
 def swung(db: None) -> None:
-    """Uploads the hands of a tournament and keeps its swings."""
-    imported = ImportUpload(StoredHistories(StoredOutbox()))
-    imported('hands.txt', HISTORY_FILE.encode())
-    imported('summary.txt', SUMMARY.encode())
+    """Uploads a tournament, sums it up and keeps its swings."""
+    upload_finished()
+    summed_up()
     StoredSwings().keep('200000001', _SWUNG)
 
 
