@@ -8,13 +8,14 @@ import attrs
 
 from server.apps.statistics.logic.decisions import Pile, Scored
 from server.apps.statistics.logic.pools import Pool
+from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.showing import Shown
 
 
 @final
 @attrs.define(slots=True, frozen=True)
 class Scouted:
-    """Opponents of one tournament summed up, with its start and buy-in."""
+    """One tournament summed up: number, start, buy-in, finish and opponents."""
 
     started: dt.datetime
     buyin: tuple[Decimal, ...]
@@ -22,6 +23,8 @@ class Scouted:
     mine: tuple[Pool, ...] = ()
     rivals: tuple[Pile, ...] = ()
     shown: tuple[Shown, ...] = ()
+    number: str = ''
+    finish: tuple[Finish, ...] = ()
 
 
 @final
