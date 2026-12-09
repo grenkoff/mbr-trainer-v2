@@ -1,6 +1,5 @@
-"""Tests of the statistics read from histories and the page that shows them."""
+"""Tests of the page of the statistics, added up from the tournaments summed up."""
 
-import datetime as dt
 from http import HTTPStatus
 from typing import Final
 
@@ -8,14 +7,11 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from server.apps.histories.infra.tournaments import StoredTournaments
-from server.apps.statistics.infra.tournaments import HistoriesTournaments
 from tests.test_apps.test_statistics.solved import summed_up, upload_finished
 
 _UPLOADED: Final = 'uploaded'
 _SUMMED: Final = 'summed'
 _PAGE: Final = reverse('statistics:stats')
-_STARTED: Final = dt.datetime(2026, 10, 18, 19, 20, tzinfo=dt.UTC)
 _TILE: Final = '<dt class="ds-muted">Турниров</dt> <dd class="font-heading text-xl'
 
 
@@ -30,19 +26,6 @@ def summed(db: None) -> None:
     """Uploads the hands and the summary of a tournament and sums it up."""
     upload_finished()
     summed_up()
-
-
-@pytest.mark.usefixtures(_UPLOADED)
-def test_tournaments_are_read_through_histories() -> None:
-    played = HistoriesTournaments(StoredTournaments()).played()
-
-    tournament = played[0]
-    assert tournament.started == _STARTED
-    finish = tournament.finish[0]
-    assert (finish.place, finish.final) == (2, True)
-    assert [seen.position for seen in tournament.seen] == ['BTN', 'BTN', 'SB']
-    shoves = [move.all_in for move in tournament.seen[1].moves]
-    assert shoves == [False, True, False, True]
 
 
 @pytest.mark.usefixtures(_SUMMED)

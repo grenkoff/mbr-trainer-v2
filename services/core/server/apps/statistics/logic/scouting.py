@@ -1,4 +1,4 @@
-"""Tournaments summed up once for the pages of the opponents and of the mistakes."""
+"""Tournaments summed up once for the pages of the statistics."""
 
 import datetime as dt
 from decimal import Decimal
