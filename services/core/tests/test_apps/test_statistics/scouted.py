@@ -1,4 +1,4 @@
-"""A tournament of October summed up with a villain who called and a rival's shove."""
+"""A tournament of October summed up: its finish, a villain who called, a shove."""
 
 import datetime as dt
 from decimal import Decimal
@@ -6,6 +6,7 @@ from typing import Final
 
 from server.apps.statistics.logic.decisions import Choice, Scored
 from server.apps.statistics.logic.preflop import Seen
+from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.scouting import Digest, Scouted
 from server.apps.statistics.logic.showing import Showing
@@ -14,6 +15,15 @@ from tests.test_apps.test_statistics import moves
 
 OCTOBER: Final = dt.datetime(2026, 10, 18, 19, tzinfo=dt.UTC)
 TWENTY_FIVE: Final = Decimal(25)
+NUMBER: Final = '200000003'
+FINISH: Final = Finish(
+    tournament=NUMBER,
+    started=OCTOBER,
+    buyin=TWENTY_FIVE,
+    place=1,
+    received=Decimal('102.50'),
+    final=True,
+)
 _EVEN: Final = tuple(0.5 for _ in range(169))
 _SHOVED: Final = moves.hero(moves.RAISE, all_in=True)
 _CALLED: Final = (_SHOVED, moves.villain(moves.CALL))
@@ -43,5 +53,7 @@ SCOUTED: Final = Scouted(
     mine=Preflop((moves.hand(moves.hero(moves.RAISE)),)).pooled(),
     rivals=Rivals((RIVAL,)).pooled(),
     shown=Showing((VILLAIN,)).pooled(),
+    number=NUMBER,
+    finish=(FINISH,),
 )
 DIGEST: Final = Digest(scouted=(SCOUTED,), decisions=(RIVAL,))
