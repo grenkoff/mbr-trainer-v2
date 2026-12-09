@@ -6,7 +6,7 @@ from typing import Protocol, final
 
 import attrs
 
-from server.apps.statistics.logic.preflop import Seen
+from server.apps.statistics.logic.pools import Hands
 from server.apps.statistics.logic.results import Finish, Totals
 from server.apps.statistics.logic.rivals import Rivals
 from server.apps.statistics.logic.scouting import Scouted
@@ -24,7 +24,7 @@ class Tournament:
     started: dt.datetime
     buyin: tuple[Decimal, ...]
     finish: tuple[Finish, ...]
-    seen: tuple[Seen, ...]
+    seen: tuple[Hands, ...]
     number: str = ''
     swings: Swings = attrs.field(factory=Swings)
 
