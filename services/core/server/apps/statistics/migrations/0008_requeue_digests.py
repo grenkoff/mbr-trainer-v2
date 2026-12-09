@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RunSQL(
-            'SELECT 1',
+            'UPDATE statistics_digest SET stale = true, version = version + 1',
             reverse_sql=migrations.RunSQL.noop,
         ),
     ]
