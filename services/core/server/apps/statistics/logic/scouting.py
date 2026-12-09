@@ -2,7 +2,7 @@
 
 import datetime as dt
 from decimal import Decimal
-from typing import Protocol, final
+from typing import Final, Protocol, final
 
 import attrs
 
@@ -10,6 +10,8 @@ from server.apps.statistics.logic.decisions import Pile, Scored
 from server.apps.statistics.logic.pools import Pool
 from server.apps.statistics.logic.results import Finish
 from server.apps.statistics.logic.showing import Shown
+
+LAYOUT: Final = 2
 
 
 @final
@@ -30,10 +32,11 @@ class Scouted:
 @final
 @attrs.define(slots=True, frozen=True)
 class Digest:
-    """Tournament summed up: its opponents, when it has hands, and Hero's decisions."""
+    """Tournament summed up: opponents, Hero's decisions and the layout they are in."""
 
     scouted: tuple[Scouted, ...] = ()
     decisions: tuple[Scored, ...] = ()
+    layout: int = LAYOUT
 
 
 @final
