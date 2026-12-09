@@ -82,12 +82,13 @@ class Spot(models.Model):
 
 @final
 class Digest(models.Model):
-    """Tournament summed up for the pages of the opponents and mistakes, or waiting."""
+    """Tournament summed up for the pages of the statistics, or waiting."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     tournament = models.CharField(max_length=_NUMBER_LENGTH, unique=True)
     stale = models.BooleanField(default=True)
     version = models.PositiveIntegerField(default=1)
+    layout = models.PositiveIntegerField(default=1, db_default=1)
     scouted = models.BinaryField(null=True, editable=False)
     decisions = models.BinaryField(null=True, editable=False)
 

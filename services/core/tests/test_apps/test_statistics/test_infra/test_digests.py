@@ -8,6 +8,7 @@ import pytest
 
 from server.apps.histories.public.events import HistoriesImported
 from server.apps.library.public.events import SetupSolved
+from server.apps.statistics import models
 from server.apps.statistics.infra.digests import (
     SolvedDigests,
     StaleDigests,
@@ -47,3 +48,10 @@ def test_solved_hand_makes_the_tournament_wait() -> None:
 
     assert [one.version for one in StoredDigests().stale()] == [2]
     assert StoredDigests().scored() == DIGEST.decisions
+
+
+@pytest.mark.django_db
+def test_sums_of_an_older_layout_wait_again() -> None:
+    models.Digest.objects.create(tournament=_TOURNAMENT, stale=False, layout=1)
+
+    assert [one.tournament for one in StoredDigests().stale()] == [_TOURNAMENT]
