@@ -1,7 +1,7 @@
 # This Dockerfile uses multi-stage build to customize DEV and PROD images:
 # https://docs.docker.com/develop/develop-images/multistage-build/
 
-FROM python:3.14.10-slim-bookworm AS native_build
+FROM python:3.14.11-slim-bookworm AS native_build
 
 ENV RUSTUP_HOME=/usr/local/rustup \
   CARGO_HOME=/usr/local/cargo \
@@ -31,7 +31,7 @@ equities, shifts = solver.Outcomes(50000, 1, os.cpu_count()).dead(); \
 for name, data in (('equity3.f32', orders), ('equity3_ties.f32', ties), \
 ('dead_169.f32', equities + shifts))]"
 
-FROM python:3.14.10-slim-bookworm AS development_build
+FROM python:3.14.11-slim-bookworm AS development_build
 
 LABEL maintainer="example.com"
 LABEL vendor="example.com"
